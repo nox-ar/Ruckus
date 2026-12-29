@@ -933,7 +933,7 @@ function repDoubleUntilFor(me,cid){
 }
 function wheelStatus(me,requestedId){
   const target=wheelTargetCommunity(me,requestedId);
-  const usedToday=me.wheelDay===dayStr();
+  const usedToday=wheelUsedToday(me);
   const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
   // Developer accounts alone get unlimited spins for testing.
   const unlimited=isDeveloperAccount(me);
@@ -975,6 +975,43 @@ const scrubStoreError=e=>{const loc=String((e&&e.stack)||'').match(/server\.js:(
 const storeReadyPromise = new Promise(r=>{ resolveStoreReady = r; });
 const now = () => Date.now();
 const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
+// Daily resets (check-in, wheel, REP caps, reward limits, broadcasts)
+// follow the language section's home timezone, not UTC: Arabic resets at
+// midnight Saudi time, English at midnight New York, Spanish Madrid,
+// Portuguese Sao Paulo, Russian Moscow.
+const SECTION_TIMEZONES={ar:'Asia/Riyadh',en:'America/New_York',es:'Europe/Madrid',pt:'America/Sao_Paulo',ru:'Europe/Moscow'};
+const sectionDayFmt={};
+function sectionDayStr(section,t=now()){
+  const tz=SECTION_TIMEZONES[section]||SECTION_TIMEZONES.ar;
+  if(!sectionDayFmt[tz])sectionDayFmt[tz]=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
+  return sectionDayFmt[tz].format(new Date(t));
+}
+function communityDayStr(c,t=now()){return sectionDayStr(communitySection(c),t);}
+function userDayStr(u,t=now()){return sectionDayStr(userSection(u),t);}
+function membershipDayStr(m,t=now()){
+  const c=m?state.communities.find(x=>x.id===m.communityId):null;
+  return communityDayStr(c,t);
+}
+function checkedTodayIn(m){return !!(m&&(m.checkins||[]).includes(membershipDayStr(m)));}
+function checkedTodayAnywhere(uid){
+  return state.memberships.some(m=>m.userId===uid&&checkedTodayIn(m));
+}
+// Wheel: the free spin's day is stored as "section:YYYY-MM-DD" plus a
+// timestamp, so switching sections cannot grant a second free spin and
+// legacy plain UTC dates still count for the day they were spun.
+function wheelUsedToday(me){
+  const section=userSection(me),today=sectionDayStr(section);
+  if(me.wheelDay===section+':'+today)return true;
+  if(+me.wheelDayAt&&sectionDayStr(section,+me.wheelDayAt)===today)return true;
+  const at=me.wheelLastPrize&&+me.wheelLastPrize.at;
+  if(at&&me.wheelDay===dayStr(at)&&sectionDayStr(section,at)===today)return true;
+  if(!at&&me.wheelDay===dayStr())return true;
+  return false;
+}
+// Ad/bot reward day keys, section-prefixed; a legacy plain UTC date for
+// today keeps its count instead of resetting on deploy.
+function rewardDayKey(u){return userSection(u)+':'+userDayStr(u);}
+function rewardDayIsToday(u,stored){return stored===rewardDayKey(u)||stored===dayStr();}
 // Featured posts carry an expiry (featuredUntil, set from the chosen
 // 1/2/3-day duration): once it passes the post is simply no longer
 // featured anywhere (views, ordering, engagement). featuredUntil=0 is
@@ -1146,7 +1183,7 @@ function normalize(){
     (state.privateGroups||[]).forEach(g=>renumber(g.messages));
     (state.live||[]).forEach(l=>renumber(l.messages));
   }
-  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es','pt','ru'].includes(u.language)?u.language:'ar',section:['ar','en','es','pt','ru'].includes(u.section)?u.section:(['ar','en','es','pt','ru'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,presenceCommunityId:u.presenceCommunityId||u.heartbeatCommunityId||null,presenceCommunityAt:+u.presenceCommunityAt||(u.heartbeatCommunityId?(u.lastSeen||0):0),banned:!!u.banned,suspended:!!u.suspended,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipHashes:(Array.isArray(u.ipHashes)?u.ipHashes.filter(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)):[]).slice(0,5),activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),profileSetupPending:!u.isTestBot&&!((u.globalProfile&&u.globalProfile.avatar)||u.avatar)&&(typeof u.profileSetupPending==='boolean'?u.profileSetupPending:!!(u.interestsPending||u.welcomeGiftPending)),profileSetupAt:+u.profileSetupAt||0,interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
+  state.users.forEach(u=>{u.isTestBot=!!u.isTestBot;u.appBadge=!!u.appBadge;u.appBadgePink=!!u.appBadgePink;u.supportTeam=!!u.supportTeam;delete u.appearance;delete u.capsuleFont;delete u.capsuleColor;Object.assign(u,{username:u.username||('@user'+u.id),avatar:u.avatar||'',cover:u.cover||'',note:u.note||{text:'',color:'#ffffff'},frame:migrateBoostFrameId(u.frame||''),frameOptOut:!!u.frameOptOut,nameStyle:u.nameStyle||'',bubble:u.bubble||'',effect:u.effect||'',plusUntil:+u.plusUntil||0,coins:u.coins??100,owned:u.owned||[],customStickers:sanitizeCustomStickers(u.customStickers),communityOrder:Array.isArray(u.communityOrder)?[...new Set(u.communityOrder.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,500):[],title:u.title||'',music:u.music||'',visibility:u.visibility||'visible',googleSub:typeof u.googleSub==='string'?u.googleSub:'',signupMethod:['google','email'].includes(u.signupMethod)?u.signupMethod:(u.googleSub&&!u.passHash?'google':(u.passHash?'email':'')),googleLinkedAt:+u.googleLinkedAt||0,lastLoginAt:+u.lastLoginAt||0,createdAt:+u.createdAt||0,language:['ar','en','es','pt','ru'].includes(u.language)?u.language:'ar',section:['ar','en','es','pt','ru'].includes(u.section)?u.section:(['ar','en','es','pt','ru'].includes(u.language)?u.language:'ar'),appSettings:sanitizeAppSettings(u.appSettings),pinSalt:typeof u.pinSalt==='string'?u.pinSalt:'',pinHash:typeof u.pinHash==='string'?u.pinHash:'',pinAttempts:Math.max(0,Math.trunc(+u.pinAttempts||0)),pinLockedUntil:+u.pinLockedUntil||0,lastSeen:u.lastSeen||u.createdAt||now(),activity:u.activity||[],dailyClaim:u.dailyClaim||'',wheelDay:typeof u.wheelDay==='string'?u.wheelDay:'',wheelDayAt:+u.wheelDayAt||0,wheelExtraSpins:Math.max(0,Math.min(99,Math.trunc(+u.wheelExtraSpins||0))),wheelLastPrize:(u.wheelLastPrize&&typeof u.wheelLastPrize==='object')?u.wheelLastPrize:null,wheelPendingPrize:(u.wheelPendingPrize&&typeof u.wheelPendingPrize==='object'&&['rep','double'].includes(u.wheelPendingPrize.kind))?u.wheelPendingPrize:null,repDoubleUntil:+u.repDoubleUntil||0,pendingLevelUps:Array.isArray(u.pendingLevelUps)?u.pendingLevelUps.filter(x=>x&&+x.communityId>0&&+x.level>=2&&+x.level<=20).map(x=>({communityId:+x.communityId,level:+x.level,at:+x.at||0})).slice(-20):[],pendingPeakParties:Array.isArray(u.pendingPeakParties)?u.pendingPeakParties.filter(x=>x&&+x.communityId>0&&[10,25,50].includes(+x.threshold)).map(x=>({communityId:+x.communityId,threshold:+x.threshold,at:+x.at||0})).slice(-10):[],repDoubleByCommunity:(u.repDoubleByCommunity&&typeof u.repDoubleByCommunity==='object'&&!Array.isArray(u.repDoubleByCommunity))?u.repDoubleByCommunity:{},badges:u.badges||[],gallery:u.gallery||[],accent:u.accent||u.color||'#7c5cff',bg:u.bg||'',tint:!!u.tint,lastActivityAt:u.lastActivityAt||0,lastHeartbeatAt:u.lastHeartbeatAt||0,heartbeatSession:u.heartbeatSession||'',activityRemainderMs:Math.max(0,Math.min(59999,+u.activityRemainderMs||0)),heartbeatCommunityId:u.heartbeatCommunityId||null,presenceCommunityId:u.presenceCommunityId||u.heartbeatCommunityId||null,presenceCommunityAt:+u.presenceCommunityAt||(u.heartbeatCommunityId?(u.lastSeen||0):0),banned:!!u.banned,suspended:!!u.suspended,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipHashes:(Array.isArray(u.ipHashes)?u.ipHashes.filter(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h)):[]).slice(0,5),activityTotals:u.activityTotals||{},gameRewardAt:u.gameRewardAt||0,supporterPoints:+u.supporterPoints||0,plusSince:+u.plusSince||0,plusStreakRepairFreeUsedFor:+u.plusStreakRepairFreeUsedFor||0,welcomeGiftClaimedAt:+u.welcomeGiftClaimedAt||0,interests:Array.isArray(u.interests)?[...new Set(u.interests.filter(x=>['anime','gaming','art','writing','tech','kpop'].includes(x)))]:[],interestsPending:!!u.interestsPending&&!(+u.interestsSeenAt||0),profileSetupPending:!u.isTestBot&&!((u.globalProfile&&u.globalProfile.avatar)||u.avatar)&&(typeof u.profileSetupPending==='boolean'?u.profileSetupPending:!!(u.interestsPending||u.welcomeGiftPending)),profileSetupAt:+u.profileSetupAt||0,interestsSeenAt:+u.interestsSeenAt||0,welcomeGiftPending:!!u.welcomeGiftPending&&!(+u.welcomeGiftClaimedAt||0),assistantSeenAt:+u.assistantSeenAt||0,assistantPending:!u.isTestBot&&!(+u.assistantSeenAt||0)&&(!!u.assistantPending||!!u.welcomeGiftPending||!!(+u.welcomeGiftClaimedAt||0)),emailVerified:u.googleSub?true:(typeof u.emailVerified==='boolean'?u.emailVerified:true),emailVerifiedAt:+u.emailVerifiedAt||0,emailVerifyCode:sanitizeEmailCode(u.emailVerifyCode),passwordResetCode:sanitizeEmailCode(u.passwordResetCode)})});
   state.users.forEach(u=>{const gp=(u.globalProfile&&typeof u.globalProfile==='object'&&!Array.isArray(u.globalProfile))?u.globalProfile:{};
     u.globalProfile={name:typeof gp.name==='string'&&gp.name?gp.name:u.name,avatar:typeof gp.avatar==='string'?gp.avatar:(u.avatar||''),
       accent:isColor(gp.accent)?gp.accent:(u.accent||u.color||'#7c5cff'),bio:typeof gp.bio==='string'?gp.bio:(u.bio||''),
@@ -1238,6 +1275,24 @@ function normalize(){
     if(!cand)cand=active.slice().sort((a,b)=>a.joinedAt-b.joinedAt)[0]||null;
     if(cand){cand.role='agent';c.ownerId=cand.userId;}
   }
+  // Check-in dates used to be UTC days; backfill each membership's
+  // section-timezone date from the REP ledger so a check-in made after
+  // local midnight (but before UTC midnight) is not repeatable today
+  // and streaks keep their real local days. Idempotent.
+  {const byKey=new Map(state.memberships.map(m=>[m.userId+':'+m.communityId,m]));
+   const net=new Map();
+   for(const e of state.repLedger||[]){
+     if(e.reason!=='checkin'||!String(e.sourceKey||'').startsWith('checkin:'))continue;
+     const k=e.userId+':'+e.communityId+':'+String(e.sourceKey).split(':reversed')[0];
+     net.set(k,(net.get(k)||0)+(+e.points||0));
+   }
+   for(const e of state.repLedger||[]){
+     if(e.reason!=='checkin'||!(e.points>0)||!String(e.sourceKey||'').startsWith('checkin:'))continue;
+     if(!((net.get(e.userId+':'+e.communityId+':'+String(e.sourceKey).split(':reversed')[0])||0)>0))continue;
+     const m=byKey.get(e.userId+':'+e.communityId); if(!m)continue;
+     const d=membershipDayStr(m,e.createdAt);
+     if(!(m.checkins||[]).includes(d)){m.checkins=[...(m.checkins||[]),d].sort();}
+   }}
   state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,featuredAt:+p.featuredAt||0,featuredUntil:+p.featuredUntil||0,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
     category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),coverPoster:isImg(p.coverPoster)?p.coverPoster:'',coverDuration:Math.min(30,Math.max(0,+p.coverDuration||0)),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
@@ -2854,9 +2909,8 @@ function sanitizeAppeals(v){
     status:['pending','accepted','rejected'].includes(a.status)?a.status:'pending',
     at:+a.at||0,decidedBy:Math.trunc(+a.decidedBy)||0,decidedAt:+a.decidedAt||0}));
 }
-function broadcastDayKey(ts){
-  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',
-    year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts));
+function broadcastDayKey(ts,c=null){
+  return communityDayStr(c,ts);
 }
 function broadcastLink(c,b){
   const d=b.deeplink;
@@ -3924,7 +3978,7 @@ function applyExistingMembersCoinGrant(){
   return count;
 }
 function resetCheckinToday(user,membership){
-  const today=dayStr();
+  const today=membershipDayStr(membership);
   if(!user||!membership||!(membership.checkins||[]).includes(today))return false;
   membership.checkins=(membership.checkins||[]).filter(d=>d!==today);
   // Reverse today's check-in REP for this community only. The reversal
@@ -3962,8 +4016,7 @@ function applyOwnerCheckinReset(){
   state.grants.ownerCheckinResetAt=now();
   const owner=state.users.find(u=>isCoinOwner(u));
   if(!owner)return 0;
-  const today=dayStr();
-  const mine=state.memberships.filter(m=>m.userId===owner.id&&(m.checkins||[]).includes(today));
+  const mine=state.memberships.filter(m=>m.userId===owner.id&&checkedTodayIn(m));
   mine.forEach(m=>resetCheckinToday(owner,m));
   if(mine.length)console.log('Reset today check-in for the owner account in '+mine.length+' communities');
   return mine.length;
@@ -4270,7 +4323,7 @@ function developerData(me){
       memberships:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>({
         communityId:m.communityId,
         communityName:(state.communities.find(c=>c.id===m.communityId)||{}).name||'',
-        role:m.role,checkedToday:(m.checkins||[]).includes(dayStr()),streak:streakOf(m)}))})),
+        role:m.role,checkedToday:checkedTodayIn(m),streak:streakOf(m)}))})),
     rankGrants:(()=>{
       const holder=u=>({id:u.id,name:u.name,username:u.username});
       const coordinators={};
@@ -4298,11 +4351,11 @@ function coinTxView(x,meId){
   return {...x,counterparty:other?publicUser(other,meId):null,communityName:comm?comm.name:''};
 }
 function walletData(me){
-  const today=dayStr();
+  const today=userDayStr(me);
   const mine=state.coinLedger.filter(x=>x.userId===me.id).sort((a,b)=>b.createdAt-a.createdAt);
-  const todayTx=mine.filter(x=>dayStr(x.createdAt)===today);
+  const todayTx=mine.filter(x=>userDayStr(me,x.createdAt)===today);
   const joined=state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m));
-  const checkedToday=joined.filter(m=>(m.checkins||[]).includes(today)).length;
+  const checkedToday=joined.filter(m=>checkedTodayIn(m)).length;
   const candidateIds=[...new Set([...state.follows.filter(f=>f.toId===me.id).map(f=>f.fromId),
     ...state.follows.filter(f=>f.fromId===me.id).map(f=>f.toId)])].filter(id=>id!==me.id&&!eitherBlocked(me.id,id));
   return {coins:me.coins,...(isDeveloperAccount(me)?{canMintCoins:true}:{}),plus:isPlus(me),plusLogoVisible:me.plusLogoVisible!==false,plusUntil:+me.plusUntil||0,plusPlan:PLUS_PLAN,packs:COIN_PACKS,
@@ -4438,8 +4491,9 @@ function tryMergeAlbum(list,msg){
   return null;
 }
 function streakOf(m){
-  const days=new Set(m.checkins||[]); let s=0; let d=new Date(dayStr()+'T00:00:00Z');
-  if(!days.has(dayStr())) d=new Date(d-864e5);
+  const today=membershipDayStr(m);
+  const days=new Set(m.checkins||[]); let s=0; let d=new Date(today+'T00:00:00Z');
+  if(!days.has(today)) d=new Date(d-864e5);
   while(days.has(d.toISOString().slice(0,10))){s++;d=new Date(d-864e5);}
   return s;
 }
@@ -4454,7 +4508,7 @@ function streakOf(m){
    the streak is gone and restarts from zero (the next check-in is day 1). */
 function streakRepairInfo(m,u=null){
   if(!m)return null;
-  const today=dayStr();
+  const today=membershipDayStr(m);
   const days=[...new Set((m.checkins||[]).filter(d=>typeof d==='string'&&d<=today))].sort();
   if(!days.length)return null;
   const dayMs=864e5, toMs=d=>new Date(d+'T00:00:00Z').getTime();
@@ -4491,7 +4545,7 @@ function streakRepairInfo(m,u=null){
   const beforeSeg=segs.filter(sg=>sg.end<missed[0]).pop();
   return {available:true,missedDays:missed.length,missed,repairDay:missed[0],
     previousStreak:beforeSeg?beforeSeg.len:0,
-    restoredStreak:streakOf({checkins:[...days,missed[0]]}),cost,repairs:+m.streakRepairCount||0,
+    restoredStreak:streakOf({communityId:m.communityId,checkins:[...days,missed[0]]}),cost,repairs:+m.streakRepairCount||0,
     plusFreeAvailable:plusStreakRepairFreeAvailable(u),plusFreeUsed:isPlus(u)&&!plusStreakRepairFreeAvailable(u)};
 }
 function streakRepairView(m,u=null){
@@ -4804,7 +4858,7 @@ function memberView(m,meId){
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,fontLocal:sanitizeProfileFont(m.font),bioImagesLocal:bannedGuest?[]:sanitizeProfileImages(m.bioImages,6),galleryLocal:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),savedProfilesLocal:meId===u.id?sanitizeSavedProfiles(m.savedProfiles):undefined,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:(meId===u.id||isMod(meId,m.communityId))?(m.mutedUntil||0):0,warnings:(meId===u.id||isMod(meId,m.communityId))?(m.warnings||0):0,strikes:(meId===u.id||isMod(meId,m.communityId))?(+m.strikes||0):0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:(meId===u.id||isMod(meId,m.communityId))?(m.checkins||[]):[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
+    notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:checkedTodayIn(m),checkins:(meId===u.id||isMod(meId,m.communityId))?(m.checkins||[]):[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
 /* Slim row for the full «كل الأعضاء» page: identity, level, role,
    join date and follow state only — never coins/email/gallery. */
@@ -4853,7 +4907,7 @@ function communityView(c,meId){
     joinPending:!!meId&&state.joinRequests.some(r=>r.communityId===c.id&&r.userId===meId&&r.status==='pending'),mutedUntil:m?m.mutedUntil||0:0,notifyMuted:m?!!m.notifyMuted:false,notifyPrefs:isActiveMembership(m)?sanitizeNotifyPrefs(m):undefined,
     uniqueActive7:act.uniqueActive7,recentPosts7:act.recentPosts7,recentMessages7:act.recentMessages7,recentCheckins7:act.recentCheckins7,activity:Math.min(7,Math.ceil(recent/3)+(members.length>1?1:0)),
     online:onlineMembers.length,
-    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?(m.checkins||[]).includes(dayStr()):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:(m&&isRuckusOfficial(userById(meId)))?null:(m?levelOf(m.rep):1),myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0,myWelcomePending:!!(isActiveMembership(m)&&m.welcomePending&&c.welcomeMessage),myModNotice:isActiveMembership(m)?sanitizeModNotice(m.pendingModNotice):null,myRoleOffer:isActiveMembership(m)?sanitizeRoleOffer(m.pendingRoleOffer):null};
+    wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?checkedTodayIn(m):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:(m&&isRuckusOfficial(userById(meId)))?null:(m?levelOf(m.rep):1),myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0,myWelcomePending:!!(isActiveMembership(m)&&m.welcomePending&&c.welcomeMessage),myModNotice:isActiveMembership(m)?sanitizeModNotice(m.pendingModNotice):null,myRoleOffer:isActiveMembership(m)?sanitizeRoleOffer(m.pendingRoleOffer):null};
 }
 
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
@@ -7107,8 +7161,9 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   if(pts>0&&!opts.bypassCap&&earner&&repDoubleUntilFor(earner,cid)>now())pts*=2;
   if(pts>0&&sourceKey&&state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&(e.sourceKey===sourceKey||e.sourceKey.startsWith(sourceKey+':reversed'))).reduce((sum,e)=>sum+e.points,0)>0)return 0;
   if(pts>0&&!opts.bypassCap){
-    const today=dayStr();
-    const todays=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&dayStr(e.createdAt)===today);
+    const comm=state.communities.find(x=>x.id===cid);
+    const today=communityDayStr(comm);
+    const todays=state.repLedger.filter(e=>e.userId===uid&&e.communityId===cid&&communityDayStr(comm,e.createdAt)===today);
     if(rule&&REP_SHARED_KEYS.includes(reason)){
       const earned=Math.max(0,todays.filter(e=>REP_SHARED_KEYS.includes(e.reason)).reduce((sum,e)=>sum+e.points,0));
       pts=Math.min(pts,Math.max(0,REP_SHARED_CAP-earned));
@@ -7147,7 +7202,7 @@ function accrueLiveRep(s,part){
     part.repLiveBlocks=(+part.repLiveBlocks||0)+1;
     // Timestamp in the key: leaving and rejoining the same room resets
     // repLiveBlocks, and a repeated key would be deduped by awardRep.
-    awarded+=awardRep(part.userId,s.communityId,1,'live','live:'+s.id+':'+part.userId+':'+dayStr()+':'+part.repLiveBlocks+':'+t);
+    awarded+=awardRep(part.userId,s.communityId,1,'live','live:'+s.id+':'+part.userId+':'+communityDayStr(state.communities.find(x=>x.id===s.communityId))+':'+part.repLiveBlocks+':'+t);
   }
   if(awarded){s.repByUser=s.repByUser||{};s.repByUser[part.userId]=(+s.repByUser[part.userId]||0)+awarded;}
   return awarded;
@@ -7905,8 +7960,8 @@ function communityAnalytics(c){
     return {...memberView(m,null),rep7,minutes7:u?minutesIn(u,7*864e5,cid):0};
   }).sort((a,b)=>b.rep7-a.rep7||b.minutes7-a.minutes7).slice(0,10);
   const trend=[...Array(7)].map((_,i)=>{
-    const day=new Date(now()-(6-i)*864e5),ds=day.toISOString().slice(0,10);
-    const count=(arr,getT)=>arr.filter(x=>new Date(getT(x)).toISOString().slice(0,10)===ds).length;
+    const ds=communityDayStr(c,now()-(6-i)*864e5);
+    const count=(arr,getT)=>arr.filter(x=>communityDayStr(c,getT(x))===ds).length;
     return {day:ds,
       joined:count(members,m=>m.joinedAt),
       posts:count(posts,p=>p.createdAt),
@@ -7930,7 +7985,7 @@ function communityAnalytics(c){
     const actions=state.auditLog.filter(a=>a.communityId===cid&&a.actorId===m.userId&&a.createdAt>=since7).length;
     return {...memberView(m,null),minutes7:u?minutesIn(u,7*864e5,cid):0,modActions7:actions};
   }).sort((a,b)=>b.modActions7-a.modActions7);
-  const overall={newMembersToday:members.filter(m=>broadcastDayKey(m.joinedAt)===broadcastDayKey(now())).length,
+  const overall={newMembersToday:members.filter(m=>broadcastDayKey(m.joinedAt,c)===broadcastDayKey(now(),c)).length,
     totalPosts:posts.length,totalHours:Math.round(totalMinutes/60*10)/10,
     dailyActive:activeIn(since24),weeklyActive:activeIn(since7),
     monthlyActive:activeIn(since30),totalMembers:members.length};
@@ -7942,7 +7997,7 @@ function communityAnalytics(c){
     posts24:posts.filter(p=>p.createdAt>=since24).length,posts7:posts.filter(p=>p.createdAt>=since7).length,
     comments7:comments.filter(cm=>cm.createdAt>=since7).length,
     messages24:messages.filter(m=>m.createdAt>=since24).length,messages7:messages.filter(m=>m.createdAt>=since7).length,
-    checkinsToday:members.filter(m=>(m.checkins||[]).includes(dayStr())).length,
+    checkinsToday:members.filter(m=>checkedTodayIn(m)).length,
     live7:state.live.filter(l=>l.communityId===cid&&l.createdAt>=since7).length,
     reportsOpen:state.reports.filter(r=>r.communityId===cid&&r.status==='open').length,
     topMembers,trend};
@@ -8089,7 +8144,7 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
   match.finishedAt=now();match.updatedAt=now();
   const duration=match.finishedAt-match.createdAt;
   const pairKey=match.players.slice().sort((a,b)=>a-b).join(':');
-  const rewardedToday=state.gameMatches.filter(m=>m.id!==match.id&&m.status==='finished'&&m.rewarded&&dayStr(m.finishedAt)===dayStr()
+  const rewardedToday=state.gameMatches.filter(m=>m.id!==match.id&&m.status==='finished'&&m.rewarded&&sectionDayStr(match.communityId?communitySection(state.communities.find(x=>x.id===match.communityId)):'ar',m.finishedAt)===sectionDayStr(match.communityId?communitySection(state.communities.find(x=>x.id===match.communityId)):'ar')
     &&m.players.slice().sort((a,b)=>a-b).join(':')===pairKey).length;
   const meaningful=match.moves>=3&&duration>=15000;
   const comm=match.communityId?state.communities.find(c=>c.id===match.communityId):null;
@@ -10002,8 +10057,9 @@ async function redisCmd(cmd){
       me.activityRemainderMs=total-minutes*60000;
       const attrCid=prevCid||validCid;
       if(minutes>0){
-        const today=dayStr();
-        const todayEntries=(me.activity||[]).filter(a=>dayStr(a.t)===today);
+        const attrComm=attrCid?state.communities.find(x=>x.id===attrCid):null;
+        const today=attrComm?communityDayStr(attrComm):userDayStr(me);
+        const todayEntries=(me.activity||[]).filter(a=>(attrComm?communityDayStr(attrComm,a.t):userDayStr(me,a.t))===today);
         const totalToday=todayEntries.reduce((sum,a)=>sum+(a.minutes||0),0);
         const commToday=attrCid?todayEntries.filter(a=>a.communityId===attrCid).reduce((sum,a)=>sum+(a.minutes||0),0):0;
         // Per-community minutes cap matches the 720 total: the activity
@@ -10848,11 +10904,11 @@ async function redisCmd(cmd){
   }
   if(route==='store/wheel/spin'&&method==='POST'){
     if(needAuth())return;
-    const today=dayStr(), usedToday=me.wheelDay===today;
+    const usedToday=wheelUsedToday(me);
     const extra=Math.max(0,Math.trunc(+me.wheelExtraSpins||0));
     const unlimited=isDeveloperAccount(me);
     if(!unlimited&&usedToday&&extra<1) return send(res,400,{error:'لفيت عجلة اليوم، ارجع بكرة'});
-    if(!unlimited){if(usedToday)me.wheelExtraSpins=extra-1; else me.wheelDay=today;}
+    if(!unlimited){if(usedToday)me.wheelExtraSpins=extra-1; else {me.wheelDay=rewardDayKey(me);me.wheelDayAt=now();}}
     const pct=wheelPercents();
     const total=WHEEL_PRIZES.reduce((a,x)=>a+pct[x.id],0);
     let roll=Math.random()*total, prize=WHEEL_PRIZES[WHEEL_PRIZES.length-1];
@@ -11028,7 +11084,7 @@ async function redisCmd(cmd){
     save(); return send(res,200,{user:publicUser(me,me.id),plusPlan:PLUS_PLAN});
   }
   // multiplayer games: real-player lobby, queue, follower invites, server matches
-  if(route.startsWith('games/')&&route!=='games/reward'&&route!=='games/reward/start'){
+  if(route.startsWith('games/')&&route!=='games/reward'&&route!=='games/reward/start'&&route!=='games/bot-reward'){
     if(needAuth())return;
     cleanupGames();
     if(route==='games/lobby'&&method==='GET'){
@@ -11334,8 +11390,9 @@ async function redisCmd(cmd){
        stamps the start, and only pays after the full watch time with
        a single-use token — a script can no longer farm 5 coins / 8s.
        Daily cap keeps the test economy sane until real ads land. */
-    const today=dayStr();
-    if(me.adRewardDay!==today){me.adRewardDay=today;me.adRewardCount=0;}
+    const today=rewardDayKey(me);
+    if(!rewardDayIsToday(me,me.adRewardDay)){me.adRewardCount=0;}
+    me.adRewardDay=today;
     if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
     const ad=Math.random()<0.5?{amount:2,seconds:10}:{amount:5,seconds:20};
     const token=crypto.randomBytes(16).toString('hex');
@@ -11347,8 +11404,9 @@ async function redisCmd(cmd){
     /* Bot games run client-side, so the win cannot be proven; pay a
        small capped reward with cooldown instead of misusing the ad
        endpoint (which always refused without an ad token). */
-    const today=dayStr();
-    if(me.botRewardDay!==today){me.botRewardDay=today;me.botRewardCount=0;}
+    const today=rewardDayKey(me);
+    if(!rewardDayIsToday(me,me.botRewardDay)){me.botRewardCount=0;}
+    me.botRewardDay=today;
     if((me.botRewardCount||0)>=20)return send(res,429,{error:'وصلت حد مكافآت ألعاب البوت اليوم — ارجع بكرة'});
     if(now()-(+me.botRewardAt||0)<20000)return send(res,429,{error:'انتظر شوي قبل مكافأة ثانية'});
     me.botRewardAt=now();me.botRewardCount=(me.botRewardCount||0)+1;
@@ -11362,8 +11420,9 @@ async function redisCmd(cmd){
       return send(res,400,{error:'ابدأ الإعلان من الزر أولًا'});
     if(now()-sess.startedAt<(sess.seconds-1)*1000)
       return send(res,400,{error:'كمّل مشاهدة الإعلان أولًا'});
-    const today=dayStr();
-    if(me.adRewardDay!==today){me.adRewardDay=today;me.adRewardCount=0;}
+    const today=rewardDayKey(me);
+    if(!rewardDayIsToday(me,me.adRewardDay)){me.adRewardCount=0;}
+    me.adRewardDay=today;
     if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
     me.adRewardSession=null;me.adRewardCount=(me.adRewardCount||0)+1;me.gameRewardAt=now();
     changeCoins(me,sess.amount,{type:'ad-reward',title:'مكافأة مشاهدة إعلان',description:'إعلان تجريبي'});
@@ -11391,10 +11450,11 @@ async function redisCmd(cmd){
     // Check-in coins: 10 riyals once per day only, on the first check-in
     // in any community. Later same-day check-ins still record presence,
     // streak and REP per community, but pay no coins.
-    const alreadyCheckedToday=state.memberships.some(m=>m.userId===me.id&&(m.checkins||[]).includes(dayStr()));
+    const alreadyCheckedToday=checkedTodayAnywhere(me.id);
     state.memberships.filter(m=>m.userId===me.id&&isActiveMembership(m)).forEach(m=>{
       const c=state.communities.find(x=>x.id===m.communityId);
-      if(c&&inMySection(c,me)&&!c.archived&&!(m.checkins||[]).includes(dayStr())){m.checkins.push(dayStr());awardRep(me.id,m.communityId,10,'checkin','checkin:'+dayStr());count++;}
+      const today=communityDayStr(c);
+      if(c&&inMySection(c,me)&&!c.archived&&!(m.checkins||[]).includes(today)){m.checkins.push(today);awardRep(me.id,m.communityId,10,'checkin','checkin:'+today);count++;}
     });
     const reward=count&&!alreadyCheckedToday?10:0;
     if(reward)changeCoins(me,reward,{type:'checkin-all',title:'تسجيل حضور المجتمعات',description:'حضور '+count+' مجتمع — ريالات الحضور مرة واحدة باليوم'}); save(); return send(res,200,{count,coins:me.coins,reward});
@@ -11757,11 +11817,12 @@ async function redisCmd(cmd){
     if(sub==='checkin'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
       if(c.archived) return send(res,403,{error:'المجتمع مؤرشف'});
-      if((myM.checkins||[]).includes(dayStr())) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
+      const today=communityDayStr(c);
+      if((myM.checkins||[]).includes(today)) return send(res,400,{error:'سجلت حضورك اليوم خلاص'});
       // 10 riyals once per day only (first check-in in any community);
       // presence, streak and REP still count in every community.
-      const reward=state.memberships.some(m=>m.userId===me.id&&(m.checkins||[]).includes(dayStr()))?0:10;
-      myM.checkins.push(dayStr()); awardRep(me.id,c.id,10,'checkin','checkin:'+dayStr());
+      const reward=checkedTodayAnywhere(me.id)?0:10;
+      myM.checkins.push(today); awardRep(me.id,c.id,10,'checkin','checkin:'+today);
       if(reward)changeCoins(me,reward,{type:'checkin',title:'تسجيل حضور',description:c.name+' — ريالات الحضور مرة واحدة باليوم',communityId:c.id});
       save();
       return send(res,200,{community:communityView(c,me.id),coins:me.coins,reward,streak:streakOf(myM),streakRepair:streakRepairView(myM,me)});
@@ -11963,8 +12024,8 @@ async function redisCmd(cmd){
     if(sub==='broadcasts'&&method==='GET'){
       if(!isLeader(me.id,c.id))return send(res,403,{error:'البثوث لوكيل المجتمع والقادة فقط'});
       applyHomeLayout(c);
-      const today=broadcastDayKey(now());
-      const sentToday=c.broadcasts.filter(b=>broadcastDayKey(b.createdAt)===today).length;
+      const today=broadcastDayKey(now(),c);
+      const sentToday=c.broadcasts.filter(b=>broadcastDayKey(b.createdAt,c)===today).length;
       return send(res,200,{broadcasts:c.broadcasts.slice().sort((a,b)=>b.createdAt-a.createdAt),
         canSend:Math.max(0,5-sentToday),audience:state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).length});
     }
@@ -11973,8 +12034,8 @@ async function redisCmd(cmd){
       applyHomeLayout(c);
       const message=clean(body.message,120);
       if(!message)return send(res,400,{error:'اكتب رسالة البث'});
-      const today=broadcastDayKey(now());
-      if(c.broadcasts.filter(b=>broadcastDayKey(b.createdAt)===today).length>=5)
+      const today=broadcastDayKey(now(),c);
+      if(c.broadcasts.filter(b=>broadcastDayKey(b.createdAt,c)===today).length>=5)
         return send(res,400,{error:'وصلت حد البثوث اليوم (5 لكل مجتمع)'});
       const deliverAt=Math.max(now(),+body.deliverAt||now());
       const b={id:Math.max(0,...c.broadcasts.map(x=>x.id))+1,message,
@@ -13041,8 +13102,8 @@ async function redisCmd(cmd){
       if(sendAt>now()+366*864e5)return send(res,400,{error:'وقت البث بعيد مرة — اختر وقتًا أقرب'});
       const comm=state.communities.find(x=>x.id===p.communityId);
       if(comm){comm.broadcasts=sanitizeBroadcasts(comm.broadcasts);
-        const today=broadcastDayKey(now());
-        if(comm.broadcasts.filter(x=>broadcastDayKey(x.createdAt)===today).length>=5)
+        const today=broadcastDayKey(now(),comm);
+        if(comm.broadcasts.filter(x=>broadcastDayKey(x.createdAt,comm)===today).length>=5)
           return send(res,400,{error:'وصلت حد البثوث اليوم (5 لكل مجتمع)'});}
       const b={id:nextId('broadcast'),postId:p.id,communityId:p.communityId,title,
         sendAt:sendAt||now(),status:'pending',createdBy:me.id,createdAt:now(),sentAt:0,counts:null};
