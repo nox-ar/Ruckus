@@ -4368,9 +4368,19 @@ function parseMessage(body,me,opts={}){
   if(type==='poll'){
     const question=clean(body.question||body.body,200);
     if(!question)return {error:'اكتب سؤال التصويت'};
-    const options=(Array.isArray(body.options)?body.options:[]).map(o=>clean(o,80)).filter(Boolean).slice(0,6);
-    if(options.length<2)return {error:'التصويت يحتاج خيارين على الأقل'};
-    if(new Set(options.map(o=>o.toLowerCase())).size!==options.length)return {error:'خيارات التصويت مكررة'};
+    /* Normalize invisible chars/repeated spaces/case before the
+       duplicate check so distinct options are never falsely rejected,
+       while genuinely repeated options stay blocked. */
+    const seen=new Set(),options=[];
+    for(const raw of (Array.isArray(body.options)?body.options:[])){
+      const o=clean(String(raw==null?'':raw).replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' '),80);
+      if(!o)continue;
+      const key=o.normalize('NFC').toLowerCase();
+      if(seen.has(key))return {error:'خيارات التصويت مكررة — لازم تكون مختلفة'};
+      seen.add(key);options.push(o);
+      if(options.length>=6)break;
+    }
+    if(options.length<2)return {error:'التصويت يحتاج خيارين مختلفين على الأقل'};
     const hours=[1,6,24].includes(+body.durationHours)?+body.durationHours:1;
     return {type,body:question,sticker:'',audio:'',image:'',duration:0,
       poll:{question,options,votes:[],endsAt:now()+hours*3600e3,closedAt:0,resultAnnounced:false}};
@@ -5831,6 +5841,9 @@ function roomView(r,meId){
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId)&&(!isSupportRoom(r)||isSupportStaff(meId,r)||!!activeSupportSession(r.id,meId)),
     readOnly:r.blocked?'blocked':r.archived?'archived':(r.kind==='admin'&&!(meId&&canModRoom(meId,r))?'admin':(!isRoomJoined(meId,r)?(roomKickBan(r,meId)?'kick-banned':'join'):(r.viewOnly&&!canModRoom(meId,r)?'view-only':((r.mutedUsers||[]).includes(meId)?'muted':(isSupportRoom(r)&&!isSupportStaff(meId,r)&&!activeSupportSession(r.id,meId)?'support-start':null))))),
+    pinnedMessageId:+r.pinnedMessageId||0,
+    pinnedPoll:(()=>{const pm=r.pinnedMessageId?state.messages.find(x=>x.id===+r.pinnedMessageId&&x.roomId===r.id&&x.type==='poll'&&!x.deleted&&!x.clearedAll):null;
+      return pm?{id:pm.id,question:(pm.poll&&pm.poll.question)||pm.body||''}:null;})(),
     support:supportRoomView(r,meId),live:roomLiveSummary(r.id),...roomOnlineView(r,meId),
     participantsCount:state.roomPrefs.filter(x=>x.roomId===r.id&&x.joined).length+(r.hostId&&!state.roomPrefs.some(x=>x.roomId===r.id&&x.userId===r.hostId)?1:0),
     messagesCount:msgs.length,unread:meId&&isRoomJoined(meId,r)?msgs.filter(m=>m.authorId!==meId&&m.id>(pref.lastReadId||0)).length:0,
@@ -13036,6 +13049,22 @@ async function redisCmd(cmd){
     const media=String(msg.viewOnce.media||'');
     return send(res,200,{ok:true,kind:msg.viewOnce.kind||'photo',media,
       views:msg.viewOnce.viewedBy.length});
+  }
+  const msgPin=route.match(/^messages\/(\d+)\/pin$/);
+  if(msgPin&&method==='POST'){
+    if(needAuth())return;
+    const msg=state.messages.find(x=>x.id===+msgPin[1]);
+    if(!msg||msg.deleted||msg.clearedAll||msg.type!=='poll'||!msg.roomId)
+      return send(res,404,{error:'التصويت غير موجود'});
+    const room=state.rooms.find(r=>r.id===msg.roomId);
+    if(!room)return send(res,404,{error:'الغرفة غير موجودة'});
+    if(msg.authorId!==me.id&&!canManageRoom(me.id,room)&&!canModRoom(me.id,room))
+      return send(res,403,{error:'التثبيت لصاحب التصويت أو إدارة الشات فقط'});
+    const pinned=+room.pinnedMessageId!==msg.id;
+    room.pinnedMessageId=pinned?msg.id:0;
+    save();
+    return send(res,200,{ok:true,pinned,pinnedMessageId:room.pinnedMessageId,
+      pinnedPoll:pinned?{id:msg.id,question:(msg.poll&&msg.poll.question)||msg.body||''}:null});
   }
   const msgPollVote=route.match(/^messages\/(\d+)\/poll-vote$/);
   if(msgPollVote&&method==='POST'){
