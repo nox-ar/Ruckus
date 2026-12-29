@@ -7128,17 +7128,25 @@ function shortLinkTargetUserId(target){
   const m=/^\/#(?:member\/\d{1,12}\/|user\/)(\d{1,12})$/.exec(String(target||''));
   return m?+m[1]:0;
 }
-/* Resolve /s/<code>: stored codes first (old suffixed links included),
-   then a plain username (/s/ruckus) to that member's global profile
-   when no stored code or community slug already owns the word. */
+/* Resolve /s/<code>: a community slug always means that community
+   (/s/ruckus-ar = Arabic forum), never a member who happens to share
+   the word; a stored link to that same community keeps its invite
+   attribution. Then stored codes (old suffixed links included), then
+   a plain username (/s/ruckus = official account). */
 function resolveShortLink(code){
   const cleanCode=String(code||'').replace(/^@/,'');
+  const norm=cleanCode.toLowerCase();
+  const comm=(state.communities||[]).find(c=>!c.archived
+    &&(String(c.slug||'').toLowerCase()===norm
+      ||String(c.legacySlug||'').toLowerCase()===norm));
+  if(comm){
+    const stored=(state.shortLinks||[]).find(x=>x.code.toLowerCase()===norm
+      &&new RegExp('^/c/'+String(comm.slug||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\?|$)').test(x.target));
+    return stored||{code:String(comm.slug||cleanCode),target:'/c/'+comm.slug,communityAlias:true};
+  }
   const entry=(state.shortLinks||[]).find(x=>x.code===cleanCode);
   if(entry)return entry;
-  const norm=cleanCode.toLowerCase();
   if(norm==='wheel')return null;
-  if((state.communities||[]).some(c=>String(c.slug||'').toLowerCase()===norm
-    ||String(c.legacySlug||'').toLowerCase()===norm))return null;
   const u=(state.users||[]).find(x=>{
     if(!x||x.deletedAt||x.isTestBot)return false;
     const username=String(x.username||'').replace(/^@+/,'');
@@ -10418,6 +10426,11 @@ async function redisCmd(cmd){
     const target=String(body.target||'').trim();
     if(!validShortLinkTarget(target))return send(res,400,{error:'الرابط غير صالح للاختصار'});
     state.shortLinks=Array.isArray(state.shortLinks)?state.shortLinks:[];
+    /* Official forums copy as /s/ruckus-<section> (ar/en/es/pt/ru),
+       distinct from /s/ruckus, the official account. */
+    const forumMatch=/^\/c\/(ruckus-(?:ar|en|es|pt|ru))(?:\?by=[A-Za-z0-9_.-]{1,40})?$/.exec(target);
+    if(forumMatch&&(state.communities||[]).some(c=>c.slug===forumMatch[1]&&c.official))
+      return send(res,200,{ok:true,code:forumMatch[1],path:'/s/'+forumMatch[1],target:'/c/'+forumMatch[1]});
     const desired=desiredShortLinkCode(target);
     const targetUserId=shortLinkTargetUserId(target);
     let entry=state.shortLinks.find(x=>x.code===desired&&x.target===target)
@@ -35102,7 +35115,7 @@ async function serveStatic(req,res,url){
       res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'});
       return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>الرابط غير موجود — Ruckus</title></head><body style="margin:0;background:#0e0a24;color:#fff;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px"><main><h1>الرابط غير موجود</h1><p><a href="/" style="color:#2ea6ff;font-weight:700;text-decoration:none">العودة إلى Ruckus</a></p></main></body></html>');
     }
-    if(!entry.usernameAlias){entry.clicks=(+entry.clicks||0)+1;entry.lastClickAt=now();save(20000,20000);}
+    if(!entry.usernameAlias&&!entry.communityAlias){entry.clicks=(+entry.clicks||0)+1;entry.lastClickAt=now();save(20000,20000);}
     res.writeHead(302,{Location:entry.target,'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
     return res.end();
   }
