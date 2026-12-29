@@ -8606,7 +8606,7 @@ const STORY_STICKER_TYPES=['location','mention','music','photo','poll','slider',
 
 function sanitizeStoryMusic(r){
   if(!r||typeof r!=='object'||!clean(r.title,160)
-    ||!/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(r.streamUrl||'')))return null;
+    ||!/^https:\/\/(api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?|p\.scdn\.co\/mp3-preview\/[A-Za-z0-9]+|audio-ssl\.itunes\.apple\.com\/[^\s"']+\.m4a)$/.test(String(r.streamUrl||'')))return null;
   const start=Math.min(3600,Math.max(0,+r.start||0));
   const duration=Math.min(30,Math.max(3,+r.duration||15));
   const lyrics=(Array.isArray(r.lyrics)?r.lyrics:[]).slice(0,80)
@@ -10094,6 +10094,66 @@ async function redisCmd(cmd){
       return send(res,200,{tracks});
     }catch(e){
       return send(res,502,{error:'تعذر الاتصال بـAudius الآن — جرّب مرة ثانية بعد شوي'});
+    }
+  }
+  if(route==='music/spotify/search'&&method==='GET'){
+    if(needAuth())return;
+    const q=clean(url.searchParams.get('q'),100);
+    if(q.length<2)return send(res,400,{error:'اكتب حرفين على الأقل للبحث'});
+    try{
+      /* Official Spotify Web API when the app credentials are set on
+         the server (SPOTIFY_CLIENT_ID/SECRET); preview from
+         preview_url, else the embed page's audioPreview. Without
+         credentials Spotify search is not available keyless, so the
+         catalog preview search (iTunes) serves working 30s previews
+         with artwork/artist/duration instead of dead results. */
+      if(process.env.SPOTIFY_CLIENT_ID&&process.env.SPOTIFY_CLIENT_SECRET){
+        const now=Date.now();
+        if(!global.__spToken||global.__spToken.exp<now){
+          const tr=await fetch('https://accounts.spotify.com/api/token',{method:'POST',
+            headers:{Authorization:'Basic '+Buffer.from(process.env.SPOTIFY_CLIENT_ID+':'+process.env.SPOTIFY_CLIENT_SECRET).toString('base64'),
+              'Content-Type':'application/x-www-form-urlencoded'},
+            body:'grant_type=client_credentials',signal:AbortSignal.timeout(10000)});
+          const tj=await tr.json();
+          if(!tr.ok||!tj.access_token)throw new Error('spotify auth');
+          global.__spToken={v:tj.access_token,exp:now+(+tj.expires_in||3600)*1000-60000};
+        }
+        const sr=await fetch('https://api.spotify.com/v1/search?type=track&market=SA&limit=20&q='+encodeURIComponent(q),
+          {headers:{Authorization:'Bearer '+global.__spToken.v},signal:AbortSignal.timeout(10000)});
+        const sj=await sr.json();
+        if(!sr.ok)throw new Error('spotify search');
+        const items=(sj.tracks&&sj.tracks.items)||[];
+        const tracks=await Promise.all(items.map(async t=>{
+          let preview=t.preview_url||'';
+          if(!preview){
+            try{
+              const er=await fetch('https://open.spotify.com/embed/track/'+t.id,{signal:AbortSignal.timeout(6000)});
+              const html=await er.text();
+              const mm=html.match(/"audioPreview":\{"url":"([^"]+)"/);
+              if(mm)preview=mm[1];
+            }catch(e){}
+          }
+          return {source:'spotify',id:t.id,title:clean(t.name,160),
+            artist:clean((t.artists||[]).map(a=>a.name).join(', '),120),
+            artwork:safeHttpsUrl(t.album&&t.album.images&&t.album.images[0]&&t.album.images[0].url),
+            duration:Math.round((+t.duration_ms||0)/1000),previewDuration:30,
+            streamUrl:preview,externalUrl:'https://open.spotify.com/track/'+t.id};
+        }));
+        return send(res,200,{tracks:tracks.filter(t=>t.title&&t.streamUrl),provider:'spotify'});
+      }
+      const data=await fetchJson('https://itunes.apple.com/search?term='+encodeURIComponent(q)
+        +'&entity=song&limit=20&country=SA');
+      const tracks=(Array.isArray(data&&data.results)?data.results:[]).map(t=>({
+        source:'preview',id:String(t.trackId||''),title:clean(t.trackName,160),
+        artist:clean(t.artistName,120),
+        artwork:safeHttpsUrl(String(t.artworkUrl100||'').replace('100x100','300x300')),
+        duration:Math.round((+t.trackTimeMillis||0)/1000),previewDuration:30,
+        streamUrl:safeHttpsUrl(t.previewUrl),
+        externalUrl:'https://open.spotify.com/search/'+encodeURIComponent((t.trackName||'')+' '+(t.artistName||''))
+      })).filter(t=>t.title&&t.streamUrl);
+      return send(res,200,{tracks,provider:'preview'});
+    }catch(e){
+      return send(res,502,{error:'تعذر البحث عن الموسيقى الآن — جرّب مرة ثانية بعد شوي'});
     }
   }
   if(route==='music/spotify'&&method==='GET'){
