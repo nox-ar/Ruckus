@@ -7848,21 +7848,32 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-owner-act svg{width:28px;height:28px;display:block;flex:none}
 .story-owner-act small{font-size:14px;font-weight:700;line-height:1.2;text-align:center;white-space:nowrap}
 .story-owner-act:active{transform:scale(.9)}
-/* Story reply in chat, approved preview 3: title with the story
-   owner's username above the story image on its own, then a wider
-   pink/purple reply bubble under it with the time inside. */
+/* Story reply in chat: title above the story itself on its own —
+   no bubble around it, same as a share (owner 2026-12-29) — then a
+   wider pink/purple reply bubble under it with the time inside. */
 .msg-row .bubble.story-reply-bubble,.msg-row .bubble.story-share-bubble{
   background:transparent!important;border:0!important;box-shadow:none!important;
   padding:0!important;display:flex;flex-direction:column;gap:8px}
+.msg-row .bubble.story-reply-bubble::before,
+.msg-row .bubble.story-share-bubble::before{display:none!important}
 .msg-row.me .bubble.story-reply-bubble,.msg-row.me .bubble.story-share-bubble{align-items:flex-end}
 .story-reply-title{display:flex;align-items:baseline;gap:8px;font-size:13px;
   font-weight:600;color:rgba(255,255,255,.8);
   text-shadow:0 1px 4px rgba(0,0,0,.6);padding-inline:4px}
 .story-reply-title .story-preview-user{padding-inline:0;color:#b9d2f2}
-.story-reply-preview{display:block;width:min(150px,46vw);aspect-ratio:9/16;
-  border:1.5px solid rgba(255,255,255,.85);padding:0;border-radius:18px;
-  overflow:hidden;cursor:pointer;background:#1c1c22;box-sizing:border-box}
-.story-reply-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.story-reply-preview,.story-share-preview{position:relative;display:block;
+  width:132px;aspect-ratio:9/16;border:0;padding:0;border-radius:18px;
+  overflow:hidden;cursor:pointer;background:#111;box-sizing:border-box;flex:none}
+.story-reply-preview>img{width:100%;height:100%;object-fit:cover;display:block}
+/* The story canvas at stage size, scaled to the share-preview width
+   (132/360); inert, so the tap opens the story itself. */
+.story-mini-stage{position:absolute;left:0;top:0;width:360px;height:640px;
+  transform:scale(.3667);transform-origin:0 0;pointer-events:none;
+  background:#111;display:block}
+.story-mini-stage .story-grid{position:absolute;inset:0}
+.story-mini-stage .story-grid-cell{display:block}
+.story-mini-stage .story-grid-cell img,.story-mini-stage .story-grid-cell video{
+  width:100%;height:100%;object-fit:cover;display:block}
 .story-reply-preview.expired{display:flex;align-items:center;justify-content:center;
   color:rgba(255,255,255,.65);font-size:13px;font-weight:700;cursor:default}
 .story-reply-msg{display:flex;flex-direction:column;gap:2px;

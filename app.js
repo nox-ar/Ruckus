@@ -12964,8 +12964,10 @@ function renderInternalLinkCard(el,d,url){
       +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
       +`<span class="lc-pill" dir="auto">${esc(internalCardSub(d))}</span></span>`;
   }else if(d.kind==='story'){
+    const mini=d.story?storyMiniHtml(d.story):'';
     el.innerHTML=(d.username?`<span class="story-preview-user" dir="ltr">@${esc(String(d.username).replace(/^@/,''))}</span>`:'')
-      +(d.image?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'');
+      +(mini?`<span class="story-share-preview">${mini}</span>`
+        :d.image?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'');
   }else{
     const by=d.authorName||(d.kind==='profile'?'@'+String(d.username||'').replace(/^@/,''):'');
     const byImg=d.authorAvatar||(d.kind==='profile'?d.image:'');
@@ -13372,16 +13374,47 @@ function voiceMsgEnded(a){
   const t=wrap.querySelector('[data-voice-time]');if(t)t.textContent=fmtVoiceTime(+wrap.dataset.total||a.duration||0);
   voiceMsgState(a);
 }
-/* Story reply in DM like Instagram: title, story preview, then
-   the message under it. Share messages render only the big card. */
+/* The story itself, miniaturised (owner 2026-12-29: «بس الستوري
+   نفسه»): the exact viewer canvas — layout cells with the author's
+   framing, filter, drawing, text, stickers, music card — rendered
+   at stage size and scaled down, so nothing is cropped away the
+   way the old first-photo thumbnail cropped it. Video cells show
+   their poster; nothing autoplays or is tappable inside. */
+function storyMiniHtml(story){
+  if(!story||!Array.isArray(story.items)||!story.items.length)return '';
+  const def=storyLayoutDef(story.layout);
+  const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
+  const f=storyFilterCss(story.filter);
+  const cells=areas.map((a,i)=>{
+    const it=story.items[i];
+    let media='';
+    if(it&&it.type==='video')
+      media=it.poster?`<img src="${esc(it.poster)}" alt="" loading="lazy" style="filter:${f}">`
+        :`<video src="${esc(it.src)}" muted playsinline preload="metadata" style="filter:${f}"></video>`;
+    else if(it){
+      const fit=it.fit&&isFinite(it.fit.x)&&isFinite(it.fit.y)?it.fit:null;
+      const pos=fit?`object-position:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`
+        +(fit.s>1?`transform:scale(${Math.min(4,fit.s)});transform-origin:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`:''):'';
+      media=`<img src="${esc(it.src)}" alt="" loading="lazy" style="filter:${f};${pos}">`;
+    }
+    return `<span class="story-grid-cell${storyFilterClass(story.filter)}" style="grid-area:${a}">${media}</span>`;
+  }).join('');
+  const music=story.music&&!(story.stickers||[]).some(x=>x.type==='music')
+    ?`<span class="story-music-slot viewer" style="${storyMusicSlotStyle(story.music)}">${storyMusicHtml(story.music)}</span>`:'';
+  return `<span class="story-mini-stage" aria-hidden="true"><span class="story-grid" style="${storyAreasStyle(def)}">${cells}</span>${storyDrawSvgHtml(story.drawStrokes)}${storyTextHtml(story.text)}<span class="story-stickers-layer">${storyStickersHtml(story.stickers||[],{preview:true})}</span>${music}</span>`;
+}
+/* Story reply in DM like Instagram: title, the story itself on its
+   own with no bubble around it (same as a share), then the reply
+   bubble under it. */
 function storyReplyHtml(m,mine){
   const r=m.storyReply;if(!r)return '';
   const title=mine
     ?L('رد على ستوري','Replied to story','Respuesta a la historia','Resposta ao story','Ответ на стори')
     :L('رد على ستورك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
-  const preview=r.expired||!r.image
+  const mini=r.story?storyMiniHtml(r.story):'';
+  const preview=r.expired||(!mini&&!r.image)
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
-    :`<button type="button" class="story-reply-preview" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}"><img src="${esc(r.image)}" alt="" loading="lazy"></button>`;
+    :`<span class="story-reply-preview" role="button" tabindex="0" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')}" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}">${mini||`<img src="${esc(r.image)}" alt="" loading="lazy">`}</span>`;
   const user=r.username?`<span class="story-preview-user" dir="ltr">@${esc(String(r.username).replace(/^@/,''))}</span>`:'';
   return `<span class="story-reply-title" dir="auto"><span>${esc(title)}</span>${user}</span>${preview}`;
 }
@@ -13447,7 +13480,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${nameTextHtml(author,authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${m.storyReply?'story-reply-bubble':isStoryShareMsg(m)?'story-share-bubble':''} ${(m.type==='sticker'||m.type==='image'||m.type==='album'||m.type==='video')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.type!=='game'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
+    <div class="bubble ${m.storyReply?'story-reply-bubble':isStoryShareMsg(m)?'story-share-bubble':''} ${(m.type==='sticker'||m.type==='image'||m.type==='album'||m.type==='video')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!m.storyReply&&!isStoryShareMsg(m)&&!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.storyReply||isStoryShareMsg(m)||m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${!m.storyReply&&!isStoryShareMsg(m)&&mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.type!=='game'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkPreviewHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
@@ -23772,7 +23805,7 @@ function storyCountdownText(endsAt){
   return (d?d+'d ':'')+pad(h)+':'+pad(m)+':'+pad(sec);
 }
 function storyStickerInner(st,i,opts){
-  const mine=opts.mine,editor=opts.editor,sid=opts.storyId;
+  const mine=opts.mine,editor=opts.editor||opts.preview,sid=opts.storyId;
   const act=(fn)=>editor?'':`onclick="event.stopPropagation();${fn}"`;
   switch(st.type){
     case 'location':return `<button class="story-stk pill loc" ${act(`storyStickerTap(${i})`)}>${storySheetIcon('pin',19)}<span>${esc(st.label)}</span></button>`;
