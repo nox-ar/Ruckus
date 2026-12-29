@@ -21598,7 +21598,7 @@ const STORY_FONT_DEFS=[
 const STORY_FONT_ALIAS={default:'modern',bold:'bubble',round:'deco',mono:'typewriter'};
 const storyFontKey=k=>STORY_FONT_ALIAS[k]||(STORY_FONT_DEFS.some(f=>f[0]===k)?k:'modern');
 const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===storyFontKey(k))||STORY_FONT_DEFS[0])[2];
-const storyTextDefaults=()=>({value:'',font:'modern',color:'#ffffff',bg:true,bgMode:1,
+const storyTextDefaults=()=>({value:'',font:'modern',color:'#ffffff',bg:false,bgMode:0,
   italic:false,outline:false,glow:false,align:'center',anim:'none',location:'',x:50,y:50,size:34});
 /* Instagram text animation (owner 2026-12-29): tap the animation
    tool, pick one, it previews in the editor and plays for viewers.
@@ -23203,8 +23203,6 @@ function openStoryTextEditor(){
   el.insertAdjacentHTML('beforeend',`<div class="story-text-editor" id="storyTextEditor">
     <button class="story-te-close" onclick="exitStoryTextEditor()" aria-label="${L('خروج','Exit')}">✕</button>
     <button class="story-te-done" onclick="closeStoryTextEditor()">Done</button>
-    <div class="story-te-size"><input type="range" id="storyTeSize" min="14" max="100" value="${t.size||34}"
-      aria-label="${L('حجم النص','Text size')}"></div>
     <textarea id="storyTextEditArea" class="story-te-area" maxlength="120" rows="3"
       placeholder="${L('اكتب شيئًا…','Type something…')}">${esc(t.value||'')}</textarea>
     <div class="story-te-bottom" id="storyTeBottom">
@@ -23258,9 +23256,7 @@ function openStoryTextEditor(){
   ta.addEventListener('input',apply);
   /* Pinch anywhere on the editor (not the tools) resizes the text,
      same as pinching it placed on the story. */
-  bindStoryTextPinch(document.getElementById('storyTextEditor'),t,()=>{
-    const sl=document.getElementById('storyTeSize');if(sl)sl.value=t.size;apply();});
-  document.getElementById('storyTeSize').addEventListener('input',e=>{t.size=+e.target.value;apply();});
+  bindStoryTextPinch(document.getElementById('storyTextEditor'),t,apply);
   document.getElementById('storyTeColorInput').addEventListener('input',e=>storyTextSetColor(e.target.value));
   const sel=document.querySelector('#storyTeFonts .on');
   if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
