@@ -2711,15 +2711,29 @@ async function deleteDraft(cid,draftId){
 function leftCommunityHtml(u){
   return u&&u.left?`<span class="left-community-label">${L('غادر المجتمع','Left the community')}</span>`:'';
 }
-function streakWeekDays(){
-  return [...Array(7)].map((_,i)=>new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10));
+// Daily resets follow the section timezone (server is authoritative):
+// ar Asia/Riyadh, en America/New_York, es Europe/Madrid,
+// pt America/Sao_Paulo, ru Europe/Moscow.
+const SECTION_TZ={ar:'Asia/Riyadh',en:'America/New_York',es:'Europe/Madrid',pt:'America/Sao_Paulo',ru:'Europe/Moscow'};
+function sectionDayKey(section,t=Date.now()){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:SECTION_TZ[section]||SECTION_TZ.ar,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+}
+function communitySectionKey(c){
+  return c&&c.language==='English'?'en':c&&c.language==='Spanish'?'es':c&&c.language==='Portuguese'?'pt':c&&c.language==='Russian'?'ru':'ar';
+}
+function streakWeekDays(cid){
+  const c=(boot&&boot.communities||[]).find(x=>x.id===cid)||(curComm&&curComm.id===cid?curComm:null);
+  const section=c?communitySectionKey(c):(me&&me.section)||'ar';
+  const todayKey=sectionDayKey(section);
+  const base=new Date(todayKey+'T12:00:00Z').getTime();
+  return [...Array(7)].map((_,i)=>new Date(base-(6-i)*864e5).toISOString().slice(0,10));
 }
 function streakWeekHtml(cid,checkins,info,inModal=false,targetDay=''){
   const checked=new Set(checkins||[]),lost=new Set(info&&info.available?(info.missed||[]):[]);
   // The line starts at the first relevant day (oldest first): leading
   // empty days before the streak began are dropped, so the first circle
   // is a check (or a lost day), never a stray empty dot.
-  const allDays=streakWeekDays().map((day,i)=>({day,i}));
+  const allDays=streakWeekDays(cid).map((day,i)=>({day,i}));
   const firstRelevant=allDays.findIndex(({day})=>checked.has(day)||lost.has(day));
   const days=firstRelevant>0?allDays.slice(firstRelevant):allDays;
   return `<div class="week">${days.map(({day,i})=>{
@@ -20337,7 +20351,7 @@ async function openAchievements(cid,uid=me.id){
   const comm=await api('/api/communities/'+cid);const c=comm.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;recordCommunityScreen({type:'achievements',cid,uid});syncGlobalNav();
-  const days=[...Array(98)].map((_,i)=>new Date(Date.now()-(97-i)*864e5).toISOString().slice(0,10));
+  const days=[...Array(98)].map((_,i)=>new Date(new Date(sectionDayKey(communitySectionKey(c))+'T12:00:00Z').getTime()-(97-i)*864e5).toISOString().slice(0,10));
   const checked=new Set(d.checkins);
   const pct=d.level>=20?100:Math.min(100,(d.rep-d.prevRep)/Math.max(1,d.nextRep-d.prevRep)*100);
   view.innerHTML=`
