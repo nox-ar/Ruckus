@@ -8944,10 +8944,10 @@ function loadVideoMeta(file){
     v.src=url;
   });
 }
-async function captureVideoPoster(file){
+async function captureVideoPoster(file,at){
   try{
     const {video:v,url}=await loadVideoMeta(file);
-    await new Promise(r=>{v.onseeked=r;v.onerror=r;try{v.currentTime=Math.min(0.5,(v.duration||1)/4);}catch(e){r();}});
+    await new Promise(r=>{v.onseeked=r;v.onerror=r;try{v.currentTime=Math.min((v.duration||1)-.1,(at||0)+0.1);}catch(e){r();}});
     const scale=Math.min(1,640/Math.max(v.videoWidth||640,v.videoHeight||360));
     const cv=document.createElement('canvas');
     cv.width=Math.max(1,Math.round((v.videoWidth||640)*scale));cv.height=Math.max(1,Math.round((v.videoHeight||360)*scale));
@@ -8958,7 +8958,7 @@ async function captureVideoPoster(file){
     return out;
   }catch(e){return '';}
 }
-async function compressVideo(file,duration,onProgress){
+async function compressVideo(file,duration,onProgress,trim){
   const {video:v,url,width,height}=await loadVideoMeta(file);
   if(!v.captureStream&&!v.mozCaptureStream)throw new Error('no-capture');
   if(typeof MediaRecorder==='undefined')throw new Error('no-recorder');
@@ -8986,14 +8986,20 @@ async function compressVideo(file,duration,onProgress){
   const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
   const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=()=>reject(new Error('record'));});
   v.muted=false;v.volume=0;
+  const t0=trim?trim.start:0,t1=trim?trim.end:(v.duration||duration);
+  if(t0>0)await new Promise(r=>{v.onseeked=r;v.onerror=r;
+    try{v.currentTime=t0;}catch(e){r();}setTimeout(r,1500);});
   rec.start(250);
   let raf=0;
   const draw=()=>{cx.drawImage(v,0,0,cv.width,cv.height);
-    if(onProgress)onProgress(Math.min(1,(v.currentTime||0)/Math.max(0.1,duration)));
+    if(onProgress)onProgress(Math.min(1,Math.max(0,((v.currentTime||0)-t0))/Math.max(0.1,duration)));
     if(!v.ended)raf=requestAnimationFrame(draw);};
   draw();
   try{await v.play();}catch(e){cancelAnimationFrame(raf);try{rec.stop();}catch(_){}URL.revokeObjectURL(url);throw e;}
-  await new Promise(r=>{v.onended=r;setTimeout(r,(duration+2)*1000);});
+  await new Promise(r=>{v.onended=r;
+    const tick=setInterval(()=>{if(v.currentTime>=t1||v.ended){clearInterval(tick);r();}},80);
+    setTimeout(()=>{clearInterval(tick);r();},(duration+2)*1000);});
+  try{v.pause();}catch(e){}
   cancelAnimationFrame(raf);
   try{rec.stop();}catch(e){}
   await done;
@@ -9020,23 +9026,27 @@ function uploadVideoBlob(blob,duration,onProgress){
     xhr.send(blob);
   });
 }
-async function processAndUploadVideo(file){
+async function processAndUploadVideo(file,trim){
   const meta=await loadVideoMeta(file);
   URL.revokeObjectURL(meta.url);
-  const duration=meta.duration;
-  if(!isFinite(duration)||duration<=0)throw new Error(L('تعذر قراءة مدة المقطع','Could not read clip duration'));
+  const fullDuration=meta.duration;
+  if(!isFinite(fullDuration)||fullDuration<=0)throw new Error(L('تعذر قراءة مدة المقطع','Could not read clip duration'));
+  const range=trim?{start:Math.max(0,Math.min(fullDuration-.5,+trim.start||0)),
+    end:Math.max(.5,Math.min(fullDuration,+trim.end||fullDuration))}:null;
+  const duration=range?range.end-range.start:fullDuration;
   if(duration>VIDEO_MAX_SECONDS+0.5)
     throw new Error(L('المقطع أطول من 30 ثانية — قصّه أولًا','Clip is longer than 30 seconds — trim it first'));
-  const poster=await captureVideoPoster(file);
+  const poster=await captureVideoPoster(file,range?range.start:0);
   let blob=null;
   videoProgressSheet(2,L('جارٍ ضغط المقطع بجودة عالية…','Compressing clip in high quality…'));
   try{
-    blob=await compressVideo(file,duration,p=>videoProgressSheet(2+p*68,L('جارٍ ضغط المقطع بجودة عالية…','Compressing clip in high quality…')));
+    blob=await compressVideo(file,duration,p=>videoProgressSheet(2+p*68,L('جارٍ ضغط المقطع بجودة عالية…','Compressing clip in high quality…')),range);
     // Never ship a bigger file than the original when the original
     // already fits: keep the better quality of the two.
-    if(blob.size>file.size&&file.size<=VIDEO_MAX_BYTES)blob=file;
+    if(!range&&blob.size>file.size&&file.size<=VIDEO_MAX_BYTES)blob=file;
   }catch(e){
     closeVideoProgress();
+    if(range)throw new Error(L('جهازك ما يقدر يقص المقطع — جرّب مقطعًا أقصر من 30 ثانية','This device cannot trim the clip — try a clip under 30 seconds'));
     if(file.size>VIDEO_MAX_BYTES)
       throw new Error(L('جهازك ما يقدر يضغط المقطع وحجمه أكبر من 10MB — اختر مقطعًا أصغر','This device cannot compress the clip and it is over 10MB — pick a smaller clip'));
     const mb=(file.size/1048576).toFixed(1);
@@ -21534,13 +21544,36 @@ const STORY_FILTER_DEFS=[
  ['fade',L('باهت','Fade','Suave','Suave','Блёклый'),'contrast(.85) brightness(1.12) saturate(.75)'],
  ['noir',L('ليلي','Noir','Noir','Noir','Нуар'),'grayscale(.6) contrast(1.35) brightness(.88)']];
 const storyFilterCss=k=>(STORY_FILTER_DEFS.find(f=>f[0]===k)||STORY_FILTER_DEFS[0])[2];
+/* Instagram text fonts (owner screenshot 2026-12-29): the carousel
+   names stay English like Instagram's — Modern, Classic, Signature… */
 const STORY_FONT_DEFS=[
- ['default',L('عادي','Normal','Normal','Normal','Обычный'),'inherit'],
- ['bold',L('عريض','Bold','Negrita','Negrito','Жирный'),"'Baloo Bhaijaan 2','Alexandria',sans-serif"],
- ['classic',L('كلاسيك','Classic','Clásica','Clássica','Классика'),"Georgia,'Times New Roman',serif"],
- ['round',L('مستدير','Round','Redonda','Redonda','Круглый'),"'Readex Pro','Alexandria',sans-serif"],
- ['mono','Aa',"'Courier New',monospace"]];
-const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===k)||STORY_FONT_DEFS[0])[2];
+ ['modern','Modern',"'Alexandria',-apple-system,sans-serif"],
+ ['classic','Classic',"Georgia,'Times New Roman',serif"],
+ ['signature','Signature',"'Segoe Script','Brush Script MT','Apple Chancery',cursive"],
+ ['editor','Editor',"'Outfit','Alexandria',sans-serif"],
+ ['poster','Poster',"'Archivo Black','Alexandria',sans-serif"],
+ ['bubble','Bubble',"'Baloo Bhaijaan 2','Alexandria',sans-serif"],
+ ['deco','Deco',"'Readex Pro','Alexandria',sans-serif"],
+ ['typewriter','Typewriter',"'Courier New',monospace"],
+ ['strong','Strong',"'Alexandria',sans-serif"]];
+const STORY_FONT_ALIAS={default:'modern',bold:'bubble',round:'deco',mono:'typewriter'};
+const storyFontKey=k=>STORY_FONT_ALIAS[k]||(STORY_FONT_DEFS.some(f=>f[0]===k)?k:'modern');
+const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===storyFontKey(k))||STORY_FONT_DEFS[0])[2];
+const storyTextDefaults=()=>({value:'',font:'modern',color:'#ffffff',bg:true,bgMode:1,
+  italic:false,outline:false,glow:false,align:'center',location:'',x:50,y:50,size:34});
+const storyInkOn=hex=>{const n=parseInt(String(hex||'#fff').slice(1),16);
+  const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  return (0.299*r+0.587*g+0.114*b)>150?'#111111':'#ffffff';};
+function storyTextStyle(t){
+  const mode=t.bgMode!=null?t.bgMode:(t.bg===false?0:1);
+  const bg=mode===1?'background:rgba(0,0,0,.45);'
+    :mode===2?`background:${esc(t.color)};color:${storyInkOn(t.color)};`:'';
+  return `font-family:${storyFontCss(t.font)};color:${esc(t.color)};
+    font-size:${t.size||34}px;font-style:${t.italic?'italic':'normal'};
+    text-align:${['left','center','right'].includes(t.align)?t.align:'center'};
+    ${t.outline?`-webkit-text-stroke:1.5px ${storyInkOn(t.color)};paint-order:stroke fill;`:''}
+    ${t.glow?`text-shadow:0 0 6px ${esc(t.color)},0 0 18px ${esc(t.color)},0 2px 14px rgba(0,0,0,.5);`:''}
+    ${bg}`;}
 /* Instagram-style layout grids (owner 2026-12-29): pick a grid, the
    screen splits with lines, shoot each cell in turn. [id,cells,areas,cols,rows] */
 const STORY_LAYOUT_DEFS=[
@@ -21622,7 +21655,7 @@ let storyCam=null; /* {stream,facing,flash,rec,chunks,recStarted,holdTimer,press
 let storyDraft=null; /* {cid,layout,filter,items:[{type,src,poster,duration,file}],text:{...}} */
 function storyEl(){return document.getElementById('storyOverlay');}
 function closeStoryOverlay(){
-  if(typeof storyViewState!=='undefined'&&storyViewState)clearTimeout(storyViewState.timer);
+  if(typeof storyViewState!=='undefined'&&storyViewState){clearTimeout(storyViewState.timer);clearInterval(storyViewState.cdTimer);}
   stopStoryCamera();
   const el=storyEl();if(el)el.remove();
   document.body.classList.remove('story-open');
@@ -21636,8 +21669,8 @@ function stopStoryCamera(){
 }
 function openStoryCreator(cid){
   if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
-  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',toolsOpen:true,items:[],
-    text:{value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34}};
+  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',toolsOpen:true,items:[],stickers:[],drawStrokes:[],mentions:[],
+    text:storyTextDefaults()};
   renderStoryCamera();
 }
 function storyOverlayShell(inner){
@@ -21956,9 +21989,8 @@ function storyPickGallery(){
         if(storyCells()>1){toast(L('اللاي آوت للصور بس','Layout is for photos only'));continue;}
         try{
           const meta=await loadVideoMeta(f);URL.revokeObjectURL(meta.url);
-          if(meta.duration>30.5){toast(L('المقطع أطول من 30 ثانية','Clip is longer than 30 seconds'));continue;}
-          addStoryItem({type:'video',src:URL.createObjectURL(f),file:f,
-            duration:Math.round(meta.duration*10)/10},true);
+          openStoryTrimmer(f,meta.duration);
+          return;
         }catch(e){toast(L('تعذر قراءة المقطع','Could not read the clip'));}
       }else{
         try{addStoryItem({type:'image',src:await fileToDataUrl(f,storyCells()>1?720:1080)},true);}
@@ -22010,10 +22042,10 @@ function storyGridHtml(items,layout,filter){
   </div>`;
 }
 function storyTextHtml(text){
-  if(!text||!text.value)return '';
+  if(!text||(!text.value&&!text.location))return '';
   return `<div class="story-text" style="left:${text.x}%;top:${text.y}%;
-    font-family:${storyFontCss(text.font)};color:${esc(text.color)};
-    font-size:${text.size}px;${text.bg?'background:rgba(0,0,0,.45);':''}">${esc(text.value)}</div>`;
+    ${storyTextStyle(text)}">${esc(text.value||'')}${
+    text.location?`<span class="story-text-loc">⌖ ${esc(text.location)}</span>`:''}</div>`;
 }
 /* ---------- Text story (Create) — Instagram-style ----------
    Gradient background changed from circles at the bottom; right-side
@@ -22029,7 +22061,7 @@ const STORY_GRADIENTS=[
 const storyGradientCss=i=>{const g=STORY_GRADIENTS[i%STORY_GRADIENTS.length];
   return `linear-gradient(165deg,${g[0]},${g[1]} 55%,${g[2]})`;};
 function storyTextState(){
-  if(!storyDraft.textStory)storyDraft.textStory={bg:0,value:'',font:'bold',
+  if(!storyDraft.textStory)storyDraft.textStory={bg:0,value:'',font:'modern',
     color:'#ffffff',stickers:[],mentions:[],strokes:[],drawColor:'#ffffff',
     drawing:false,toolsOpen:false};
   return storyDraft.textStory;
@@ -22131,9 +22163,14 @@ async function searchStoryMusic(){
       :`<p>${L('لا نتائج','No results')}</p>`;
   }catch(e){box.innerHTML=`<p>${esc(e.message||L('تعذر البحث','Search failed'))}</p>`;}
 }
+let storyPickContext='text';
 function pickStoryMusic(i){
   const t=storyMusicResults[i];if(!t)return;
   storyDraft.music={title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl};
+  if(storyPickContext==='editor'){
+    addStorySticker({type:'music',title:t.title,artist:t.artist||'',artwork:t.artwork||'',streamUrl:t.streamUrl});
+    return;
+  }
   renderStoryText();
 }
 function openStoryMention(){
@@ -22162,6 +22199,20 @@ async function searchStoryMention(){
 }
 function pickStoryMention(i){
   const u=storyMentionResults[i];if(!u)return;
+  if(storyPickContext==='editor'){
+    if(!storyDraft.mentions.includes(u.id))storyDraft.mentions.push(u.id);
+    addStorySticker({type:'mention',userId:u.id,username:u.username||'',name:u.name||''});
+    return;
+  }
+  if(storyPickContext==='textEditor'){
+    if(!storyDraft.mentions.includes(u.id))storyDraft.mentions.push(u.id);
+    const ta=document.getElementById('storyTextEditArea');
+    if(ta&&!ta.value.includes('@'+u.username))ta.value=(ta.value?ta.value+' ':'')+'@'+u.username;
+    storyDraft.text.value=ta?ta.value:storyDraft.text.value;
+    const panel=document.getElementById('storyMentionPanel');if(panel)panel.remove();
+    if(ta)ta.focus();
+    return;
+  }
   const t=storyTextState();
   if(!t.mentions.some(m=>m.id===u.id))t.mentions.push({id:u.id,username:u.username||''});
   renderStoryText();
@@ -22262,7 +22313,683 @@ function publishStoryText(){
   storyDraft.layout='single';storyDraft.target=null;
   storyDraft.items=[{type:'image',src:storyTextCanvas().toDataURL('image/jpeg',.88)}];
   storyDraft.mentions=t.mentions.map(m=>m.id);
-  storyDraft.text={value:'',font:'default',color:'#ffffff',bg:true,x:50,y:50,size:34};
+  storyDraft.text=storyTextDefaults();
+  renderStoryEditor();
+}
+
+
+/* ===== Story text editor (Instagram screenshot): Done, font carousel
+   Modern/Classic/Signature…, toolbar Aa/color/italic/outline/align/
+   text-background/glow, Mention + Location above the keyboard. ===== */
+const STORY_TEXT_COLORS=['#ffffff','#111111','#ffd60a','#f97316','#ec2d6b','#a855f7','#2563eb','#22d3ee','#22c55e','#fda4af'];
+function storyTextEditStyle(t){
+  return storyTextStyle(t)+';background:'+((t.bgMode===2)?esc(t.color):(t.bgMode===1?'rgba(0,0,0,.45)':'transparent'))+';';
+}
+function openStoryTextEditor(){
+  const el=storyEl();if(!el||document.getElementById('storyTextEditor'))return;
+  const t=storyDraft.text;
+  const tool=(id,html,label,on)=>`<button class="story-te-tool${on?' on':''}" data-tool="${id}"
+    onclick="storyTextTool('${id}')" aria-label="${label}">${html}</button>`;
+  el.insertAdjacentHTML('beforeend',`<div class="story-text-editor" id="storyTextEditor">
+    <button class="story-te-done" onclick="closeStoryTextEditor()">Done</button>
+    <div class="story-te-size"><input type="range" id="storyTeSize" min="20" max="64" value="${t.size||34}"
+      aria-label="${L('حجم النص','Text size')}"></div>
+    <textarea id="storyTextEditArea" class="story-te-area" maxlength="120" rows="3"
+      placeholder="${L('اكتب شيئًا…','Type something…')}">${esc(t.value||'')}</textarea>
+    <div class="story-te-bottom" id="storyTeBottom">
+      <div class="story-te-fonts" id="storyTeFonts">${STORY_FONT_DEFS.map(f=>
+        `<button class="story-te-font${storyFontKey(t.font)===f[0]?' on':''}" data-font="${f[0]}"
+          style="font-family:${f[2]}" onclick="storyTextSetFont('${f[0]}')">${f[1]}</button>`).join('')}</div>
+      <div class="story-te-colors" id="storyTeColors" hidden>
+        ${STORY_TEXT_COLORS.map(c=>`<button class="story-color-dot${t.color===c?' on':''}" style="background:${c}"
+          onclick="storyTextSetColor('${c}')" aria-label="${c}"></button>`).join('')}
+        <label class="story-te-rainbow"><input type="color" id="storyTeColorInput" value="${esc(t.color)}"></label>
+      </div>
+      <div class="story-te-toolbar">
+        ${tool('font','Aa',L('الخط','Font'),true)}
+        ${tool('color','<span class="story-te-rainbow-dot"></span>',L('اللون','Color'))}
+        ${tool('italic','<i style="font-family:Georgia,serif">A</i>',L('مائل','Italic'),t.italic)}
+        ${tool('outline','<span class="story-te-outline">A</span>',L('حدود','Outline'),t.outline)}
+        ${tool('align','<span class="story-te-align">☰</span>',L('المحاذاة','Alignment'))}
+        ${tool('bg','<span class="story-te-bgic">A</span>',L('خلفية النص','Text background'),t.bgMode>0)}
+        ${tool('glow','<span>A✦</span>',L('توهج','Glow'),t.glow)}
+      </div>
+      <div class="story-te-mentionrow">
+        <button onclick="storyPickContext='textEditor';openStoryMention()">@ ${L('منشن','Mention')}</button>
+        <span class="story-te-sep"></span>
+        <button onclick="openStoryLocationForm('text')">⌖ ${t.location?esc(t.location):L('الموقع','Location')}</button>
+      </div>
+    </div>
+  </div>`);
+  const ta=document.getElementById('storyTextEditArea');
+  const apply=()=>{
+    t.value=ta.value;
+    ta.style.cssText=storyTextEditStyle(t);
+    document.querySelectorAll('#storyTeFonts .story-te-font').forEach(b=>
+      b.classList.toggle('on',b.dataset.font===storyFontKey(t.font)));
+    const on={italic:t.italic,outline:t.outline,bg:t.bgMode>0,glow:t.glow};
+    document.querySelectorAll('.story-te-tool').forEach(b=>{
+      if(b.dataset.tool in on)b.classList.toggle('on',!!on[b.dataset.tool]);});
+  };
+  window.__storyTeApply=apply;
+  ta.addEventListener('input',apply);
+  document.getElementById('storyTeSize').addEventListener('input',e=>{t.size=+e.target.value;apply();});
+  document.getElementById('storyTeColorInput').addEventListener('input',e=>storyTextSetColor(e.target.value));
+  const sel=document.querySelector('#storyTeFonts .on');
+  if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
+  /* keep Mention/Location + toolbar above the keyboard */
+  const vv=window.visualViewport;
+  const place=()=>{
+    const bottom=document.getElementById('storyTeBottom');if(!bottom)return;
+    const kb=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;
+    bottom.style.transform=`translateY(${-kb}px)`;
+  };
+  if(vv){vv.addEventListener('resize',place);vv.addEventListener('scroll',place);
+    window.__storyTeCleanup=()=>{vv.removeEventListener('resize',place);vv.removeEventListener('scroll',place);};}
+  apply();place();
+  setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);},60);
+}
+function storyTextSetFont(k){storyDraft.text.font=k;if(window.__storyTeApply)window.__storyTeApply();}
+function storyTextSetColor(c){storyDraft.text.color=c;
+  document.querySelectorAll('#storyTeColors .story-color-dot').forEach((b,i)=>
+    b.classList.toggle('on',STORY_TEXT_COLORS[i]===c));
+  if(window.__storyTeApply)window.__storyTeApply();}
+function storyTextTool(id){
+  const t=storyDraft.text;
+  if(id==='font'){const f=document.getElementById('storyTeFonts');
+    if(f)f.scrollBy({left:160,behavior:'smooth'});return;}
+  if(id==='color'){const c=document.getElementById('storyTeColors');if(c)c.hidden=!c.hidden;return;}
+  if(id==='italic')t.italic=!t.italic;
+  else if(id==='outline')t.outline=!t.outline;
+  else if(id==='glow')t.glow=!t.glow;
+  else if(id==='bg'){t.bgMode=((t.bgMode||0)+1)%3;t.bg=t.bgMode>0;}
+  else if(id==='align'){const order=['center','left','right'];
+    t.align=order[(order.indexOf(t.align||'center')+1)%3];}
+  if(window.__storyTeApply)window.__storyTeApply();
+}
+function closeStoryTextEditor(){
+  const ta=document.getElementById('storyTextEditArea');
+  if(ta)storyDraft.text.value=ta.value.trim();
+  if(window.__storyTeCleanup)window.__storyTeCleanup();
+  const ed=document.getElementById('storyTextEditor');if(ed)ed.remove();
+  renderStoryEditor();
+}
+function openStoryLocationForm(ctx){
+  const panel=storyPanel('storyLocationPanel',L('الموقع','Location'),`
+    <div class="story-search-row">
+      <input id="storyLocationQ" class="story-text-input" maxlength="60"
+        placeholder="${L('اسم المكان…','Place name…')}"
+        value="${ctx==='text'?esc(storyDraft.text.location||''):''}">
+      <button class="story-chip on" onclick="pickStoryLocation('${ctx}')">${L('إضافة','Add')}</button>
+    </div>`);
+  if(panel)setTimeout(()=>panel.querySelector('#storyLocationQ').focus(),60);
+}
+function pickStoryLocation(ctx){
+  const v=(document.getElementById('storyLocationQ')||{}).value||'';
+  const label=v.trim();if(!label)return;
+  const panel=document.getElementById('storyLocationPanel');if(panel)panel.remove();
+  if(ctx==='text'){
+    storyDraft.text.location=label;
+    const ed=document.getElementById('storyTextEditor');
+    if(ed){const btns=ed.querySelectorAll('.story-te-mentionrow button');
+      if(btns[1])btns[1].textContent='⌖ '+label;
+      const ta=document.getElementById('storyTextEditArea');if(ta)ta.focus();}
+    return;
+  }
+  addStorySticker({type:'location',label});
+}
+
+/* ===== Interactive story stickers (Instagram tray): location, mention,
+   music, photo, poll, emoji slider, questions, link, hashtag,
+   countdown, emoji stickers + photos. Viewers actually interact:
+   votes, slider values, answers and countdown reminders are stored
+   server-side; the author sees results/answers. ===== */
+const STORY_STICKER_TRAY=[
+ ['location','⌖',()=>L('الموقع','Location','Ubicación','Local','Место')],
+ ['mention','@',()=>L('منشن','Mention','Mención','Menção','Упоминание')],
+ ['music','♪',()=>L('موسيقى','Music','Música','Música','Музыка')],
+ ['photo','▣',()=>L('صورة','Photo','Foto','Foto','Фото')],
+ ['poll','▥',()=>L('تصويت','Poll','Encuesta','Enquete','Опрос')],
+ ['slider','😍',()=>L('مدى الإعجاب','Emoji slider','Control emoji','Controle emoji','Слайдер')],
+ ['question','?',()=>L('أسئلة','Questions','Preguntas','Perguntas','Вопросы')],
+ ['link','🔗',()=>L('رابط','Link','Enlace','Link','Ссылка')],
+ ['hashtag','#',()=>L('هاشتاق','Hashtag','Hashtag','Hashtag','Хэштег')],
+ ['countdown','◷',()=>L('عد تنازلي','Countdown','Cuenta atrás','Contagem','Обратный отсчёт')],
+ ['emoji','😂',()=>L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры')],
+ ['photos','▦',()=>L('صور','Photos','Fotos','Fotos','Фото')]];
+function openStoryStickerTray(){
+  storyPanel('storyStickerTray',L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),
+    `<div class="story-sticker-tray">${STORY_STICKER_TRAY.map(([k,ic,label])=>
+      `<button onclick="openStoryStickerForm('${k}')"><span>${ic}</span><small>${label()}</small></button>`).join('')}
+    </div>`);
+}
+function storyStickerField(id,ph,val,type){
+  return `<input id="${id}" class="story-text-input" type="${type||'text'}" maxlength="120"
+    placeholder="${ph}" value="${esc(val||'')}">`;
+}
+function openStoryStickerForm(kind){
+  const tray=document.getElementById('storyStickerTray');if(tray)tray.remove();
+  if(kind==='location')return openStoryLocationForm('sticker');
+  if(kind==='mention'){storyPickContext='editor';return openStoryMention();}
+  if(kind==='music'){storyPickContext='editor';return openStoryMusic();}
+  if(kind==='photo'||kind==='photos')return pickStoryPhotoSticker(kind==='photos');
+  if(kind==='emoji'){
+    const emojis=['😂','❤️','🔥','✨','🎉','👀','💯','🙌','😍','🤔','👏','🌙','⭐','🎵','⚽','🍕','☕','🌸','💜','🫶','🥳','😎','🤯','🫠','👑','💎','🌈','🍓','🐱','🚀'];
+    storyPanel('storyEmojiPanel',L('ملصقات','Stickers'),
+      `<div class="story-emoji-grid">${emojis.map(e=>
+        `<button onclick="addStorySticker({type:'emoji',emoji:'${e}'})">${e}</button>`).join('')}</div>`);
+    return;
+  }
+  const forms={
+    poll:[L('تصويت','Poll'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…'))
+      +storyStickerField('stfA',L('الخيار الأول','First option'),L('نعم','Yes'))
+      +storyStickerField('stfB',L('الخيار الثاني','Second option'),L('لا','No'))],
+    slider:[L('مدى الإعجاب','Emoji slider'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…'))
+      +`<div class="story-emoji-grid small">${['😍','🔥','❤️','😂','👏','🤯','⭐','💯'].map(e=>
+        `<button data-emoji="${e}" onclick="document.querySelectorAll('#storyStickerForm .story-emoji-grid button').forEach(b=>b.classList.toggle('on',b===this));window.__stfEmoji='${e}'">${e}</button>`).join('')}</div>`],
+    question:[L('أسئلة','Questions'),storyStickerField('stfQ',L('اسألني أي شيء','Ask me anything'))],
+    link:[L('رابط','Link'),storyStickerField('stfUrl','https://…')
+      +storyStickerField('stfLabel',L('نص الرابط (اختياري)','Link text (optional)'))],
+    hashtag:[L('هاشتاق','Hashtag'),storyStickerField('stfTag','#hashtag')],
+    countdown:[L('عد تنازلي','Countdown'),storyStickerField('stfQ',L('اسم الحدث…','Event name…'))
+      +storyStickerField('stfWhen','','','datetime-local')]};
+  const f=forms[kind];if(!f)return;
+  window.__stfEmoji='😍';
+  const panel=storyPanel('storyStickerForm',f[0],
+    `<div class="story-sticker-form">${f[1]}
+      <button class="story-publish" onclick="submitStoryStickerForm('${kind}')">${L('إضافة','Add')}</button>
+    </div>`);
+  if(panel&&kind==='countdown'){
+    const inp=panel.querySelector('#stfWhen');
+    const d=new Date(Date.now()+3600e3);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    inp.value=d.toISOString().slice(0,16);
+  }
+  if(panel)setTimeout(()=>{const i=panel.querySelector('input');if(i)i.focus();},60);
+}
+function submitStoryStickerForm(kind){
+  const v=id=>((document.getElementById(id)||{}).value||'').trim();
+  let st=null;
+  if(kind==='poll'){
+    if(!v('stfA')||!v('stfB')){toast(L('اكتب الخيارين','Write both options'));return;}
+    st={type:'poll',question:v('stfQ'),options:[v('stfA'),v('stfB')]};
+  }else if(kind==='slider')st={type:'slider',question:v('stfQ'),emoji:window.__stfEmoji||'😍'};
+  else if(kind==='question')st={type:'question',question:v('stfQ')||L('اسألني أي شيء','Ask me anything')};
+  else if(kind==='link'){
+    let url=v('stfUrl');if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+    try{const u=new URL(url);if(u.protocol!=='https:')throw 0;
+      st={type:'link',url,label:v('stfLabel')||u.hostname.replace(/^www\./,'')};}
+    catch(e){toast(L('رابط غير صالح — لازم https','Invalid link — https only'));return;}
+  }else if(kind==='hashtag'){
+    const tag=v('stfTag').replace(/^#+/,'').replace(/\s+/g,'');
+    if(!tag){toast(L('اكتب الهاشتاق','Write the hashtag'));return;}
+    st={type:'hashtag',tag};
+  }else if(kind==='countdown'){
+    const when=Date.parse(v('stfWhen'));
+    if(!when||when<=Date.now()){toast(L('اختر وقتًا بالمستقبل','Pick a future time'));return;}
+    st={type:'countdown',title:v('stfQ')||L('العد التنازلي','Countdown'),endsAt:when};
+  }
+  if(st)addStorySticker(st);
+}
+function pickStoryPhotoSticker(multi){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';inp.multiple=!!multi;
+  inp.onchange=async()=>{
+    for(const f of [...(inp.files||[])].slice(0,multi?4:1)){
+      try{addStorySticker({type:'photo',src:await fileToDataUrl(f,512,true,420000)},true);}
+      catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
+    }
+    renderStoryEditor();
+  };
+  inp.click();
+}
+function addStorySticker(st,keep){
+  if(!storyDraft.stickers)storyDraft.stickers=[];
+  if(storyDraft.stickers.length>=12){toast(L('وصلت حد الملصقات','Sticker limit reached'));return;}
+  const n=storyDraft.stickers.length;
+  st.x=50;st.y=Math.min(78,38+n*9);st.scale=1;
+  storyDraft.stickers.push(st);
+  if(!keep)renderStoryEditor();
+}
+function storyCountdownText(endsAt){
+  let ms=+endsAt-Date.now();
+  if(ms<=0)return L('انتهى','Ended');
+  const d=Math.floor(ms/86400e3),h=Math.floor(ms%86400e3/3600e3),
+    m=Math.floor(ms%3600e3/60e3),sec=Math.floor(ms%60e3/1e3);
+  const pad=n=>String(n).padStart(2,'0');
+  return (d?d+'d ':'')+pad(h)+':'+pad(m)+':'+pad(sec);
+}
+function storyStickerInner(st,i,opts){
+  const mine=opts.mine,editor=opts.editor,sid=opts.storyId;
+  const act=(fn)=>editor?'':`onclick="event.stopPropagation();${fn}"`;
+  switch(st.type){
+    case 'location':return `<button class="story-stk pill loc" ${act(`storyStickerTap(${i})`)}>⌖ ${esc(st.label)}</button>`;
+    case 'mention':return `<button class="story-stk pill mention" ${act(`storyStickerTap(${i})`)}>@${esc(st.username)}</button>`;
+    case 'hashtag':return `<button class="story-stk pill hashtag" ${act(`storyStickerTap(${i})`)}>#${esc(st.tag)}</button>`;
+    case 'link':return `<button class="story-stk pill link" ${act(`storyStickerTap(${i})`)}>🔗 ${esc(st.label||st.url)}</button>`;
+    case 'music':return `<button class="story-stk music" ${act(`storyStickerTap(${i})`)}>
+      ${st.artwork?`<img src="${esc(st.artwork)}" alt="">`:'<span class="story-stk-art">♪</span>'}
+      <span><b>${esc(st.title)}</b><small>${esc(st.artist||'')}</small></span></button>`;
+    case 'photo':return `<img class="story-stk photo" src="${esc(st.src)}" alt="">`;
+    case 'emoji':return `<span class="story-stk emoji">${esc(st.emoji)}</span>`;
+    case 'poll':{
+      const counts=st.counts||st.options.map(()=>0);
+      const total=counts.reduce((a,b)=>a+b,0);
+      const show=mine||st.myVote!=null;
+      return `<div class="story-stk card poll"><b>${esc(st.question||'')}</b>
+        ${st.options.map((o,oi)=>{
+          const pct=total?Math.round(counts[oi]/total*100):0;
+          return `<button class="story-poll-opt${st.myVote===oi?' mine':''}"
+            ${editor?'':`onclick="event.stopPropagation();storyStickerVote(${sid},${i},${oi})"`}>
+            ${show?`<i style="width:${pct}%"></i>`:''}<span>${esc(o)}</span>
+            ${show?`<b>${pct}%</b>`:''}</button>`;}).join('')}
+        ${mine?`<small>${total} ${L('صوت','votes')}</small>`:''}</div>`;}
+    case 'slider':{
+      const val=st.myValue!=null?st.myValue:50;
+      return `<div class="story-stk card slider"><b>${esc(st.question||'')}</b>
+        <div class="story-slider-wrap"><span class="story-slider-emoji" style="left:${val}%">${esc(st.emoji||'😍')}</span>
+        <input type="range" min="0" max="100" value="${val}" ${editor||mine?'disabled':''}
+          oninput="this.previousElementSibling.style.left=this.value+'%'"
+          onchange="storyStickerSlide(${sid},${i},this.value)"
+          onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()"></div>
+        ${mine&&st.count?`<small>${L('المتوسط','Average')} ${Math.round(st.avg)}% • ${st.count}</small>`
+          :st.myValue!=null?`<small>${st.myValue}%</small>`:''}</div>`;}
+    case 'question':return `<div class="story-stk card question"><b>${esc(st.question||'')}</b>
+      ${mine?((st.answers||[]).length
+        ?st.answers.slice(-4).map(a=>`<p><b>@${esc(a.username)}</b> ${esc(a.text)}</p>`).join('')
+        :`<small>${L('لا إجابات بعد','No answers yet')}</small>`)
+      :editor?`<input class="story-stk-input" disabled placeholder="${L('اكتب ردك…','Type your answer…')}">`
+      :`<div class="story-stk-ask"><input id="storyQ-${i}" class="story-stk-input" maxlength="200"
+          placeholder="${st.myAnswered?L('أجبت — عدّل إجابتك…','Answered — edit…'):L('اكتب ردك…','Type your answer…')}"
+          onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()"
+          onfocus="pauseStoryViewer(true)" onblur="pauseStoryViewer(false)">
+        <button onclick="event.stopPropagation();storyStickerAnswer(${sid},${i})">${L('إرسال','Send')}</button></div>`}
+      </div>`;
+    case 'countdown':return `<div class="story-stk card countdown"><b>${esc(st.title||'')}</b>
+      <span class="story-cd-time">${storyCountdownText(st.endsAt)}</span>
+      ${editor?'':mine?`<small>${st.subscribers||0} ${L('ينتظرون','waiting')}</small>`
+        :`<button class="story-cd-btn${st.subscribed?' on':''}"
+            onclick="event.stopPropagation();storyStickerCountdown(${sid},${i})">
+            ${st.subscribed?'✓ '+L('بيوصلك تنبيه','Reminder on'):L('ذكّرني','Remind me')}</button>`}
+      </div>`;
+    default:return '';
+  }
+}
+function storyStickersHtml(list,opts){
+  opts=opts||{};
+  return (list||[]).map((st,i)=>`<div class="story-sticker${opts.editor?' editable':''}"
+    data-stk="${i}" style="left:${st.x||50}%;top:${st.y||50}%;
+    transform:translate(-50%,-50%) scale(${st.scale||1})">
+    ${storyStickerInner(st,i,opts)}
+    ${opts.editor?`<button class="story-stk-del" onclick="event.stopPropagation();storyDraft.stickers.splice(${i},1);renderStoryEditor()" aria-label="${L('حذف','Delete')}">✕</button>`:''}
+  </div>`).join('');
+}
+function bindStoryStickerDrag(){
+  const stage=document.getElementById('storyStage');if(!stage)return;
+  stage.querySelectorAll('.story-sticker.editable').forEach(el=>{
+    el.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.story-stk-del'))return;
+      e.preventDefault();el.setPointerCapture(e.pointerId);
+      const st=storyDraft.stickers[+el.dataset.stk];if(!st)return;
+      const sx=e.clientX,sy=e.clientY,ox=st.x,oy=st.y;let moved=false,lastTap=el.__lastTap||0;
+      const move=ev=>{
+        const r=stage.getBoundingClientRect();
+        if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>6)moved=true;
+        st.x=Math.min(92,Math.max(8,ox+(ev.clientX-sx)/r.width*100));
+        st.y=Math.min(92,Math.max(6,oy+(ev.clientY-sy)/r.height*100));
+        el.style.left=st.x+'%';el.style.top=st.y+'%';
+      };
+      const up=()=>{
+        el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);
+        if(!moved){
+          const nowT=Date.now();
+          if(nowT-lastTap<350){st.scale=st.scale>=1.6?.7:+(st.scale+.3).toFixed(2);
+            el.style.transform=`translate(-50%,-50%) scale(${st.scale})`;}
+          el.__lastTap=nowT;
+        }
+      };
+      el.addEventListener('pointermove',move);
+      el.addEventListener('pointerup',up);
+    });
+  });
+}
+function currentStory(){
+  const vs=storyViewState;if(!vs)return null;
+  const g=storyGroups[vs.gi];return g?g.stories[vs.si]:null;
+}
+function refreshStoryStickers(){
+  const st=currentStory(),layer=document.getElementById('storyStickersLayer');
+  if(!st||!layer)return;
+  const mine=st.mine||st.userId===(me&&me.id);
+  layer.innerHTML=storyStickersHtml(st.stickers||[],{storyId:st.id,mine});
+}
+async function storyStickerAct(sid,i,value){
+  const d=await api(`/api/stories/${sid}/sticker`,{method:'POST',
+    body:JSON.stringify({index:i,value})});
+  const st=currentStory();
+  if(st&&d.sticker)st.stickers[i]=d.sticker;
+  refreshStoryStickers();
+  return d;
+}
+async function storyStickerVote(sid,i,oi){
+  try{await storyStickerAct(sid,i,oi);}catch(e){toast(e.message);}
+}
+async function storyStickerSlide(sid,i,val){
+  try{await storyStickerAct(sid,i,+val);toast(val+'%');}catch(e){toast(e.message);}
+}
+async function storyStickerAnswer(sid,i){
+  const inp=document.getElementById('storyQ-'+i);
+  const text=inp?inp.value.trim():'';
+  if(!text)return;
+  try{await storyStickerAct(sid,i,text);toast(L('وصل جوابك','Answer sent'));pauseStoryViewer(false);}
+  catch(e){toast(e.message);}
+}
+async function storyStickerCountdown(sid,i){
+  try{const d=await storyStickerAct(sid,i,'toggle');
+    toast(d.sticker&&d.sticker.subscribed?L('بيوصلك تنبيه عند الانتهاء','You will be reminded')
+      :L('انشال التنبيه','Reminder removed'));}
+  catch(e){toast(e.message);}
+}
+function storyStickerTap(i){
+  const st=currentStory();if(!st)return;
+  const stk=(st.stickers||[])[i];if(!stk)return;
+  if(stk.type==='link'){window.open(stk.url,'_blank','noopener');return;}
+  if(stk.type==='location'){
+    window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(stk.label),'_blank','noopener');return;}
+  if(stk.type==='mention'){closeStoryOverlay();openGlobalProfile(stk.userId);return;}
+  if(stk.type==='hashtag'){
+    closeStoryOverlay();
+    if(typeof openSearch==='function'){openSearch();
+      setTimeout(()=>{const q=document.getElementById('q');
+        if(q){q.value='#'+stk.tag;q.dispatchEvent(new Event('input',{bubbles:true}));}},80);}
+    else toast('#'+stk.tag);
+    return;}
+  if(stk.type==='music'){
+    const a=document.getElementById('storyMusicAudio');
+    if(a){if(a.paused)a.play().catch(()=>{});else a.pause();}
+    return;}
+}
+
+/* ===== Story drawing (Instagram video): pens on top, colors at the
+   bottom, undo, Done. Strokes are stored normalized so they replay
+   identically in the viewer over photo or video. ===== */
+const STORY_PENS=[
+ ['pen',L('قلم','Pen'),'✎',5,1],
+ ['marker',L('محدد','Marker'),'🖍',16,.45],
+ ['neon',L('نيون','Neon'),'✦',6,1],
+ ['eraser',L('ممحاة','Eraser'),'⌫',26,1]];
+const STORY_DRAW_COLORS=['#ffffff','#111111','#ffd60a','#f97316','#ef4444','#ec2d6b','#a855f7','#2563eb','#22d3ee','#22c55e','#fda4af','#a16207'];
+let storyDrawState=null;
+function storyDrawSvgHtml(strokes){
+  if(!strokes||!strokes.length)return '';
+  const lines=strokes.map(st=>{
+    const pts=(st.points||[]).map(p=>(p[0]*100).toFixed(2)+','+(p[1]*100).toFixed(2)).join(' ');
+    const pen=STORY_PENS.find(p=>p[0]===st.tool)||STORY_PENS[0];
+    const w=(st.width||pen[3])/4;
+    const style=st.tool==='neon'
+      ?`filter:drop-shadow(0 0 1.2px ${esc(st.color)}) drop-shadow(0 0 3px ${esc(st.color)})`:'';
+    return `<polyline points="${pts}" fill="none" stroke="${esc(st.color)}"
+      stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"
+      opacity="${pen[4]}" style="${style}" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+  return `<svg class="story-draw-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>`;
+}
+function openStoryDrawEditor(){
+  const el=storyEl();if(!el||document.getElementById('storyDrawEditor'))return;
+  if(!storyDraft.drawStrokes)storyDraft.drawStrokes=[];
+  storyDrawState={tool:'pen',color:'#ffffff'};
+  el.insertAdjacentHTML('beforeend',`<div class="story-draw-editor" id="storyDrawEditor">
+    <canvas id="storyDrawEditCanvas"></canvas>
+    <div class="story-draw-top">
+      <button class="story-draw-undo" onclick="storyDrawUndo()" aria-label="${L('تراجع','Undo')}">↩</button>
+      <div class="story-draw-pens">${STORY_PENS.map(p=>
+        `<button data-pen="${p[0]}" class="${p[0]==='pen'?'on':''}" onclick="storyDrawSetTool('${p[0]}')"
+          aria-label="${p[1]}"><span>${p[2]}</span><small>${p[1]}</small></button>`).join('')}</div>
+      <button class="story-te-done static" onclick="closeStoryDrawEditor()">Done</button>
+    </div>
+    <div class="story-draw-bottom">
+      <div class="story-draw-colors">${STORY_DRAW_COLORS.map(c=>
+        `<button class="story-color-dot${c==='#ffffff'?' on':''}" style="background:${c}"
+          onclick="storyDrawSetColor('${c}')" aria-label="${c}"></button>`).join('')}
+        <label class="story-te-rainbow"><input type="color" id="storyDrawColorInput" value="#ffffff"></label>
+      </div>
+    </div>
+  </div>`);
+  const cv=document.getElementById('storyDrawEditCanvas');
+  const stage=document.getElementById('storyStage');
+  const r=stage.getBoundingClientRect();
+  cv.width=r.width*2;cv.height=r.height*2;
+  cv.style.width=r.width+'px';cv.style.height=r.height+'px';
+  cv.style.left=r.left+'px';cv.style.top=r.top+'px';
+  document.getElementById('storyDrawColorInput')
+    .addEventListener('input',e=>storyDrawSetColor(e.target.value));
+  redrawStoryDrawEdit();
+  let cur=null;
+  cv.addEventListener('pointerdown',e=>{
+    e.preventDefault();cv.setPointerCapture(e.pointerId);
+    const rect=cv.getBoundingClientRect();
+    const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+    if(storyDrawState.tool==='eraser'){storyDrawErase(x,y);cur='erase';return;}
+    const pen=STORY_PENS.find(p=>p[0]===storyDrawState.tool);
+    cur={tool:storyDrawState.tool,color:storyDrawState.color,width:pen[3],points:[[x,y]]};
+    storyDraft.drawStrokes.push(cur);
+    redrawStoryDrawEdit();
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!cur)return;
+    const rect=cv.getBoundingClientRect();
+    const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+    if(cur==='erase'){storyDrawErase(x,y);return;}
+    const last=cur.points[cur.points.length-1];
+    if(Math.hypot(x-last[0],y-last[1])<.004)return;
+    if(cur.points.length<400)cur.points.push([x,y]);
+    redrawStoryDrawEdit();
+  });
+  const end=()=>{cur=null;};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+}
+function storyDrawErase(x,y){
+  const before=storyDraft.drawStrokes.length;
+  storyDraft.drawStrokes=storyDraft.drawStrokes.filter(st=>
+    !(st.points||[]).some(p=>Math.hypot(p[0]-x,p[1]-y)<.045));
+  if(storyDraft.drawStrokes.length!==before)redrawStoryDrawEdit();
+}
+function redrawStoryDrawEdit(){
+  const cv=document.getElementById('storyDrawEditCanvas');if(!cv)return;
+  const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);
+  cx.lineCap='round';cx.lineJoin='round';
+  for(const st of storyDraft.drawStrokes||[]){
+    const pen=STORY_PENS.find(p=>p[0]===st.tool)||STORY_PENS[0];
+    cx.strokeStyle=st.color;cx.globalAlpha=pen[4];
+    cx.lineWidth=(st.width||pen[3])*2;
+    cx.shadowBlur=st.tool==='neon'?18:0;cx.shadowColor=st.color;
+    cx.beginPath();
+    (st.points||[]).forEach((p,i)=>{
+      const x=p[0]*cv.width,y=p[1]*cv.height;
+      if(i===0)cx.moveTo(x,y);else cx.lineTo(x,y);});
+    if((st.points||[]).length===1)cx.lineTo(st.points[0][0]*cv.width+.1,st.points[0][1]*cv.height+.1);
+    cx.stroke();
+  }
+  cx.globalAlpha=1;cx.shadowBlur=0;
+}
+function storyDrawSetTool(tool){
+  storyDrawState.tool=tool;
+  document.querySelectorAll('.story-draw-pens button').forEach(b=>
+    b.classList.toggle('on',b.dataset.pen===tool));
+}
+function storyDrawSetColor(c){
+  storyDrawState.color=c;
+  if(storyDrawState.tool==='eraser')storyDrawSetTool('pen');
+  document.querySelectorAll('.story-draw-colors .story-color-dot').forEach((b,i)=>
+    b.classList.toggle('on',STORY_DRAW_COLORS[i]===c));
+}
+function storyDrawUndo(){
+  storyDraft.drawStrokes.pop();redrawStoryDrawEdit();
+}
+function closeStoryDrawEditor(){
+  const ed=document.getElementById('storyDrawEditor');if(ed)ed.remove();
+  storyDrawState=null;
+  renderStoryEditor();
+}
+
+
+/* ===== Story video trimmer (Instagram): Back / Done on top, preview,
+   filmstrip at the bottom with a draggable selection window and
+   handles, selection capped at 30 seconds. ===== */
+let storyTrimState=null;
+const storyFmtTime=sec=>{sec=Math.max(0,sec||0);
+  return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');};
+function openStoryTrimmer(file,fullDuration,existing){
+  stopStoryCamera();
+  const dur=fullDuration||30;
+  storyTrimState={file,full:dur,existing:!!existing,
+    start:existing&&storyDraft.items[0]?storyDraft.items[0].trimStart||0:0,
+    end:0,url:URL.createObjectURL(file)};
+  storyTrimState.end=existing&&storyDraft.items[0]&&storyDraft.items[0].trimEnd!=null
+    ?storyDraft.items[0].trimEnd:Math.min(dur,30);
+  const el=storyOverlayShell(`
+   <div class="story-trim">
+     <div class="story-trim-top">
+       <button class="story-trim-back" onclick="closeStoryTrimmer(false)">‹ Back</button>
+       <span class="story-trim-len" id="storyTrimLen"></span>
+       <button class="story-te-done static" onclick="closeStoryTrimmer(true)">Done</button>
+     </div>
+     <div class="story-trim-stage">
+       <video id="storyTrimVideo" src="${storyTrimState.url}" playsinline loop muted autoplay></video>
+       <button class="story-trim-play" id="storyTrimPlay" onclick="toggleStoryTrimPlay()" aria-label="${L('تشغيل','Play')}">❚❚</button>
+     </div>
+     <div class="story-trim-bottom">
+       <div class="story-trim-times"><span id="storyTrimStart"></span>
+         <span>${L('قص حتى 30 ثانية','Trim up to 30 seconds')}</span>
+         <span id="storyTrimEnd"></span></div>
+       <div class="story-filmstrip" id="storyFilmstrip">
+         <div class="story-film-frames" id="storyFilmFrames"></div>
+         <div class="story-film-dim left" id="storyFilmDimL"></div>
+         <div class="story-film-dim right" id="storyFilmDimR"></div>
+         <div class="story-film-window" id="storyFilmWindow">
+           <span class="story-film-handle left" data-handle="left"></span>
+           <span class="story-film-handle right" data-handle="right"></span>
+         </div>
+         <div class="story-film-playhead" id="storyFilmPlayhead"></div>
+       </div>
+     </div>
+   </div>`);
+  const vid=el.querySelector('#storyTrimVideo');
+  vid.addEventListener('loadedmetadata',()=>{
+    if(isFinite(vid.duration)&&vid.duration>0){
+      storyTrimState.full=vid.duration;
+      if(!existing)storyTrimState.end=Math.min(vid.duration,30);
+    }
+    try{vid.currentTime=storyTrimState.start;}catch(e){}
+    vid.play().catch(()=>{});
+    layoutStoryTrim();
+    buildStoryFilmstrip();
+  });
+  vid.addEventListener('timeupdate',()=>{
+    const st=storyTrimState;if(!st)return;
+    if(vid.currentTime>=st.end||vid.currentTime<st.start-.25)
+      try{vid.currentTime=st.start;}catch(e){}
+    const ph=document.getElementById('storyFilmPlayhead');
+    if(ph)ph.style.left=(vid.currentTime/st.full*100)+'%';
+  });
+  bindStoryTrimDrag();
+  layoutStoryTrim();
+}
+function layoutStoryTrim(){
+  const st=storyTrimState;if(!st)return;
+  const l=st.start/st.full*100,r=st.end/st.full*100;
+  const win=document.getElementById('storyFilmWindow');
+  if(win){win.style.left=l+'%';win.style.width=(r-l)+'%';}
+  const dl=document.getElementById('storyFilmDimL'),dr=document.getElementById('storyFilmDimR');
+  if(dl)dl.style.width=l+'%';
+  if(dr){dr.style.left=r+'%';dr.style.width=(100-r)+'%';}
+  const set=(id,txt)=>{const e=document.getElementById(id);if(e)e.textContent=txt;};
+  set('storyTrimStart',storyFmtTime(st.start));
+  set('storyTrimEnd',storyFmtTime(st.end));
+  set('storyTrimLen',storyFmtTime(st.end-st.start)+' / 0:30');
+}
+async function buildStoryFilmstrip(){
+  const st=storyTrimState;if(!st)return;
+  const box=document.getElementById('storyFilmFrames');if(!box)return;
+  const N=12;
+  box.innerHTML=Array.from({length:N},()=>'<span></span>').join('');
+  const v=document.createElement('video');
+  v.muted=true;v.playsInline=true;v.preload='auto';v.src=st.url;
+  await new Promise(r=>{v.onloadedmetadata=r;v.onerror=r;setTimeout(r,2500);});
+  const cv=document.createElement('canvas');cv.width=72;cv.height=96;
+  const cx=cv.getContext('2d');
+  for(let i=0;i<N;i++){
+    if(!storyTrimState||storyTrimState!==st)return;
+    const t=st.full*(i+.5)/N;
+    await new Promise(r=>{v.onseeked=r;v.onerror=r;
+      try{v.currentTime=Math.min(st.full-.05,t);}catch(e){r();}setTimeout(r,700);});
+    try{
+      const scale=Math.max(cv.width/(v.videoWidth||72),cv.height/(v.videoHeight||96));
+      const w=(v.videoWidth||72)*scale,h=(v.videoHeight||96)*scale;
+      cx.drawImage(v,(cv.width-w)/2,(cv.height-h)/2,w,h);
+      const cell=box.children[i];
+      if(cell)cell.style.backgroundImage=`url(${cv.toDataURL('image/jpeg',.6)})`;
+    }catch(e){}
+  }
+}
+function bindStoryTrimDrag(){
+  const strip=document.getElementById('storyFilmstrip');if(!strip)return;
+  strip.addEventListener('pointerdown',e=>{
+    const st=storyTrimState;if(!st)return;
+    e.preventDefault();strip.setPointerCapture(e.pointerId);
+    const rect=strip.getBoundingClientRect();
+    const handle=e.target.closest('[data-handle]');
+    const mode=handle?handle.dataset.handle:'move';
+    const sx=e.clientX,s0=st.start,e0=st.end;
+    const vid=document.getElementById('storyTrimVideo');
+    const move=ev=>{
+      const dt=(ev.clientX-sx)/rect.width*st.full;
+      if(mode==='left'){
+        st.start=Math.min(e0-1,Math.max(0,Math.max(e0-30,s0+dt)));
+        if(vid)try{vid.currentTime=st.start;}catch(err){}
+      }else if(mode==='right'){
+        st.end=Math.max(s0+1,Math.min(st.full,Math.min(s0+30,e0+dt)));
+        if(vid)try{vid.currentTime=Math.max(st.start,st.end-.2);}catch(err){}
+      }else{
+        const len=e0-s0;
+        st.start=Math.min(st.full-len,Math.max(0,s0+dt));
+        st.end=st.start+len;
+        if(vid)try{vid.currentTime=st.start;}catch(err){}
+      }
+      layoutStoryTrim();
+    };
+    const up=()=>{strip.removeEventListener('pointermove',move);
+      strip.removeEventListener('pointerup',up);
+      if(vid){try{vid.currentTime=st.start;}catch(err){}vid.play().catch(()=>{});}};
+    strip.addEventListener('pointermove',move);
+    strip.addEventListener('pointerup',up);
+  });
+}
+function toggleStoryTrimPlay(){
+  const vid=document.getElementById('storyTrimVideo');
+  const btn=document.getElementById('storyTrimPlay');
+  if(!vid)return;
+  if(vid.paused){vid.play().catch(()=>{});if(btn)btn.textContent='❚❚';}
+  else{vid.pause();if(btn)btn.textContent='▶';}
+}
+function reopenStoryTrimmer(){
+  const it=storyDraft.items.find(i=>i&&i.type==='video');
+  if(it&&it.file)openStoryTrimmer(it.file,it.fullDuration||it.duration,true);
+}
+function closeStoryTrimmer(done){
+  const st=storyTrimState;if(!st)return;
+  const vid=document.getElementById('storyTrimVideo');
+  if(vid)vid.pause();
+  if(!done){
+    URL.revokeObjectURL(st.url);storyTrimState=null;
+    if(st.existing)renderStoryEditor();else renderStoryCamera();
+    return;
+  }
+  const item={type:'video',src:st.url,file:st.file,
+    trimStart:Math.round(st.start*10)/10,trimEnd:Math.round(st.end*10)/10,
+    fullDuration:st.full,duration:Math.round((st.end-st.start)*10)/10};
+  storyTrimState=null;
+  storyDraft.layout='single';storyDraft.target=null;
+  storyDraft.items=[item];
   renderStoryEditor();
 }
 
@@ -22272,7 +22999,15 @@ function renderStoryEditor(focusText){
   const el=storyOverlayShell(`
    <div class="story-stage" id="storyStage">
      ${storyGridHtml(d.items,d.layout,d.filter)}
+     ${storyDrawSvgHtml(d.drawStrokes)}
      ${storyTextHtml(d.text)}
+     <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(d.stickers||[],{editor:true})}</div>
+     <div class="story-editor-tools">
+       <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
+       <button onclick="openStoryStickerTray()" aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
+       <button onclick="storyPickContext='editor';openStoryMusic()" aria-label="${L('موسيقى','Music')}">${icon('music',24)}</button>
+       <button onclick="openStoryDrawEditor()" aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
+     </div>
    </div>
    <div class="story-topbar">
      <button class="story-round-btn" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">‹</button>
@@ -22280,15 +23015,20 @@ function renderStoryEditor(focusText){
      <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
    </div>
    <div class="story-editor-panel">
-     <input id="storyTextInput" class="story-text-input" maxlength="120"
-       placeholder="${L('اكتب شيئًا…','Write something…','Escribe algo…')}" value="${esc(d.text.value)}">
+     <div class="story-editor-textrow">
+       <button class="story-editor-aa" onclick="openStoryTextEditor()"
+         aria-label="${L('نص','Text','Texto','Texto','Текст')}">Aa</button>
+       <input id="storyTextInput" class="story-text-input" maxlength="120" readonly
+         onclick="openStoryTextEditor()"
+         placeholder="${L('اكتب شيئًا…','Write something…','Escribe algo…')}" value="${esc(d.text.value)}">
+       <button class="story-editor-aa" onclick="openStoryStickerTray()"
+         aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
+       <button class="story-editor-aa" onclick="openStoryDrawEditor()"
+         aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
+       ${(d.items[0]&&d.items[0].type==='video')?`<button class="story-chip" onclick="reopenStoryTrimmer()">✂ ${L('قص','Trim')}</button>`:''}
+     </div>
      <div class="story-chip-row" role="group" aria-label="${L('الفلاتر','Filters')}">
        ${STORY_FILTER_DEFS.map(f=>`<button class="story-chip${d.filter===f[0]?' on':''}" onclick="setStoryFilter('${f[0]}')">${f[1]}</button>`).join('')}
-     </div>
-     <div class="story-chip-row" role="group" aria-label="${L('الخطوط','Fonts')}">
-       ${STORY_FONT_DEFS.map(f=>`<button class="story-chip${d.text.font===f[0]?' on':''}" style="font-family:${f[2]}" onclick="setStoryFont('${f[0]}')">${f[1]}</button>`).join('')}
-       ${['#ffffff','#111111','#ffd60a','#ec2d6b','#22d3ee','#7c3aed'].map(c=>
-         `<button class="story-color-dot${d.text.color===c?' on':''}" style="background:${c}" onclick="setStoryTextColor('${c}')" aria-label="${c}"></button>`).join('')}
      </div>
      <div class="story-chip-row">
        <span class="story-panel-label">${L('لاي آوت','Layout')}</span>
@@ -22296,17 +23036,16 @@ function renderStoryEditor(focusText){
        <button class="story-publish" id="storyPublishBtn" onclick="publishStory()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
      </div>
    </div>`);
-  const input=el.querySelector('#storyTextInput');
-  input.addEventListener('input',()=>{
-    storyDraft.text.value=input.value;
-    const stage=document.getElementById('storyStage');
-    const old=stage.querySelector('.story-text');
-    if(old)old.remove();
-    stage.insertAdjacentHTML('beforeend',storyTextHtml(storyDraft.text));
-    bindStoryTextDrag();
-  });
-  bindStoryTextDrag();
-  if(focusText)setTimeout(()=>input.focus(),60);
+  bindStoryTextDrag();bindStoryStickerDrag();
+  const ev=el.querySelector('.story-stage video');
+  const vit=d.items.find(i=>i&&i.type==='video');
+  if(ev&&vit&&vit.trimStart!=null){
+    ev.addEventListener('loadedmetadata',()=>{try{ev.currentTime=vit.trimStart;}catch(e){}});
+    ev.addEventListener('timeupdate',()=>{
+      if(ev.currentTime>=vit.trimEnd||ev.currentTime<vit.trimStart-.2)
+        try{ev.currentTime=vit.trimStart;}catch(e){}});
+  }
+  if(focusText)setTimeout(()=>openStoryTextEditor(),60);
 }
 function bindStoryTextDrag(){
   const stage=document.getElementById('storyStage');
@@ -22314,13 +23053,16 @@ function bindStoryTextDrag(){
   if(!txt)return;
   txt.addEventListener('pointerdown',e=>{
     e.preventDefault();txt.setPointerCapture(e.pointerId);
+    const sx=e.clientX,sy=e.clientY;let moved=false;
     const move=ev=>{
+      if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8)moved=true;
       const r=stage.getBoundingClientRect();
       storyDraft.text.x=Math.min(90,Math.max(10,(ev.clientX-r.left)/r.width*100));
       storyDraft.text.y=Math.min(88,Math.max(8,(ev.clientY-r.top)/r.height*100));
       txt.style.left=storyDraft.text.x+'%';txt.style.top=storyDraft.text.y+'%';
     };
-    const up=()=>{txt.removeEventListener('pointermove',move);txt.removeEventListener('pointerup',up);};
+    const up=()=>{txt.removeEventListener('pointermove',move);txt.removeEventListener('pointerup',up);
+      if(!moved)openStoryTextEditor();};
     txt.addEventListener('pointermove',move);
     txt.addEventListener('pointerup',up);
   });
@@ -22348,7 +23090,7 @@ async function publishStory(){
     const items=[];
     for(const it of d.items.filter(Boolean)){
       if(it.type==='video'){
-        const up=await processAndUploadVideo(it.file);
+        const up=await processAndUploadVideo(it.file,it.trimStart!=null?{start:it.trimStart,end:it.trimEnd}:null);
         items.push({type:'video',src:up.url,poster:up.poster||'',duration:up.duration});
       }else items.push({type:'image',src:it.src});
     }
@@ -22357,7 +23099,8 @@ async function publishStory(){
     await api('/api/stories',{method:'POST',body:JSON.stringify({
       communityId:d.cid,layout:d.layout,filter:d.filter,items,
       music:d.music||null,mentions:d.mentions||[],
-      text:d.text.value?d.text:null})});
+      stickers:d.stickers||[],drawStrokes:d.drawStrokes||[],
+      text:(d.text.value||d.text.location)?d.text:null})});
     closeStoryOverlay();
     toast(L('نُشر الستوري — يختفي بعد 24 ساعة','Story published — gone in 24 hours'));
     await loadStories(true);
@@ -22399,7 +23142,9 @@ function renderStoryViewer(){
   const el=storyOverlayShell(`
    <div class="story-stage viewer" id="storyStage">
      ${storyGridHtml(st.items,st.layout,st.filter)}
+     ${storyDrawSvgHtml(st.drawStrokes)}
      ${storyTextHtml(st.text)}
+     <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(st.stickers||[],{storyId:st.id,mine})}</div>
      ${st.music?`<div class="story-music-chip viewer">${icon('music',16)}<span><b>${esc(st.music.title)}</b><small>${esc(st.music.artist||'')}</small></span></div>
      <audio id="storyMusicAudio" src="${esc(st.music.streamUrl)}" loop autoplay></audio>`:''}
      <div class="story-tap-zones">
@@ -22417,7 +23162,14 @@ function renderStoryViewer(){
      ${mine?`<button class="story-round-btn" onclick="deleteMyStory(${st.id})" aria-label="${L('حذف الستوري','Delete story')}">${icon('trash',18)}</button>`:''}
      <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
    </div>
-   ${mine?'':`<div class="story-viewer-foot">
+   ${mine?`<div class="story-viewer-foot owner">
+     <button class="story-owner-stats" onclick="openStoryViewers(${st.id})">
+       <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,30)).join('')}</span>
+       <span>👁 ${st.views||0} ${L('مشاهدة','views')}</span>
+       <span class="story-owner-likes">♥ ${st.likes||0}</span>
+       <span class="story-owner-chev">⌃</span>
+     </button>
+   </div>`:`<div class="story-viewer-foot">
      <input id="storyReplyInput" class="story-reply-input" maxlength="300"
        placeholder="${L('رد على الستوري…','Reply to story…','Responder…')}">
      <button class="story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
@@ -22437,6 +23189,9 @@ function renderStoryViewer(){
   stage.addEventListener('pointerdown',()=>pauseStoryViewer(true));
   stage.addEventListener('pointerup',()=>pauseStoryViewer(false));
   stage.addEventListener('pointercancel',()=>pauseStoryViewer(false));
+  clearInterval(vs.cdTimer);
+  if((st.stickers||[]).some(x=>x.type==='countdown'))
+    vs.cdTimer=setInterval(()=>refreshStoryStickers(),1000);
   api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
   st.seen=true;
   startStoryTimer(st);
@@ -22490,6 +23245,44 @@ function storyNav(dir){
   if(vs.gi>=storyGroups.length){closeStoryOverlay();loadStories(true);return;}
   renderStoryViewer();
 }
+
+function openStoryViewers(id){
+  const vs=storyViewState;if(!vs)return;
+  const group=storyGroups[vs.gi];
+  const st=group&&group.stories[vs.si];
+  if(!st||st.id!==id)return;
+  pauseStoryViewer(true);
+  const viewers=st.viewers||[];
+  const likers=viewers.filter(v=>v.liked).length;
+  const sheet=document.createElement('div');
+  sheet.className='story-viewers-sheet';
+  sheet.innerHTML=`
+   <div class="story-viewers-card">
+     <div class="story-viewers-grab"></div>
+     <div class="story-viewers-head">
+       <b>👁 ${st.views||0} ${L('مشاهدة','views')}</b>
+       <span class="story-owner-likes">♥ ${st.likes||0} ${L('إعجاب','likes')}</span>
+       <button class="story-round-btn dark" onclick="closeStoryViewers()" aria-label="${L('إغلاق','Close')}">✕</button>
+     </div>
+     <div class="story-viewers-list">
+       ${viewers.length?viewers.map(v=>`
+         <button class="story-viewer-row" onclick="closeStoryOverlay();openGlobalProfile(${v.id})">
+           ${avatar(v,44)}
+           <span class="story-viewer-row-name"><b>${esc(v.name||'')}</b>
+             <small>@${esc(v.username||'')}</small></span>
+           ${v.liked?'<span class="story-viewer-heart">♥</span>':''}
+         </button>`).join('')
+       :`<p class="story-viewers-empty">${L('لسا ما أحد شاف ستورك','No one has viewed your story yet')}</p>`}
+     </div>
+   </div>`;
+  sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryViewers();});
+  document.querySelector('.story-overlay').appendChild(sheet);
+}
+function closeStoryViewers(){
+  document.querySelector('.story-viewers-sheet')?.remove();
+  pauseStoryViewer(false);
+}
+
 async function toggleStoryLike(id){
   try{
     const d=await api(`/api/stories/${id}/like`,{method:'POST',body:'{}'});
