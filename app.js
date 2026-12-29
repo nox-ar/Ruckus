@@ -22099,7 +22099,7 @@ async function deleteStoryDraft(i){
   if(!await renderStoryDrafts(storyDraftsCid,'drafts'))startNewStory(storyDraftsCid);
 }
 function startNewStory(cid){
-  storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',
+  storyDraft={cid:cid||null,layout:'single',filter:'none',faceFilter:null,mode:'normal',
     toolsOpen:true,items:[],stickers:[],drawStrokes:[],mentions:[],
     text:storyTextDefaults()};
   renderStoryCamera();
@@ -22111,6 +22111,7 @@ function resumeStoryDraft(i){
   d.items=d.items||[];d.stickers=d.stickers||[];
   d.drawStrokes=d.drawStrokes||[];d.mentions=d.mentions||[];
   if(!d.text)d.text=storyTextDefaults();
+  if(!('faceFilter' in d))d.faceFilter=null;
   d.items.forEach(it=>{
     if(it&&it.type==='video'&&it.file&&!it.src)
       it.src=URL.createObjectURL(it.file);});
@@ -22121,6 +22122,7 @@ function resumeStoryDraft(i){
 }
 function storyEl(){return document.getElementById('storyOverlay');}
 function closeStoryOverlay(){
+  if(typeof stopStoryFaceFilter==='function')stopStoryFaceFilter();
   if(typeof storyViewState!=='undefined'&&storyViewState){clearTimeout(storyViewState.timer);clearInterval(storyViewState.cdTimer);}
   stopStoryCamera();
   const el=storyEl();if(el)el.remove();
@@ -22157,7 +22159,7 @@ function renderStoryCamera(){
   storyCreatorOpen=true;storyDraft.screen='camera';
   const d=storyDraft;
   const el=storyOverlayShell(`
-   ${storyCells()>1?'':`<div class="story-cam-wrap${storyFilterClass(d.filter)}"><video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video></div>`}
+   ${storyCells()>1?'':`<div class="story-cam-wrap${storyFilterClass(d.filter)}"><video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video></div><canvas id="storyFaceCanvas" class="story-face-canvas" hidden></canvas>`}
    <div class="story-cam-fallback" id="storyCamFallback" hidden>
      <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
    </div>
@@ -22176,7 +22178,7 @@ function renderStoryCamera(){
      <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic text">Aa</span><small>Create</small></button>
      <button class="story-tool${d.mode==='boomerang'?' on':''}" onclick="setStoryMode('boomerang')"><span class="story-tool-ic">∞</span><small>Boomerang</small></button>
      <button class="story-tool" onclick="setStoryLayout('grid4')"><span class="story-tool-ic">${storyLayoutGlyph()}</span><small>Layout</small></button>
-     <button class="story-tool${d.filter!=='none'?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${storySparklesSvg}</span><small>Effects</small></button>
+     <button class="story-tool${d.filter!=='none'||d.faceFilter?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${storySparklesSvg}</span><small>Effects</small></button>
      <button class="story-tool arrow" onclick="storyDraft.toolsOpen=!storyDraft.toolsOpen;renderStoryCamera()" aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${d.toolsOpen?'⌄':'⌃'}</span></button>
    </div>`}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
@@ -22198,6 +22200,7 @@ function renderStoryCamera(){
   shutter.addEventListener('pointercancel',storyShutterUp);
   shutter.addEventListener('contextmenu',e=>e.preventDefault());
   startStoryCamera(storyCam&&storyCam.facing||'user');
+  if(d.faceFilter&&storyCells()===1)startStoryFaceFilter();
 }
 function setStoryMode(m){
   storyDraft.mode=storyDraft.mode===m?'normal':m;
@@ -22206,7 +22209,7 @@ function setStoryMode(m){
 }
 function openStoryEffects(){
   storyPanel('storyEffectsPanel',L('الفلاتر','Filters','Filtros','Filtros','Фильтры'),
-    storyFilterPickerHtml('setStoryCamFilter'),
+    storyEffectsBodyHtml(),
     {icon:'filter',hint:L('اختر فلترًا ليظهر على قصتك.','Pick a filter for your story.','Elige un filtro para tu historia.','Escolha um filtro para o seu story.','Выберите фильтр для истории.')});
 }
 function setStoryCamFilter(k){
@@ -22216,7 +22219,232 @@ function setStoryCamFilter(k){
   applyStoryFilterClasses(storyEl(),k);
   const panel=document.getElementById('storyEffectsPanel');
   if(panel){const body=panel.querySelector('.story-sheet-body');
-    if(body)body.innerHTML=storyFilterPickerHtml('setStoryCamFilter');}
+    if(body)body.innerHTML=storyEffectsBodyHtml();}
+}
+/* Face filter (owner 2026-12-29: «جرب تسوي فلتر وجه واحد زي سناب»):
+   one Snapchat-style dog (floppy ears + nose + tongue on open mouth)
+   tracked on the face. face-api.js (tiny detector + tiny 68-point
+   landmarks, ~0.94MB) loads ONLY when the filter is picked, never
+   with the app. Landmarks are kept in displayed-frame normalised
+   coords (u left->right as the camera sees, v top->bottom); preview,
+   photo capture and video recording all map from that one space, so
+   the filter is baked into the story, not just the preview. */
+let storyFace={target:null,shown:null,at:0,mode:0,miss:0,locked:false,
+  loop:0,loading:null,ready:false,input:null,failed:false};
+const storyFaceMapPt=(x,y,mode)=>mode===1?{x:y,y:1-x}
+  :mode===2?{x:1-y,y:x}:{x,y};
+function storyEffectsBodyHtml(){
+  const on=storyDraft&&storyDraft.faceFilter==='dog';
+  const dogSvg='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4c-1.8.6-2.6 4.4-1.6 7 .7 1.8 2.4 2 3.4.6C8 10 7.6 5.4 5 4Z"/><path d="M19 4c1.8.6 2.6 4.4 1.6 7-.7 1.8-2.4 2-3.4.6C16 10 16.4 5.4 19 4Z"/><ellipse cx="12" cy="14.5" rx="5.2" ry="4.4"/><ellipse cx="12" cy="13.4" rx="1.7" ry="1.25" fill="currentColor" stroke="none"/></svg>';
+  return `<div class="story-face-row">
+    <span>${L('فلتر وجه','Face filter','Filtro facial','Filtro facial','Фильтр лица')}</span>
+    <button class="story-face-chip${on?'':' on'}" onclick="setStoryFaceFilter('')">${L('بدون','None','Ninguno','Nenhum','Нет')}</button>
+    <button class="story-face-chip${on?' on':''}" onclick="setStoryFaceFilter('dog')">${dogSvg}${L('كلب','Dog','Perro','Cão','Пёс')}</button>
+  </div>`+storyFilterPickerHtml('setStoryCamFilter');
+}
+function setStoryFaceFilter(k){
+  storyDraft.faceFilter=k||null;
+  const panel=document.getElementById('storyEffectsPanel');
+  if(panel){const body=panel.querySelector('.story-sheet-body');
+    if(body)body.innerHTML=storyEffectsBodyHtml();}
+  if(k)startStoryFaceFilter();else stopStoryFaceFilter();
+}
+function loadStoryFaceLib(){
+  if(window.faceapi&&storyFace.ready)return Promise.resolve();
+  if(storyFace.loading)return storyFace.loading;
+  storyFace.loading=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js';
+    s.integrity='sha384-gzn2n++arkvyhdNLmUf1s6F5NZ8iAbZ7FhIt+Zw7Jlf1n/vNTmZ3+cYr7S4ogyco';
+    s.crossOrigin='anonymous';
+    s.onload=async()=>{
+      try{
+        const base='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(base),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(base)]);
+        storyFace.ready=true;resolve();
+      }catch(e){reject(e);}
+    };
+    s.onerror=()=>reject(new Error('face-lib'));
+    document.head.appendChild(s);
+  });
+  storyFace.loading.catch(()=>{storyFace.loading=null;});
+  return storyFace.loading;
+}
+function storyFaceInput(video,mode){
+  const fa=storyFrameAspect(video),long=288;
+  const pw=fa>=1?long:Math.max(96,Math.round(long*fa));
+  const ph=fa>=1?Math.max(96,Math.round(long/fa)):long;
+  const cv=storyFace.input||(storyFace.input=document.createElement('canvas'));
+  cv.width=mode?ph:pw;cv.height=mode?pw:ph;
+  const cx=cv.getContext('2d');
+  cx.save();
+  if(mode){cx.translate(cv.width/2,cv.height/2);
+    cx.rotate(mode===1?Math.PI/2:-Math.PI/2);
+    cx.drawImage(video,-pw/2,-ph/2,pw,ph);}
+  else cx.drawImage(video,0,0,pw,ph);
+  cx.restore();
+  return cv;
+}
+function startStoryFaceFilter(){
+  stopStoryFaceFilter(true);
+  const id=++storyFace.loop;
+  storyFace.locked=false;storyFace.miss=0;storyFace.mode=0;
+  storyFace.target=null;storyFace.shown=null;storyFace.failed=false;
+  const cv=document.getElementById('storyFaceCanvas');
+  if(cv)cv.hidden=false;
+  if(!storyFace.ready)
+    toast(L('جارٍ تحميل فلتر الوجه…','Loading face filter…','Cargando filtro facial…','Carregando filtro facial…','Загрузка фильтра лица…'));
+  storyFaceDrawLoop(id);
+  storyFaceDetectLoop(id);
+}
+function stopStoryFaceFilter(keepCanvas){
+  storyFace.loop++;
+  storyFace.target=null;storyFace.shown=null;
+  const cv=document.getElementById('storyFaceCanvas');
+  if(cv){const cx=cv.getContext('2d');cx&&cx.clearRect(0,0,cv.width,cv.height);
+    if(!keepCanvas)cv.hidden=true;}
+}
+async function storyFaceDetectLoop(id){
+  const alive=()=>id===storyFace.loop&&storyDraft&&storyDraft.faceFilter
+    &&document.getElementById('storyFaceCanvas');
+  while(alive()){
+    try{
+      await loadStoryFaceLib();
+      if(!alive())return;
+      const video=document.getElementById('storyCamVideo');
+      if(video&&video.videoWidth&&storyCells()===1){
+        const input=storyFaceInput(video,storyFace.mode);
+        const res=await faceapi.detectSingleFace(input,
+          new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.35}))
+          .withFaceLandmarks(true);
+        if(!alive())return;
+        if(res&&res.landmarks){
+          storyFace.target=res.landmarks.positions.map(p=>
+            storyFaceMapPt(p.x/input.width,p.y/input.height,storyFace.mode));
+          storyFace.at=Date.now();storyFace.miss=0;
+          if(!storyFace.locked){storyFace.locked=true;
+            toast(L('فلتر الوجه جاهز','Face filter ready','Filtro facial listo','Filtro facial pronto','Фильтр лица готов'));}
+        }else if(!storyFace.locked&&++storyFace.miss>=8){
+          /* iOS may hand us the frame rotated: try the other
+             orientations until one locks onto the face. */
+          storyFace.mode=(storyFace.mode+1)%3;storyFace.miss=0;
+        }
+      }
+    }catch(e){
+      if(alive()&&!storyFace.failed){storyFace.failed=true;
+        toast(L('تعذر تحميل فلتر الوجه','Could not load the face filter','No se pudo cargar el filtro facial','Não foi possível carregar o filtro facial','Не удалось загрузить фильтр лица'));}
+      return;
+    }
+    await new Promise(r=>setTimeout(r,30));
+  }
+}
+function storyFaceScreenPts(video,w,h){
+  if(!storyFace.shown)return null;
+  const d=storyFrameDisplaySize(video,(storyCam&&storyCam.zoom)||1);
+  const sx=w/d.sw,sy=h/d.sh;
+  const left=(d.sw-d.w)/2*sx,top=(d.sh-d.h)/2*sy;
+  const fw=d.w*sx,fh=d.h*sy,mirror=storyCam&&storyCam.facing==='user';
+  return storyFace.shown.map(p=>({x:left+(mirror?1-p.x:p.x)*fw,y:top+p.y*fh}));
+}
+function storyFaceDrawLoop(id){
+  const step=()=>{
+    if(id!==storyFace.loop||!storyDraft||!storyDraft.faceFilter)return;
+    const cv=document.getElementById('storyFaceCanvas');
+    const video=document.getElementById('storyCamVideo');
+    if(!cv||!video)return;
+    const el=storyEl(),w=el?el.clientWidth:window.innerWidth,
+      h=el?el.clientHeight:window.innerHeight;
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
+      cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+    const cx=cv.getContext('2d');
+    cx.setTransform(dpr,0,0,dpr,0,0);
+    cx.clearRect(0,0,w,h);
+    if(storyFace.target&&Date.now()-storyFace.at<900){
+      if(!storyFace.shown)storyFace.shown=storyFace.target;
+      else storyFace.shown=storyFace.shown.map((p,i)=>({
+        x:p.x+(storyFace.target[i].x-p.x)*.55,
+        y:p.y+(storyFace.target[i].y-p.y)*.55}));
+      const pts=storyFaceScreenPts(video,w,h);
+      if(pts)drawStoryDog(cx,pts);
+    }else storyFace.shown=null;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function drawStoryDog(cx,pts){
+  if(!pts||pts.length<68)return;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const fw=dist(pts[0],pts[16])*1.12;
+  if(!(fw>10))return;
+  const nose={x:(pts[30].x+pts[33].x)/2,y:(pts[30].y+pts[33].y)/2};
+  const eyeL={x:(pts[36].x+pts[39].x)/2,y:(pts[36].y+pts[39].y)/2};
+  const eyeR={x:(pts[42].x+pts[45].x)/2,y:(pts[42].y+pts[45].y)/2};
+  const angle=Math.atan2(eyeR.y-eyeL.y,eyeR.x-eyeL.x);
+  /* Floppy ears above the outer brows. */
+  [pts[17],pts[26]].forEach(brow=>{
+    const side=brow.x<nose.x?-1:1;
+    cx.save();
+    cx.translate(brow.x+side*fw*.10,brow.y-fw*.34);
+    cx.rotate(angle+side*.5);
+    cx.scale(side*fw,fw);
+    cx.beginPath();
+    cx.moveTo(0,-.30);
+    cx.bezierCurveTo(.32,-.32,.36,.16,.12,.44);
+    cx.bezierCurveTo(-.04,.58,-.30,.40,-.32,.04);
+    cx.bezierCurveTo(-.33,-.20,-.18,-.29,0,-.30);
+    cx.closePath();cx.fillStyle='#7c4a21';cx.fill();
+    cx.beginPath();
+    cx.moveTo(.02,-.16);
+    cx.bezierCurveTo(.20,-.16,.22,.14,.08,.34);
+    cx.bezierCurveTo(-.02,.44,-.18,.30,-.19,.02);
+    cx.bezierCurveTo(-.20,-.10,-.10,-.16,.02,-.16);
+    cx.closePath();cx.fillStyle='#e0aa6e';cx.fill();
+    cx.restore();
+  });
+  /* Muzzle, tongue (mouth open), nose. */
+  const mouth={x:(pts[62].x+pts[66].x)/2,y:(pts[62].y+pts[66].y)/2};
+  cx.save();
+  cx.translate((nose.x+mouth.x)/2,(nose.y+mouth.y)/2+fw*.04);
+  cx.rotate(angle);
+  cx.beginPath();cx.ellipse(0,0,fw*.30,fw*.24,0,0,Math.PI*2);
+  cx.fillStyle='rgba(243,226,207,.88)';cx.fill();
+  cx.restore();
+  if(dist(pts[62],pts[66])>fw*.055){
+    cx.save();
+    cx.translate(pts[66].x,pts[66].y+fw*.02);
+    cx.rotate(angle);
+    cx.beginPath();cx.ellipse(0,fw*.13,fw*.105,fw*.17,0,0,Math.PI*2);
+    cx.fillStyle='#f27d9d';cx.fill();
+    cx.beginPath();cx.moveTo(0,fw*.02);cx.lineTo(0,fw*.24);
+    cx.strokeStyle='rgba(190,60,95,.65)';cx.lineWidth=fw*.022;
+    cx.lineCap='round';cx.stroke();
+    cx.restore();
+  }
+  cx.save();
+  cx.translate(nose.x,nose.y);
+  cx.rotate(angle);
+  cx.beginPath();cx.ellipse(0,0,fw*.17,fw*.125,0,0,Math.PI*2);
+  cx.fillStyle='#1c1c22';cx.fill();
+  cx.beginPath();cx.ellipse(-fw*.055,-fw*.045,fw*.05,fw*.03,-.5,0,Math.PI*2);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.fill();
+  cx.beginPath();cx.moveTo(0,fw*.11);cx.lineTo(0,fw*.25);
+  cx.strokeStyle='#1c1c22';cx.lineWidth=fw*.035;cx.lineCap='round';cx.stroke();
+  cx.restore();
+}
+/* Map the tracked face onto a capture/composite canvas laid out
+   like captureStoryPhoto (full frame may overflow the canvas). */
+function drawStoryDogOnCapture(cx,video,cvW,cvH,dx,dy,dw,dh,visW,visH){
+  if(!storyDraft||!storyDraft.faceFilter||!storyFace.shown
+     ||Date.now()-storyFace.at>1500)return;
+  const fullW=dw/visW,fullH=dh/visH;
+  const left=dx-(fullW-dw)/2,top=dy-(fullH-dh)/2;
+  const mirror=storyCam&&storyCam.facing==='user';
+  const pts=storyFace.shown.map(p=>({
+    x:left+(mirror?1-p.x:p.x)*fullW,y:top+p.y*fullH}));
+  drawStoryDog(cx,pts);
 }
 /* Pinch zoom (owner 2026-12-29: «زوم كاميرا الستوري يخرب الشاشة وتصغر»):
    the browser's own page zoom was shrinking the layout. The overlay
@@ -22389,6 +22617,7 @@ async function startStoryCamera(facing){
   }
 }
 function flipStoryCamera(){
+  storyFace.target=null;storyFace.shown=null;storyFace.locked=false;storyFace.miss=0;
   const next=storyCam&&storyCam.facing==='user'?'environment':'user';
   startStoryCamera(next);
 }
@@ -22559,9 +22788,49 @@ function captureStoryPhoto(){
   cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
   if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
   cx.drawImage(video,sx,sy,sw,sh,dx,dy,dw,dh);
+  cx.setTransform(1,0,0,1,0,0);
+  drawStoryDogOnCapture(cx,video,cv.width,cv.height,dx,dy,dw,dh,visW,visH);
   let src=cv.toDataURL('image/jpeg',.88);
   if(src.length>1100000)src=cv.toDataURL('image/jpeg',.72);
   addStoryItem({type:'image',src});
+}
+/* With the face filter on, record a composite canvas (preview
+   framing + dog) plus the mic track, so the video story carries
+   the filter too. Without it the raw camera stream records as
+   before. Returns null when compositing is unavailable. */
+function storyFaceCompositeStream(){
+  const video=document.getElementById('storyCamVideo');
+  if(!video||!video.videoWidth||!storyCam||!storyCam.stream)return null;
+  const cv=document.createElement('canvas');
+  if(typeof cv.captureStream!=='function')return null;
+  const {w:sw,h:sh}=storyScreenSize();
+  cv.height=960;cv.width=Math.max(2,Math.round(960*sw/sh/2)*2);
+  const cx=cv.getContext('2d');
+  let raf=0,stopped=false;
+  const draw=()=>{
+    if(stopped)return;
+    const zoom=(storyCam&&storyCam.zoom)||1;
+    const d=storyFrameDisplaySize(video,zoom);
+    const visW=Math.min(1,d.sw/d.w),visH=Math.min(1,d.sh/d.h);
+    const srcW=video.videoWidth*visW,srcH=video.videoHeight*visH;
+    const sx=(video.videoWidth-srcW)/2,sy=(video.videoHeight-srcH)/2;
+    const dw=cv.width*Math.min(1,d.w/d.sw),dh=cv.height*Math.min(1,d.h/d.sh);
+    const dx=(cv.width-dw)/2,dy=(cv.height-dh)/2;
+    cx.setTransform(1,0,0,1,0,0);
+    cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
+    cx.save();
+    if(storyCam.facing==='user'){cx.translate(cv.width,0);cx.scale(-1,1);}
+    cx.drawImage(video,sx,sy,srcW,srcH,dx,dy,dw,dh);
+    cx.restore();
+    drawStoryDogOnCapture(cx,video,cv.width,cv.height,dx,dy,dw,dh,visW,visH);
+    raf=requestAnimationFrame(draw);
+  };
+  draw();
+  const stream=cv.captureStream(30);
+  storyCam.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  storyCam.compStop=()=>{stopped=true;cancelAnimationFrame(raf);
+    stream.getVideoTracks().forEach(t=>t.stop());};
+  return stream;
 }
 function startStoryRecording(){
   if(!storyCam||!storyCam.stream||typeof MediaRecorder==='undefined'){
@@ -22573,12 +22842,15 @@ function startStoryRecording(){
   }
   const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm']
     .find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  const recStream=(storyDraft&&storyDraft.faceFilter)
+    ?(storyFaceCompositeStream()||storyCam.stream):storyCam.stream;
   try{
     storyCam.chunks=[];
-    storyCam.rec=new MediaRecorder(storyCam.stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{});
+    storyCam.rec=new MediaRecorder(recStream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{});
   }catch(e){toast(L('تعذر بدء التسجيل','Could not start recording'));return;}
   storyCam.rec.ondataavailable=e=>{if(e.data&&e.data.size)storyCam.chunks.push(e.data);};
   storyCam.rec.onstop=()=>{
+    if(storyCam.compStop){storyCam.compStop();storyCam.compStop=null;}
     const type=(storyCam.rec&&storyCam.rec.mimeType||'video/webm').split(';')[0];
     const blob=new Blob(storyCam.chunks,{type});
     const dur=Math.min(30,(Date.now()-storyCam.recStarted)/1000);
