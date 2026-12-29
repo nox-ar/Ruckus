@@ -3009,6 +3009,12 @@ async function openDrafts(cid){
      </span></div>`).join('')
      ||`<div class="drafts-empty">${L('لا مسودات بعد — ابدأ مدونة أو ويكي أو اختبار أو تصويت وستنحفظ مسودتك تلقائيًا أثناء الكتابة','No drafts yet — start a blog, wiki, quiz or poll and it saves as you write')}</div>`}
    </div>
+   <button class="drafts-archive-row" onclick="closeSheet();openStoryArchive(${cid})">
+     <span>${storyArchiveSvg}</span>
+     <span class="draft-main"><b>${L('أرشيف الستوري','Story archive','Archivo de historias','Arquivo de stories','Архив стори')}</b>
+     <span class="draft-body">${L('الستوريات اللي أرشفتها تلقاها هنا','Stories you archived live here','Las historias archivadas están aquí','Stories arquivados ficam aqui','Архивные стори здесь')}</span></span>
+     <span aria-hidden="true">‹</span>
+   </button>
    <button class="drafts-done" onclick="closeSheet()">${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}</button>`,'create-post-sheet drafts-sheet');
   window._draftCache=drafts;
 }
@@ -21799,26 +21805,46 @@ function storyDraftThumb(rec){
   const t=d.textStory||{};
   return `<span class="story-draft-text" style="background:${storyGradientCss(t.bg||0)}">${esc((t.value||'Aa').slice(0,40))}</span>`;
 }
-let storyDraftList=[],storyDraftsCid=null;
-async function renderStoryDrafts(cid){
+let storyDraftList=[],storyDraftsCid=null,storyArchiveList=[],storyDraftsTab='drafts';
+function storyArchiveThumb(st){
+  const it=(st.items||[]).find(Boolean);
+  if(it&&it.type==='image'&&it.src)return `<img src="${esc(it.src)}" alt="">`;
+  if(it&&it.type==='video')return it.poster?`<img src="${esc(it.poster)}" alt="">`
+    :'<span class="story-draft-glyph">▶</span>';
+  if(st.music&&st.music.artwork)return `<img src="${esc(st.music.artwork)}" alt="">`;
+  return `<span class="story-draft-text">${esc(((st.text&&st.text.value)||'Aa').slice(0,40))}</span>`;
+}
+async function openStoryArchive(cid){
+  if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
+  await renderStoryDrafts(cid||null,'archive',true);
+}
+async function renderStoryDrafts(cid,tab,force){
   storyDraftsCid=cid||null;
+  storyDraftsTab=tab==='archive'?'archive':'drafts';
   storyDraftList=await storyDraftsAll();
-  if(!storyDraftList.length)return false;
+  try{storyArchiveList=(await api('/api/stories/archive',{fresh:true})).stories||[];}
+  catch(e){storyArchiveList=[];}
+  if(!force&&!storyDraftList.length&&!storyArchiveList.length)return false;
   storyCreatorOpen=false;stopStoryCamera();
-  const el=storyOverlayShell(`
-   <div class="story-drafts">
-     <div class="story-drafts-head">
-       <button class="story-round-btn plain" onclick="closeStoryOverlay()"
-         aria-label="${L('إغلاق','Close')}">✕</button>
-       <b>${L('مسودات الستوري','Story drafts','Borradores','Rascunhos','Черновики')}</b>
-       <span style="width:44px"></span>
-     </div>
-     <div class="story-drafts-grid">
-       <button class="story-draft-card new" onclick="startNewStory(${cid||'null'})">
+  const tabBtn=(k,label,n)=>`<button class="story-drafts-tab${storyDraftsTab===k?' on':''}"
+    onclick="renderStoryDrafts(${cid||'null'},'${k}',true)">${label} <span>(${n})</span></button>`;
+  const grid=storyDraftsTab==='archive'
+    ?(storyArchiveList.length?storyArchiveList.map((st,i)=>`
+       <div class="story-draft-card">
+         <button class="story-draft-open" onclick="openArchivedStory(${i})"
+           aria-label="${L('فتح الستوري المؤرشف','Open archived story','Abrir historia archivada','Abrir story arquivado','Открыть архивное стори')}">
+           ${storyArchiveThumb(st)}
+           <small>${storyTimeAgo(st.archivedAt||st.createdAt)}</small>
+         </button>
+         <button class="story-draft-del" onclick="deleteArchivedStory(${i})"
+           aria-label="${L('حذف الستوري','Delete story','Eliminar historia','Excluir story','Удалить стори')}">✕</button>
+       </div>`).join('')
+      :`<p class="story-drafts-empty">${L('لا ستوريات مؤرشفة بعد — أرشف ستوريك من شريط المشاهدات وينتقل هنا','No archived stories yet — archive one from the views bar and it moves here','Aún no hay historias archivadas','Ainda não há stories arquivados','Пока нет архивных стори')}</p>`)
+    :`<button class="story-draft-card new" onclick="startNewStory(${cid||'null'})">
          <span class="story-draft-plus">＋</span>
          <small>${L('ستوري جديد','New story','Nueva historia','Novo story','Новая история')}</small>
-       </button>
-       ${storyDraftList.map((rec,i)=>`
+       </button>`
+      +storyDraftList.map((rec,i)=>`
        <div class="story-draft-card">
          <button class="story-draft-open" onclick="resumeStoryDraft(${i})"
            aria-label="${L('أكمل المسودة','Resume draft')}">
@@ -21827,15 +21853,42 @@ async function renderStoryDrafts(cid){
          </button>
          <button class="story-draft-del" onclick="deleteStoryDraft(${i})"
            aria-label="${L('حذف المسودة','Delete draft')}">✕</button>
-       </div>`).join('')}
+       </div>`).join('');
+  storyOverlayShell(`
+   <div class="story-drafts">
+     <div class="story-drafts-head">
+       <button class="story-round-btn plain" onclick="closeStoryOverlay()"
+         aria-label="${L('إغلاق','Close')}">✕</button>
+       <b>${L('مسودات الستوري','Story drafts','Borradores','Rascunhos','Черновики')}</b>
+       <span style="width:44px"></span>
      </div>
+     <div class="story-drafts-tabs">
+       ${tabBtn('drafts',L('المسودات','Drafts','Borradores','Rascunhos','Черновики'),storyDraftList.length)}
+       ${tabBtn('archive',L('الأرشيف','Archive','Archivo','Arquivo','Архив'),storyArchiveList.length)}
+     </div>
+     <div class="story-drafts-grid">${grid}</div>
    </div>`);
   return true;
+}
+function openArchivedStory(i){
+  const st=storyArchiveList[i];if(!st)return;
+  storyGroups=[{userId:me.id,author:st.author,stories:storyArchiveList}];
+  storyViewState={gi:0,si:i,timer:null,remain:0,paused:false,archived:true};
+  renderStoryViewer();
+}
+async function deleteArchivedStory(i){
+  const st=storyArchiveList[i];if(!st)return;
+  if(!confirm(L('حذف هذا الستوري نهائيًا؟','Delete this story for good?','¿Eliminar esta historia para siempre?','Excluir este story de vez?','Удалить это стори навсегда?')))return;
+  try{
+    await api(`/api/stories/${st.id}/delete`,{method:'POST',body:'{}'});
+    toast(L('انحذف الستوري','Story deleted','Historia eliminada','Story excluído','Стори удалено'));
+    await renderStoryDrafts(storyDraftsCid,'archive',true);
+  }catch(e){toast(e.message);}
 }
 async function deleteStoryDraft(i){
   const rec=storyDraftList[i];if(!rec)return;
   await storyDraftDelete(rec.id);
-  if(!await renderStoryDrafts(storyDraftsCid))startNewStory(storyDraftsCid);
+  if(!await renderStoryDrafts(storyDraftsCid,'drafts'))startNewStory(storyDraftsCid);
 }
 function startNewStory(cid){
   storyDraft={cid:cid||null,layout:'single',filter:'none',mode:'normal',
@@ -23150,7 +23203,7 @@ function openStoryTextEditor(){
   el.insertAdjacentHTML('beforeend',`<div class="story-text-editor" id="storyTextEditor">
     <button class="story-te-close" onclick="exitStoryTextEditor()" aria-label="${L('خروج','Exit')}">✕</button>
     <button class="story-te-done" onclick="closeStoryTextEditor()">Done</button>
-    <div class="story-te-size"><input type="range" id="storyTeSize" min="20" max="64" value="${t.size||34}"
+    <div class="story-te-size"><input type="range" id="storyTeSize" min="14" max="100" value="${t.size||34}"
       aria-label="${L('حجم النص','Text size')}"></div>
     <textarea id="storyTextEditArea" class="story-te-area" maxlength="120" rows="3"
       placeholder="${L('اكتب شيئًا…','Type something…')}">${esc(t.value||'')}</textarea>
@@ -23203,6 +23256,10 @@ function openStoryTextEditor(){
   };
   window.__storyTeApply=apply;
   ta.addEventListener('input',apply);
+  /* Pinch anywhere on the editor (not the tools) resizes the text,
+     same as pinching it placed on the story. */
+  bindStoryTextPinch(document.getElementById('storyTextEditor'),t,()=>{
+    const sl=document.getElementById('storyTeSize');if(sl)sl.value=t.size;apply();});
   document.getElementById('storyTeSize').addEventListener('input',e=>{t.size=+e.target.value;apply();});
   document.getElementById('storyTeColorInput').addEventListener('input',e=>storyTextSetColor(e.target.value));
   const sel=document.querySelector('#storyTeFonts .on');
@@ -23930,22 +23987,59 @@ function toggleStoryMute(){
   storyDraft.muted=!storyDraft.muted;
   renderStoryEditor();
 }
+/* Pinch helper: two pointers on el scale obj.size (14–100px),
+   midpoint stays the anchor; one pointer is left to the caller. */
+function bindStoryTextPinch(el,obj,onChange){
+  if(!el||!obj)return;
+  const pts=new Map();let startDist=0,startSize=0;
+  el.addEventListener('pointerdown',e=>{
+    if(e.target.closest&&e.target.closest('button,input,.story-te-bottom'))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){
+      const [a,b]=[...pts.values()];
+      startDist=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+      startSize=obj.size||34;
+      el.dataset.pinched='1';
+    }
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size!==2||!startDist)return;
+    e.preventDefault();
+    const [a,b]=[...pts.values()];
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    obj.size=Math.round(Math.min(100,Math.max(14,startSize*d/startDist)));
+    if(onChange)onChange();
+  });
+  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)startDist=0;};
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+}
 function bindStoryTextDrag(){
   const stage=document.getElementById('storyStage');
   const txt=stage&&stage.querySelector('.story-text');
   if(!txt)return;
+  /* Drag with one finger, pinch with two to resize like Instagram;
+     a clean tap opens the text editor. The box is width:max-content
+     so sliding it under the side icons never re-wraps its shape. */
+  bindStoryTextPinch(txt,storyDraft.text,()=>{
+    txt.style.fontSize=(storyDraft.text.size||34)+'px';});
   txt.addEventListener('pointerdown',e=>{
     e.preventDefault();txt.setPointerCapture(e.pointerId);
     const sx=e.clientX,sy=e.clientY;let moved=false;
+    const ox=storyDraft.text.x,oy=storyDraft.text.y;
     const move=ev=>{
+      if(txt.dataset.pinched)return;
       if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8)moved=true;
       const r=stage.getBoundingClientRect();
-      storyDraft.text.x=Math.min(90,Math.max(10,(ev.clientX-r.left)/r.width*100));
-      storyDraft.text.y=Math.min(88,Math.max(8,(ev.clientY-r.top)/r.height*100));
+      storyDraft.text.x=Math.min(92,Math.max(8,ox+(ev.clientX-sx)/r.width*100));
+      storyDraft.text.y=Math.min(92,Math.max(6,oy+(ev.clientY-sy)/r.height*100));
       txt.style.left=storyDraft.text.x+'%';txt.style.top=storyDraft.text.y+'%';
     };
     const up=()=>{txt.removeEventListener('pointermove',move);txt.removeEventListener('pointerup',up);
-      if(!moved)openStoryTextEditor();};
+      const pinched=txt.dataset.pinched;delete txt.dataset.pinched;
+      if(!moved&&!pinched)openStoryTextEditor();};
     txt.addEventListener('pointermove',move);
     txt.addEventListener('pointerup',up);
   });
@@ -24029,6 +24123,7 @@ function storyTimeAgo(t){
   const h=Math.floor(m/60);
   return L(`قبل ${h} ساعة`,`${h}h ago`);
 }
+const storyArchiveSvg='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v2A1.5 1.5 0 0 1 19.5 9h-15A1.5 1.5 0 0 1 3 7.5v-2Z"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V9M9.5 13.5h5"/></svg>';
 const storyHeartSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z"/></svg>';
 const storyCommentSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 4c4.7 0 8.5 3.4 8.5 7.6S16.7 19.2 12 19.2c-1 0-2-.2-2.9-.5L4 20l1.4-3.4C4.2 15.2 3.5 13.5 3.5 11.6 3.5 7.4 7.3 4 12 4Z"/></svg>';
 const storyPlaneSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 3 10.6 13.4M21 3l-6.8 18-3.6-7.6L3 9.8 21 3Z"/></svg>';
@@ -24062,19 +24157,27 @@ function renderStoryViewer(){
      ${avatar(author,38)}
      <span class="story-viewer-name"><b>${esc(author.name||'')}</b>
        <small>${storyTimeAgo(st.createdAt)}${mine&&st.views!=null?` • ${st.views} ${L('مشاهدة','views')}`:''}</small></span>
-     ${mine?`<button class="story-round-btn" onclick="deleteMyStory(${st.id})" aria-label="${L('حذف الستوري','Delete story')}">${icon('trash',18)}</button>`:''}
-     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
+     <button class="story-round-btn" onclick="closeStoryViewer()" aria-label="${L('إغلاق','Close')}">✕</button>
    </div>
    ${st.caption?`<div class="story-viewer-caption">${esc(st.caption)}</div>`:''}
    ${mine?`<div class="story-viewer-foot owner">
      <button class="story-owner-stats" onclick="openStoryViewers(${st.id})">
-       <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,30)).join('')}</span>
-       <span>👁 ${st.views||0} ${L('مشاهدة','views')}</span>
+       <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,34)).join('')}</span>
+       <span>👁 ${st.views||0} ${L('مشاهدة','views','vistas','visualizações','просмотров')}</span>
        <span class="story-owner-likes">♥ ${st.likes||0}</span>
        <span class="story-owner-chev">⌃</span>
      </button>
-     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
-       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}">${storyPlaneSvg}</button>
+     <div class="story-owner-actions">
+       ${st.archived?'':`<button class="story-owner-act" onclick="openStoryShare(${st.id})">
+         ${storyPlaneSvg}<small>${L('إرسال','Send','Enviar','Enviar','Отправить')}</small></button>`}
+       <button class="story-owner-act" onclick="deleteMyStory(${st.id})">
+         ${icon('trash',28)}<small>${L('حذف','Delete','Eliminar','Excluir','Удалить')}</small></button>
+       ${st.archived
+         ?`<button class="story-owner-act" onclick="unarchiveMyStory(${st.id})">
+             ${storyArchiveSvg}<small>${L('إلغاء الأرشفة','Unarchive','Desarchivar','Desarquivar','Из архива')}</small></button>`
+         :`<button class="story-owner-act" onclick="archiveMyStory(${st.id})">
+             ${storyArchiveSvg}<small>${L('أرشيف','Archive','Archivar','Arquivar','В архив')}</small></button>`}
+     </div>
    </div>`:`<div class="story-viewer-foot">
      <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
        placeholder="${L('أرسل رسالة','Send message','Enviar mensaje','Enviar mensagem','Отправить сообщение')}">
@@ -24104,7 +24207,7 @@ function renderStoryViewer(){
   if((st.stickers||[]).some(x=>x.type==='countdown'))
     vs.cdTimer=setInterval(()=>refreshStoryStickers(),1000);
   bindStoryMusicAudio(st.music);
-  api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
+  if(!st.archived)api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
   st.seen=true;
   startStoryTimer(st);
 }
@@ -24154,7 +24257,7 @@ function storyNav(dir){
   if(vs.si<0){vs.gi--;vs.si=vs.gi>=0?storyGroups[vs.gi].stories.length-1:0;}
   if(vs.gi<0){vs.gi=0;vs.si=0;}
   if(group&&vs.si>=group.stories.length){vs.gi++;vs.si=0;}
-  if(vs.gi>=storyGroups.length){closeStoryOverlay();loadStories(true);return;}
+  if(vs.gi>=storyGroups.length){closeStoryViewer();return;}
   renderStoryViewer();
 }
 
@@ -24178,7 +24281,7 @@ function openStoryViewers(id){
      </div>
      <div class="story-viewers-list">
        ${viewers.length?viewers.map(v=>`
-         <button class="story-viewer-row" onclick="closeStoryOverlay();openGlobalProfile(${v.id})">
+         <button class="story-viewer-row" onclick="closeStoryViewer();openGlobalProfile(${v.id})">
            ${avatar(v,44)}
            <span class="story-viewer-row-name"><b>${esc(v.name||'')}</b>
              <small>@${esc(v.username||'')}</small></span>
@@ -24312,12 +24415,52 @@ async function sendStoryShare(btn,kind,id,cid){
     closeStoryShare();
   }catch(e){btn.disabled=false;toast(e.message||L('تعذر إرسال الستوري','Could not send the story','No se pudo enviar la historia','Não foi possível enviar o story','Не удалось отправить стори'));}
 }
+function closeStoryViewer(){
+  const wasArchived=!!(storyViewState&&storyViewState.archived);
+  storyViewState=null;
+  closeStoryOverlay();
+  if(wasArchived)loadStories(true);
+}
+/* After delete/archive the viewer moves to the next story instead
+   of closing; with none left it closes (archive view returns to
+   the archive tab so the خانة is right there). */
+async function storyViewerAfterRemove(id){
+  const vs=storyViewState;
+  if(!vs){closeStoryOverlay();await loadStories(true);return;}
+  const group=storyGroups[vs.gi];
+  if(group)group.stories=group.stories.filter(x=>x.id!==id);
+  if(vs.archived)storyArchiveList=storyArchiveList.filter(x=>x.id!==id);
+  if(group&&group.stories.length){
+    vs.si=Math.min(vs.si,group.stories.length-1);
+    renderStoryViewer();
+    if(!vs.archived)loadStories(true);
+    return;
+  }
+  const wasArchived=vs.archived;
+  storyViewState=null;
+  await loadStories(true);
+  if(wasArchived)await renderStoryDrafts(storyDraftsCid,'archive',true);
+  else closeStoryOverlay();
+}
+async function archiveMyStory(id){
+  try{
+    await api(`/api/stories/${id}/archive`,{method:'POST',body:'{}'});
+    toast(L('انتقل الستوري للأرشيف','Story moved to archive','Historia archivada','Story arquivado','Стори в архиве'));
+    await storyViewerAfterRemove(id);
+  }catch(e){toast(e.message);}
+}
+async function unarchiveMyStory(id){
+  try{
+    await api(`/api/stories/${id}/unarchive`,{method:'POST',body:'{}'});
+    toast(L('رجع الستوري من الأرشيف','Story back from archive','Historia desarchivada','Story de volta do arquivo','Стори вернулось из архива'));
+    await storyViewerAfterRemove(id);
+  }catch(e){toast(e.message);}
+}
 async function deleteMyStory(id){
-  if(!confirm(L('حذف هذا الستوري؟','Delete this story?')))return;
+  if(!confirm(L('حذف هذا الستوري؟','Delete this story?','¿Eliminar esta historia?','Excluir este story?','Удалить это стори?')))return;
   try{
     await api(`/api/stories/${id}/delete`,{method:'POST',body:'{}'});
-    toast(L('انحذف الستوري','Story deleted'));
-    closeStoryOverlay();
-    await loadStories(true);
+    toast(L('انحذف الستوري','Story deleted','Historia eliminada','Story excluído','Стори удалено'));
+    await storyViewerAfterRemove(id);
   }catch(e){toast(e.message);}
 }
