@@ -24502,20 +24502,20 @@ function renderStoryViewer(){
    ${mine?`<div class="story-viewer-foot owner">
      <button class="story-owner-stats" onclick="openStoryViewers(${st.id})">
        <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,34)).join('')}</span>
-       <span>👁 ${st.views||0} ${L('مشاهدة','views','vistas','visualizações','просмотров')}</span>
-       <span class="story-owner-likes">♥ ${st.likes||0}</span>
-       <span class="story-owner-chev">⌃</span>
+       <span>${icon('eye',20)} ${st.views||0} ${L('مشاهدة','views','vistas','visualizações','просмотров')}</span>
+       <span class="story-owner-likes">${icon('heart',18)} ${st.likes||0}</span>
+       <span class="story-owner-chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg></span>
      </button>
      <div class="story-owner-actions">
-       ${st.archived?'':`<button class="story-owner-act" onclick="openStoryShare(${st.id})">
-         ${storyPlaneSvg}<small>${L('إرسال','Send','Enviar','Enviar','Отправить')}</small></button>`}
-       <button class="story-owner-act" onclick="deleteMyStory(${st.id})">
-         ${icon('trash',28)}<small>${L('حذف','Delete','Eliminar','Excluir','Удалить')}</small></button>
        ${st.archived
          ?`<button class="story-owner-act" onclick="unarchiveMyStory(${st.id})">
-             ${storyArchiveSvg}<small>${L('إلغاء الأرشفة','Unarchive','Desarchivar','Desarquivar','Из архива')}</small></button>`
+             <span class="story-owner-ic">${storyArchiveSvg}</span><small>${L('إلغاء الأرشفة','Unarchive','Desarchivar','Desarquivar','Из архива')}</small></button>`
          :`<button class="story-owner-act" onclick="archiveMyStory(${st.id})">
-             ${storyArchiveSvg}<small>${L('أرشيف','Archive','Archivar','Arquivar','В архив')}</small></button>`}
+             <span class="story-owner-ic">${storyArchiveSvg}</span><small>${L('أرشيف','Archive','Archivar','Arquivar','В архив')}</small></button>`}
+       <button class="story-owner-act" onclick="deleteMyStory(${st.id})">
+         <span class="story-owner-ic">${icon('trash',24)}</span><small>${L('حذف','Delete','Eliminar','Excluir','Удалить')}</small></button>
+       ${st.archived?'':`<button class="story-owner-act send" onclick="openStoryShare(${st.id})">
+         <span class="story-owner-ic">${storyPlaneSvg}</span><small>${L('إرسال','Send','Enviar','Enviar','Отправить')}</small></button>`}
      </div>
    </div>`:`<div class="story-viewer-foot">
      <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
@@ -24524,7 +24524,7 @@ function renderStoryViewer(){
        aria-label="${L('إعجاب','Like','Me gusta','Curtir','Нравится')}">${storyHeartSvg}</button>
      <button class="story-act-btn" onclick="focusStoryReply()"
        aria-label="${L('رد على الستوري','Reply to story','Responder a la historia','Responder ao story','Ответить на стори')}">${storyCommentSvg}</button>
-     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
+     <button class="story-act-btn story-send-btn" onclick="openStoryShare(${st.id})"
        aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}">${storyPlaneSvg}</button>
    </div>`}`);
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
