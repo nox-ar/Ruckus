@@ -8757,7 +8757,17 @@ function sanitizeStoryItems(raw,layout){
       const ok=/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src)&&src.length<1400000
         ||/^\/img\/[a-f0-9]{32}$/.test(src);
       if(!ok)return null;
-      items.push({type:'image',src});
+      const item={type:'image',src};
+      /* Layout cell framing set by the author (drag/pinch in the
+         editor): centre fraction + zoom over cover + aspect. */
+      if(it.fit&&typeof it.fit==='object'&&isFinite(it.fit.x)&&isFinite(it.fit.y)){
+        item.fit={x:Math.min(3,Math.max(-2,Math.round(+it.fit.x*10000)/10000)),
+          y:Math.min(3,Math.max(-2,Math.round(+it.fit.y*10000)/10000)),
+          s:Math.min(4,Math.max(1,Math.round((+it.fit.s||1)*10000)/10000))};
+      }
+      if(isFinite(it.ar)&&+it.ar>0)
+        item.ar=Math.min(10,Math.max(.1,Math.round(+it.ar*10000)/10000));
+      items.push(item);
     }
   }
   return items.length===want?items:null;
