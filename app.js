@@ -8732,7 +8732,7 @@ function openCreatePost(cid,preset='blog',draft=null){
     openCommunity(cid,type==='wiki'?'wiki':'trend',true);
   }catch(e){$('#err').textContent=e.message;}};
 }
-function fileToDataUrl(file,max=512,keepAlpha=false){
+function fileToDataUrl(file,max=512,keepAlpha=false,cap=900000){
   return new Promise((resolve,reject)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
@@ -8748,9 +8748,9 @@ function fileToDataUrl(file,max=512,keepAlpha=false){
         if(keepAlpha){out=cv.toDataURL('image/png');if(out.length<=360000)break;scale*=.8;continue;}
         for(const q of [.92,.88,.82,.74,.66,.58]){
           out=keepAlpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',q);
-          if(out.length<=900000)break;
+          if(out.length<=cap)break;
         }
-        if(out.length<=900000)break;
+        if(out.length<=cap)break;
         scale*=.8;
       }
       URL.revokeObjectURL(url);resolve(out);};
@@ -9065,7 +9065,7 @@ function pickMedia(cb){
     if(f.type.startsWith('video/')){
       try{const d=await processAndUploadVideo(f);cb(d.url,{poster:d.poster,duration:d.duration,videoHash:d.videoHash});}
       catch(e){closeVideoProgress();toast(e.message||L('تعذر رفع المقطع','Could not upload the clip'));}
-    }else{try{cb(await fileToDataUrl(f,1600));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
+    }else{try{cb(await fileToDataUrl(f,1600,false,400000));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
   });
 }
 const fmtClipDur=s=>{s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
