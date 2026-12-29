@@ -49,7 +49,7 @@ const I18N={
 const t=(k,v)=>{let s=(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
   if(v)for(const n in v)s=s.replace('{'+n+'}',v[n]);return s;};
 const locale=()=>lang;
-const L=(ar,en,es,pt,ru)=>lang==='ar'?ar:lang==='es'?(es!==undefined?es:en):lang==='pt'?(pt!==undefined?pt:(L_PT_PAIR[ar+'\u0001'+en]||L_PT[en]||PHRASES_PT[en]||en)):lang==='ru'?(ru!==undefined?ru:(L_RU_PAIR[ar+'\u0001'+en]||L_RU[en]||PHRASES_RU[en]||en)):en;
+const L=(ar,en,es,pt,ru)=>lang==='ar'?ar:lang==='es'?(es!==undefined?es:(PHRASES_ES[en]||en)):lang==='pt'?(pt!==undefined?pt:(L_PT_PAIR[ar+'\u0001'+en]||L_PT[en]||PHRASES_PT[en]||en)):lang==='ru'?(ru!==undefined?ru:(L_RU_PAIR[ar+'\u0001'+en]||L_RU[en]||PHRASES_RU[en]||en)):en;
 
 /* Game names are system labels, not user content: always render them in
    the app language (chat cards skip the phrase translator as bubbles). */

@@ -1,4 +1,4 @@
-const STORE_ITEM_NAMES={'frame-gold':['Golden frame','Marco dorado'],'frame-rose':['Rose frame','Marco rosa'],'frame-neon':['Neon frame','Marco de neón'],'frame-violet':['Violet frame','Marco violeta'],'frame-saudi':['Saudi frame','Marco saudí'],'frame-fire':['Fire frame','Marco de fuego'],'frame-crystal':['Violet crystal frame','Marco de cristal violeta'],'frame-spider':['Black spider frame','Marco de araña negra'],'frame-princess':['Pink princess frame','Marco de princesa rosa'],'frame-mooncat':['Moon cat frame','Marco de gato lunar'],'frame-roses':['Roses frame','Marco de rosas'],'frame-sleepyhead':['sleepyhead','sleepyhead'],'frame-ruckus-royal':['Royal Neon Ruckus frame','Marco Royal Neon Ruckus'],'frame-ruckus-wings':['Winged Neon Ruckus frame','Marco Neon Ruckus alado'],'frame-ruckus-diamond':['Diamond Neon Ruckus frame','Marco Diamond Neon Ruckus'],'style-gold':['Golden name','Nombre dorado'],'style-neon':['Neon name','Nombre de neón'],'style-rose':['Rose name','Nombre rosa'],'style-rainbow':['Rainbow name','Nombre arcoíris'],'bubble-sky':['Sky bubble','Burbuja celeste'],'bubble-rose':['Rose bubble','Burbuja rosa'],'bubble-night':['Night bubble','Burbuja nocturna'],'bubble-saudi':['Saudi bubble','Burbuja saudí'],'bubble-lightning':['Lightning bubble','Burbuja de rayo'],'bubble-bows':['Pink bows bubble','Burbuja de lazos rosas'],'effect-sparkle':['Sparkle effect','Efecto destello'],'effect-neon':['Neon effect','Efecto neón'],'effect-fire':['Fire effect','Efecto de fuego'],'set-sky':['Sky set','Conjunto celeste'],'set-royal':['Royal set','Conjunto real'],'frame-plus':['Exclusive Ruckus+ frame','Marco exclusivo Ruckus+'],'bubble-plus':['Exclusive Ruckus+ bubble','Burbuja exclusiva Ruckus+']};
+const STORE_ITEM_NAMES={'frame-gold':['Golden frame','Marco dorado','Moldura dourada','Золотая рамка'],'frame-rose':['Rose frame','Marco rosa','Moldura rosa','Розовая рамка'],'frame-neon':['Neon frame','Marco de neón','Moldura neon','Неоновая рамка'],'frame-violet':['Violet frame','Marco violeta','Moldura violeta','Фиолетовая рамка'],'frame-saudi':['Saudi frame','Marco saudí','Moldura saudita','Саудовская рамка'],'frame-fire':['Fire frame','Marco de fuego','Moldura de fogo','Огненная рамка'],'frame-crystal':['Violet crystal frame','Marco de cristal violeta','Moldura de cristal violeta','Фиолетовая хрустальная рамка'],'frame-spider':['Black spider frame','Marco de araña negra','Moldura de aranha preta','Рамка с чёрным пауком'],'frame-princess':['Pink princess frame','Marco de princesa rosa','Moldura de princesa rosa','Рамка розовой принцессы'],'frame-mooncat':['Moon cat frame','Marco de gato lunar','Moldura de gato lunar','Рамка лунного кота'],'frame-roses':['Roses frame','Marco de rosas','Moldura de rosas','Рамка с розами'],'frame-sleepyhead':['sleepyhead','sleepyhead','sleepyhead','sleepyhead'],'frame-ruckus-royal':['Royal Neon Ruckus frame','Marco Royal Neon Ruckus','Moldura Royal Neon Ruckus','Рамка Royal Neon Ruckus'],'frame-ruckus-wings':['Winged Neon Ruckus frame','Marco Neon Ruckus alado','Moldura Neon Ruckus alada','Крылатая рамка Neon Ruckus'],'frame-ruckus-diamond':['Diamond Neon Ruckus frame','Marco Diamond Neon Ruckus','Moldura Diamond Neon Ruckus','Алмазная рамка Neon Ruckus'],'style-gold':['Golden name','Nombre dorado','Nome dourado','Золотое имя'],'style-neon':['Neon name','Nombre de neón','Nome neon','Неоновое имя'],'style-rose':['Rose name','Nombre rosa','Nome rosa','Розовое имя'],'style-rainbow':['Rainbow name','Nombre arcoíris','Nome arco-íris','Радужное имя'],'bubble-sky':['Sky bubble','Burbuja celeste','Bolha céu','Небесный пузырь'],'bubble-rose':['Rose bubble','Burbuja rosa','Bolha rosa','Розовый пузырь'],'bubble-night':['Night bubble','Burbuja nocturna','Bolha noturna','Ночной пузырь'],'bubble-saudi':['Saudi bubble','Burbuja saudí','Bolha saudita','Саудовский пузырь'],'bubble-lightning':['Lightning bubble','Burbuja de rayo','Bolha de raio','Пузырь с молнией'],'bubble-bows':['Pink bows bubble','Burbuja de lazos rosas','Bolha de laços rosa','Пузырь с розовыми бантами'],'effect-sparkle':['Sparkle effect','Efecto destello','Efeito brilho','Эффект блёсток'],'effect-neon':['Neon effect','Efecto neón','Efeito neon','Неоновый эффект'],'effect-fire':['Fire effect','Efecto de fuego','Efeito de fogo','Огненный эффект'],'set-sky':['Sky set','Conjunto celeste','Conjunto céu','Небесный набор'],'set-royal':['Royal set','Conjunto real','Conjunto real','Королевский набор'],'frame-plus':['Exclusive Ruckus+ frame','Marco exclusivo Ruckus+','Moldura exclusiva Ruckus+','Эксклюзивная рамка Ruckus+'],'bubble-plus':['Exclusive Ruckus+ bubble','Burbuja exclusiva Ruckus+','Bolha exclusiva Ruckus+','Эксклюзивный пузырь Ruckus+']};
 
 const STORE_REDESIGN_CSS=`
 /* =====================================================================
@@ -1114,7 +1114,7 @@ injectStoreRedesignStyles();
    already public to guests via search/profile; no other account data. */
 const GUEST_STORE_DEMO={name:'Nox',username:'@nox',avatar:'/nox-avatar.webp?v=1',color:'#7c5cff',accent:'#7c5cff',plus:true,appBadge:true,owned:[],coins:0,frame:'',bubble:'',effect:'',nameStyle:''};
 
-function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1]):(i&&i.name!=null?i.name:'');}
+function storeItemName(i){const n=i&&STORE_ITEM_NAMES[i.id];return n?L(i.name,n[0],n[1],n[2],n[3]):(i&&i.name!=null?i.name:'');}
 function storeFavs(){try{return new Set(JSON.parse(localStorage.getItem('saudiminoStoreFavs')||'[]'));}catch(e){return new Set();}}
 function toggleStoreFav(id){if(!me){guestGoAuth('signup');return;}const f=storeFavs();if(f.has(id))f.delete(id);else f.add(id);
   try{localStorage.setItem('saudiminoStoreFavs',JSON.stringify([...f]));}catch(e){}
@@ -1125,7 +1125,7 @@ function openCommunityStore(cid){storeCid=cid;renderStore(cid);}
 function framePriceHtml(i){
   if(!i||!Number.isFinite(+i.price))return '';
   const plusPrice=Number.isFinite(+i.plusPrice)?+i.plusPrice:Math.round(i.price*0.7);
-  if(i.price===0)return `<b>${L('مجاني','Free','Gratis')}</b>`;
+  if(i.price===0)return `<b>${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</b>`;
   return `<span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><b class="rks-price-now">${plusPrice}</b><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s>${i.price}</s></span>`;
 }
 function toggleFrameFav(id,btn){
@@ -1139,7 +1139,7 @@ function openFrameCreator(uid){closeSheet();openGlobalProfile(uid);}
 async function buyFrameFromSheet(id){
   if(!me){guestGoAuth('signup');return;}
   try{const d=await post('/api/store/buy',{itemId:id});me=d.user;
-    toast(L('تم الشراء والتجهيز','Bought and equipped'));closeSheet();renderStore(storeCid);}
+    toast(L('تم الشراء والتجهيز','Bought and equipped','Comprado y equipado','Comprado e equipado','Куплено и экипировано'));closeSheet();renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 function frameShareUrl(id){return location.origin+'/#frame/'+encodeURIComponent(id);}
@@ -1148,7 +1148,7 @@ async function shareFrame(id){
   const i=(boot.store||[]).find(x=>x.id===id);if(!i)return;
   const url=frameShareUrl(id),title=storeItemName(i);
   if(navigator.share){try{await navigator.share({title,text:title,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
-  if(navigator.clipboard){try{await navigator.clipboard.writeText(url);toast(L('تم نسخ رابط الإطار','Frame link copied','Enlace del marco copiado'));return;}catch(e){}}
+  if(navigator.clipboard){try{await navigator.clipboard.writeText(url);toast(L('تم نسخ رابط الإطار','Frame link copied','Enlace del marco copiado','Link da moldura copiado','Ссылка на рамку скопирована'));return;}catch(e){}}
   toast(url);
 }
 async function openFrameLink(id){await ensureCatalog('store');const i=(boot.store||[]).find(x=>x.id===id);storeTab=!i||i.kind==='frame'?'Frames':i.kind==='bubble'?'Bubbles':i.kind==='set'?'Sets':'Effects';await renderStore(null);openFrameSheet(id);}
@@ -1163,45 +1163,45 @@ function openFrameSheet(id){
     :i.kind==='set'?Boolean(i.parts&&me.frame===i.parts.frame&&me.bubble===i.parts.bubble&&me.nameStyle===i.parts.style)
     :me.frame===i.id);
   const fav=storeFavs().has(i.id);
-  const kindText=({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
-    set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||L('إطار أفتار','Avatar frame','Marco de avatar'));
+  const kindText=({frame:L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat','Bolha de chat','Пузырь чата'),
+    set:L('مجموعة كاملة','Full set','Conjunto completo','Conjunto completo','Полный набор'),effect:L('تأثير اسم','Name effect','Efecto de nombre','Efeito de nome','Эффект имени'),style:L('أسلوب اسم','Nick style','Estilo de nombre','Estilo de nome','Стиль имени')}[i.kind]||L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара'));
   const previewHtml=isFrame
     ?avatar({...(guest?GUEST_STORE_DEMO:me),frame:i.id,frameLocal:'',plus:true},120,'',{noDot:true})
     :i.kind==='bubble'
-    ?`<div class="bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`
+    ?`<div class="bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px;${i.css}">${L('أهلًا!','Hello!','¡Hola!','Olá!','Привет!')}</div>`
     :i.kind==='set'
     ?`<div class="store-preview-set">${avatar({...(guest?GUEST_STORE_DEMO:me),frame:i.parts.frame},76,'margin:0 auto',{noDot:true})}
-      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
+      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo','Conjunto completo','Полный набор')}</div>
       <div style="font-size:calc(16px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(guest?'Nox':me.name)}</div></div>`
     :`<div class="store-preview-effect" style="${i.css}">${esc(guest?'Nox':me.name)}</div>`;
   const creator=i.creator?(!guest&&i.creatorUser
-    ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
-    :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
+    ?`<button type="button" class="frame-creator-pill" onclick="openFrameCreator(${i.creatorUser.id})">${avatar({...i.creatorUser,frame:'',frameLocal:'none'},24)}<span>${L('صانع الإطار','Created by','Creado por','Criado por','Создатель')} <b dir="ltr">@${esc(i.creatorUser.username)}</b></span><span class="frame-creator-arrow">›</span></button>`
+    :`<span class="frame-creator-pill">${L('صانع الإطار','Created by','Creado por','Criado por','Создатель')} <b dir="ltr">@${esc(i.creator)}</b></span>`):'';
   const buyBtn=guest
-    ?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`
+    ?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar','Comprar','Купить')}</button>`
     :locked
-    ?`<button type="button" class="frame-buy is-plus" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
-    :owned?(eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
-      :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('تجهيز','Equip','Equipar')}</button>`)
+    ?`<button type="button" class="frame-buy is-plus" onclick="openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+','Exclusivo Ruckus+','Эксклюзив Ruckus+')}</button>`
+    :owned?(eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</button>`
+      :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('تجهيز','Equip','Equipar','Equipar','Экипировать')}</button>`)
     :i.price===0
-    ?`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
-    :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`;
+    ?`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</button>`
+    :`<button type="button" class="frame-buy" onclick="buyFrameFromSheet('${i.id}')">${icon('store',17)} ${L('شراء','Buy','Comprar','Comprar','Купить')}</button>`;
   openSheet(`<div class="ip-grab"></div>
    <div class="frame-sheet-head"><b>${kindText}</b>
-    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
-   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}" onclick="closeSheet()">✕</button></div>
+   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa','Prévia','Предпросмотр')}</span>
     ${previewHtml}</div>
    <div class="frame-sheet-meta">
     <div class="frame-sheet-kind">◎ ${kindText}</div>
-    ${i.exclusive||i.featured?`<span class="frame-new-pill">${L('جديد','New','Nuevo')}</span>`:''}
+    ${i.exclusive||i.featured?`<span class="frame-new-pill">${L('جديد','New','Nuevo','Novo','Новое')}</span>`:''}
    </div>
    <div class="frame-sheet-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
    ${i.desc?`<p class="frame-sheet-desc">${esc(L(i.desc,i.descEn||i.desc))}</p>`:''}
    ${creator}
    <div class="frame-sheet-foot">
-    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price">${framePriceHtml(i)}</span></div>
-    <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',18)}</button>
-    <button type="button" class="frame-share" aria-label="${L('مشاركة الإطار','Share frame','Compartir marco')}" title="${L('مشاركة الإطار','Share frame','Compartir marco')}" onclick="shareFrame('${i.id}')">${icon('share',18)}</button>
+    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio','Preço','Цена')}</small><span class="frame-price">${framePriceHtml(i)}</span></div>
+    <button type="button" class="frame-heart${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito','Favorito','Избранное')}" onclick="toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',18)}</button>
+    <button type="button" class="frame-share" aria-label="${L('مشاركة الإطار','Share frame','Compartir marco','Compartilhar moldura','Поделиться рамкой')}" title="${L('مشاركة الإطار','Share frame','Compartir marco','Compartilhar moldura','Поделиться рамкой')}" onclick="shareFrame('${i.id}')">${icon('share',18)}</button>
     ${buyBtn}
    </div>`,'frame-preview-sheet');
 }
@@ -1212,23 +1212,23 @@ function openPlainStoreSheet(which){
   const isFrame=which==='frame-none';
   const guest=!me,self=guest?GUEST_STORE_DEMO:me;
   const eq=isFrame?!self.frame:!self.bubble;
-  const kindText=isFrame?L('إطار أفتار','Avatar frame','Marco de avatar'):L('فقاعة شات','Chat bubble','Burbuja de chat');
-  const name=isFrame?L('بدون إطار','No frame','Sin marco'):L('الفقاعة الأساسية','Basic bubble','Burbuja básica');
+  const kindText=isFrame?L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара'):L('فقاعة شات','Chat bubble','Burbuja de chat','Bolha de chat','Пузырь чата');
+  const name=isFrame?L('بدون إطار','No frame','Sin marco','Sem moldura','Без рамки'):L('الفقاعة الأساسية','Basic bubble','Burbuja básica','Bolha básica','Базовый пузырь');
   const previewHtml=isFrame
     ?avatar({...self,frame:'',frameLocal:'none'},120,'',{noDot:true})
-    :`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
+    :`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(18px*var(--fs,1));padding:15px 26px">${L('أهلًا!','Hello!','¡Hola!','Olá!','Привет!')}</div>`;
   openSheet(`<div class="ip-grab"></div>
    <div class="frame-sheet-head"><b>${kindText}</b>
-    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">✕</button></div>
-   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa')}</span>
+    <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}" onclick="closeSheet()">✕</button></div>
+   <div class="frame-sheet-preview${eq?' is-equipped':''}"><span class="frame-sheet-preview-label">${L('معاينة','Preview','Vista previa','Prévia','Предпросмотр')}</span>
     ${previewHtml}</div>
    <div class="frame-sheet-meta"><div class="frame-sheet-kind">◎ ${kindText}</div></div>
    <div class="frame-sheet-name" data-no-i18n>${name}</div>
    <div class="frame-sheet-foot">
-    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio')}</small><span class="frame-price"><b>${L('مجاني','Free','Gratis')}</b></span></div>
-    ${guest?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar')}</button>`
-      :eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado')}</button>`
-      :`<button type="button" class="frame-buy" onclick="closeSheet();${isFrame?'removeGlobalFrame()':'removeGlobalBubble()'}">${L('تجهيز','Equip','Equipar')}</button>`}
+    <div class="frame-sheet-price"><small>${L('السعر','Price','Precio','Preço','Цена')}</small><span class="frame-price"><b>${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</b></span></div>
+    ${guest?`<button type="button" class="frame-buy" onclick="guestGoAuth('signup')">${icon('store',17)} ${L('شراء','Buy','Comprar','Comprar','Купить')}</button>`
+      :eq?`<button type="button" class="frame-buy" disabled>✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</button>`
+      :`<button type="button" class="frame-buy" onclick="closeSheet();${isFrame?'removeGlobalFrame()':'removeGlobalBubble()'}">${L('تجهيز','Equip','Equipar','Equipar','Экипировать')}</button>`}
    </div>`,'frame-preview-sheet');
 }
 
@@ -1246,35 +1246,35 @@ async function renderStore(cid=null,embed=false){
   const equipped=i=>i.kind==='frame'?self.frame===i.id:i.kind==='bubble'?self.bubble===i.id
     :i.kind==='effect'?self.effect===i.id:i.kind==='style'?self.nameStyle===i.id
     :i.kind==='set'&&i.parts&&self.frame===i.parts.frame&&self.bubble===i.parts.bubble&&self.nameStyle===i.parts.style;
-  const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat'),
-    set:L('مجموعة كاملة','Full set','Conjunto completo'),effect:L('تأثير اسم','Name effect','Efecto de nombre'),style:L('أسلوب اسم','Nick style','Estilo de nombre')}[i.kind]||'');
+  const kindLabel=i=>({frame:L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара'),bubble:L('فقاعة شات','Chat bubble','Burbuja de chat','Bolha de chat','Пузырь чата'),
+    set:L('مجموعة كاملة','Full set','Conjunto completo','Conjunto completo','Полный набор'),effect:L('تأثير اسم','Name effect','Efecto de nombre','Efeito de nome','Эффект имени'),style:L('أسلوب اسم','Nick style','Estilo de nombre','Estilo de nome','Стиль имени')}[i.kind]||'');
   const preview=i=>{
     if(i.kind==='frame')return avatar({...self,frame:i.id,frameLocal:'',plus:true},78,(i.img||i.trial)?'margin:8px auto':'margin:0 auto',{noDot:true});
-    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!')}</div>`;
+    if(i.kind==='bubble')return `<div class="bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px;${i.css}">${L('أهلًا!','Hello!','¡Hola!','Olá!','Привет!')}</div>`;
     if(i.kind==='set')return `<div class="store-preview-set">${avatar({...self,frame:i.parts.frame},60,'margin:0 auto',{noDot:true})}
-      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo')}</div>
+      <div class="bubble" style="display:inline-block;${bubbleCss(i.parts.bubble)}">${L('مجموعة كاملة','Full set','Conjunto completo','Conjunto completo','Полный набор')}</div>
       <div style="font-size:calc(14px*var(--fs,1));font-weight:900;${styleCss(i.parts.style)};${effectCss(i.parts.effect)}">${esc(self.name)}</div></div>`;
     return `<div class="store-preview-effect" style="${i.css}">${esc(self.name)}</div>`;
   };
   const cell=i=>{
     const owned=self.owned.includes(i.id),locked=i.plus&&!self.plus,eq=equipped(i);
     const fav=favs.has(i.id);
-    const badge=(i.exclusive||i.featured)?`<span class="store-new">${L('جديد','New','Nuevo')}</span>`:'';
-    const creatorHtml=i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco')} <span dir="ltr">@${esc(i.creator)}</span></div>`:'';
+    const badge=(i.exclusive||i.featured)?`<span class="store-new">${L('جديد','New','Nuevo','Novo','Новое')}</span>`:'';
+    const creatorHtml=i.creator?`<div class="store-card-creator" dir="auto">${L('صانع الإطار','Frame creator','Creador del marco','Criador da moldura','Создатель рамки')} <span dir="ltr">@${esc(i.creator)}</span></div>`:'';
     if(i.kind==='frame'){
       const frameAction=locked
-        ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+        ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+','Exclusivo Ruckus+','Эксклюзив Ruckus+')}</button>`
         :owned
-        ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyFrameFromSheet('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
+        ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</span>`
+          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyFrameFromSheet('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar','Seu — equipar','В собственности — экипировать')}</button>`)
         :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();openFrameSheet('${i.id}')">${framePriceHtml(i)}</button>`;
       return `<div class="store-card frame-card${eq?' sel':''}" onclick="openFrameSheet('${i.id}')">
         <div class="frame-preview">${badge}
-          <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',16)}</button>
+          <button type="button" class="frame-heart-btn${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito','Favorito','Избранное')}" onclick="event.stopPropagation();toggleFrameFav('${i.id}',this)">${icon(fav?'heart':'heart-o',16)}</button>
           ${avatar({...self,frame:i.id,frameLocal:'',plus:true},78,'',{noDot:true})}</div>
         <div class="store-card-body">
           <div class="frame-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
-          <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar')}</div>
+          <div class="frame-card-kind">${L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара')}</div>
           ${creatorHtml}
           <div class="store-price-row"><div class="frame-price">${frameAction}</div></div>
         </div>
@@ -1282,16 +1282,16 @@ async function renderStore(cid=null,embed=false){
     }
     const plusPrice=i.plusPrice!==undefined?i.plusPrice:Math.round(i.price*0.7);
     const priceRow=locked
-      ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+')}</button>`
+      ?`<button type="button" class="store-buy-full is-plus" onclick="event.stopPropagation();openPlusSheet()">${L('حصري Ruckus+','Ruckus+ exclusive','Exclusivo Ruckus+','Exclusivo Ruckus+','Эксклюзив Ruckus+')}</button>`
       :owned
-      ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar')}</button>`)
+      ?(eq?`<span class="store-owned-full">✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</span>`
+          :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar','Seu — equipar','В собственности — экипировать')}</button>`)
       :i.price===0
-      ?`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مجاني','Free','Gratis')}</button>`
+      ?`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</button>`
       :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();buyEquip('${i.id}')"><span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><span class="rks-price-now">${plusPrice}</span><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s class="rks-price-old">${i.price}</s></span></button>`;
     return `<div class="store-card${eq?' sel':''}" style="cursor:pointer" onclick="openFrameSheet('${i.id}')">
       <div class="store-preview">${badge}
-        <button type="button" class="store-fav${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito')}" onclick="event.stopPropagation();toggleStoreFav('${i.id}')">${icon(fav?'heart':'heart-o',16)}</button>
+        <button type="button" class="store-fav${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito','Favorito','Избранное')}" onclick="event.stopPropagation();toggleStoreFav('${i.id}')">${icon(fav?'heart':'heart-o',16)}</button>
         ${preview(i)}</div>
       <div class="store-card-body">
         <div class="store-card-name" data-no-i18n>${esc(storeItemName(i))}${i.plus?' <span class="plus-badge" title="Ruckus+">'+plusMark()+'</span>':''}</div>
@@ -1310,7 +1310,7 @@ async function renderStore(cid=null,embed=false){
   const visible=items=>items;
   const grid=items=>{const v=visible(items);
     return `<div class="store-grid2">${v.length?v.map(cell).join('')
-      :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.')}</div>`}</div>`;};
+      :`<div class="store-empty">${L('لا عناصر هنا بعد.','No items here yet.','Aún no hay artículos aquí.','Ainda não há itens aqui.','Здесь пока нет предметов.')}</div>`}</div>`;};
   const NEW_BUBBLES=['bubble-lightning','bubble-bows'];
   const byKind=k=>boot.store.filter(i=>i.kind===k&&!i.hidden)
     .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0));
@@ -1320,38 +1320,38 @@ async function renderStore(cid=null,embed=false){
       .sort((a,b)=>(NEW_BUBBLES.includes(b.id)?1:0)-(NEW_BUBBLES.includes(a.id)?1:0)));
   }else if(storeTab==='Frames'){
     body=`<div class="store-grid2">${plainCard(avatar({...self,frame:'',frameLocal:'none'},76,'margin:0 auto',{noDot:true}),
-        L('بدون إطار','No frame','Sin marco'),L('إطار أفتار','Avatar frame','Marco de avatar'),
-        !self.frame?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco')}" onclick="event.stopPropagation();removeGlobalFrame()">+</button>`,!self.frame,'frame-none')}
+        L('بدون إطار','No frame','Sin marco','Sem moldura','Без рамки'),L('إطار أفتار','Avatar frame','Marco de avatar','Moldura de avatar','Рамка аватара'),
+        !self.frame?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</span><button class="store-buy" aria-label="${L('إزالة الإطار','Remove frame','Quitar marco','Remover moldura','Убрать рамку')}" onclick="event.stopPropagation();removeGlobalFrame()">+</button>`,!self.frame,'frame-none')}
       ${visible(byKind('frame')).map(cell).join('')}</div>`;
   }else if(storeTab==='Bubbles'){
-    body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px">${L('أهلًا!','Hello!','¡Hola!')}</div>`,
-        L('الفقاعة الأساسية','Basic bubble','Burbuja básica'),L('فقاعة شات','Chat bubble','Burbuja de chat'),
-        !self.bubble?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado')}</span>`
-          :`<span class="store-free">${L('مجاني','Free','Gratis')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica')}" onclick="event.stopPropagation();removeGlobalBubble()">+</button>`,!self.bubble,'bubble-basic')}
+    body=`<div class="store-grid2">${plainCard(`<div class="bubble basic-bubble" style="display:inline-block;font-size:calc(15px*var(--fs,1));padding:11px 18px">${L('أهلًا!','Hello!','¡Hola!','Olá!','Привет!')}</div>`,
+        L('الفقاعة الأساسية','Basic bubble','Burbuja básica','Bolha básica','Базовый пузырь'),L('فقاعة شات','Chat bubble','Burbuja de chat','Bolha de chat','Пузырь чата'),
+        !self.bubble?`<span class="store-owned">✓ ${L('مجهّز','Equipped','Equipado','Equipado','Экипировано')}</span>`
+          :`<span class="store-free">${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</span><button class="store-buy" aria-label="${L('استخدام الأساسية','Use basic','Usar la básica','Usar a básica','Использовать базовый')}" onclick="event.stopPropagation();removeGlobalBubble()">+</button>`,!self.bubble,'bubble-basic')}
       ${visible(byKind('bubble')).map(cell).join('')}</div>`;
   }else if(storeTab==='Sets'){
     body=grid(byKind('set'));
   }else{
     body=grid([...byKind('effect'),...byKind('style')]);
   }
-  const cats=[['Exclusive','S',L('حصري','Exclusive','Exclusivo'),'#8b5cf6'],
-    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames','Marcos'),'#a78bfa'],
-    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas'),'#38bdf8'],
-    ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos'),'#2dd4bf'],
-    ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos'),'#f472b6']];
-  const storeHtml=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad')}" onclick="navBack()">${icon('back',20)}</button>
-  <b class="grow" style="font-size:calc(16px*var(--fs,1))">${L('متجر المجتمع','Community store','Tienda de la comunidad')}</b>
-  <button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(self,30)}</button>
-  <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
+  const cats=[['Exclusive','S',L('حصري','Exclusive','Exclusivo','Exclusivo','Эксклюзив'),'#8b5cf6'],
+    ['Frames','<span class="sc-ring"></span>',L('إطارات','Frames','Marcos','Molduras','Рамки'),'#a78bfa'],
+    ['Bubbles',icon('chat',22),L('فقاعات','Bubbles','Burbujas','Bolhas','Пузыри'),'#38bdf8'],
+    ['Sets',icon('layers',22),L('مجموعات','Sets','Conjuntos','Conjuntos','Наборы'),'#2dd4bf'],
+    ['Effects',icon('sparkles',22),L('تأثيرات','Effects','Efectos','Efeitos','Эффекты'),'#f472b6']];
+  const storeHtml=(storeCid?`<div class="topbar"><button class="icon-btn" title="${L('رجوع للمجتمع','Back to community','Volver a la comunidad','Voltar à comunidade','Назад в сообщество')}" aria-label="${L('رجوع للمجتمع','Back to community','Volver a la comunidad','Voltar à comunidade','Назад в сообщество')}" onclick="navBack()">${icon('back',20)}</button>
+  <b class="grow" style="font-size:calc(16px*var(--fs,1))">${L('متجر المجتمع','Community store','Tienda de la comunidad','Loja da comunidade','Магазин сообщества')}</b>
+  <button type="button" title="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" aria-label="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" onclick="openMemberProfile(${storeCid},me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(self,30)}</button>
+  <button class="icon-btn" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad','Notificações da comunidade','Уведомления сообщества')}" onclick="openNotifications(${storeCid})">${icon('bell',18)}</button></div>`:'')+`
   <div class="store-head">
-    <div class="store-title">${L('المتجر','Store','Tienda')}</div>
-    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}" onclick="${guest?"guestGoAuth('signup')":'openWheel(storeCid)'}">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte')}</span></button>
-    <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="${guest?"guestGoAuth('signup')":`openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})`}">
+    <div class="store-title">${L('المتجر','Store','Tienda','Loja','Магазин')}</div>
+    <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}" onclick="${guest?"guestGoAuth('signup')":'openWheel(storeCid)'}">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}</span></button>
+    <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera','Minha carteira','Мой кошелёк')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera','Abrir carteira de moedas','Открыть кошелёк монет')}" onclick="${guest?"guestGoAuth('signup')":`openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})`}">
       <img src="${RIYAL_COIN}" alt=""><span>${Number(self.coins||0).toLocaleString(locale())}</span></button>
-    ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="${guest?"guestGoAuth('signup')":'openGlobalProfile(me.id)'}">${avatar(self,34)}</button>`}
+    ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" aria-label="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" onclick="${guest?"guestGoAuth('signup')":'openGlobalProfile(me.id)'}">${avatar(self,34)}</button>`}
   </div>
-  <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';${embed?'renderGuestExplore()':'renderStore(storeCid)'}"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
+  <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda','Categorias da loja','Категории магазина')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';${embed?'renderGuestExplore()':'renderStore(storeCid)'}"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
   ${body}
   <p class="muted rks-store-foot">Ruckus</p>`;
   if(embed)return storeHtml;
@@ -1365,19 +1365,19 @@ function openPlusSheet(){
   const active=!!me.plus,until=+me.plusUntil||0;
   const canRenew=!active||until-Date.now()<=3*864e5,renewOpensAt=until-3*864e5;
   openSheet(`<div class="plus-sheet"><div class="plus-sheet-logo">${plusMark()}</div>
-   <h3>${L('اشتراكي العالمي — Ruckus+','My global subscription — Ruckus+')}</h3>
-   <p class="plus-status">${active?L('عضويتك فعّالة حتى','Your membership is active until')+' '+new Date(until).toLocaleDateString(locale(),{dateStyle:'long'}):L('ما عندك اشتراك فعال حاليًا.','You don’t have an active subscription yet.')}</p>
+   <h3>${L('اشتراكي العالمي — Ruckus+','My global subscription — Ruckus+','Mi suscripción global — Ruckus+','Minha assinatura global — Ruckus+','Моя глобальная подписка — Ruckus+')}</h3>
+   <p class="plus-status">${active?L('عضويتك فعّالة حتى','Your membership is active until','Tu membresía está activa hasta','Sua assinatura está ativa até','Ваша подписка активна до')+' '+new Date(until).toLocaleDateString(locale(),{dateStyle:'long'}):L('ما عندك اشتراك فعال حاليًا.','You don’t have an active subscription yet.','Aún no tienes una suscripción activa.','Você ainda não tem uma assinatura ativa.','У вас пока нет активной подписки.')}</p>
    <div class="plus-feats">
-   <div class="plus-feat"><i></i>${L('شارة R+ ذهبية لامعة بجانب اسمك','Shiny golden R+ badge next to your name')}</div>
-   <div class="plus-feat"><i></i>${L('إطار وفقاعة حصريان','Exclusive frame & bubble')}</div>
-   <div class="plus-feat"><i></i>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes')}</div></div>
-   <p class="plus-price">${L('السعر:','Price:')} ${plan.price} ${L('عملة','coins')} ${L('لمدة','for')} ${plan.days} ${L('يومًا','days')}</p>
-   <p class="plus-note">${L('بالعملات داخل الموقع فقط، بدون دفع حقيقي.','With in-site coins only, no real payment.')}</p>
-   ${active&&!canRenew?`<p class="plus-note">${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`:''}
-   <button class="btn gold" style="width:100%" onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription'):L('اشترك الآن','Subscribe now')}</button>
-   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button>
-   <p class="plus-note">${L('دفع آمن وموثوق عبر Gumroad، بيانات بطاقتك ما تمر علينا. اكتب يوزرك عند الدفع.','Safe trusted checkout via Gumroad; your card details never pass through us. Enter your username at checkout.')}</p>
-   <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
+   <div class="plus-feat"><i></i>${L('شارة R+ ذهبية لامعة بجانب اسمك','Shiny golden R+ badge next to your name','Insignia R+ dorada brillante junto a tu nombre','Distintivo R+ dourado brilhante ao lado do seu nome','Блестящий золотой значок R+ рядом с вашим именем')}</div>
+   <div class="plus-feat"><i></i>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</div>
+   <div class="plus-feat"><i></i>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta de la suerte diaria con premios de monedas y popularidad','Roleta da sorte diária com prêmios de moedas e popularidade','Ежедневное колесо удачи с призами монетами и популярностью')}</div></div>
+   <p class="plus-price">${L('السعر:','Price:','Precio:','Preço:','Цена:')} ${plan.price} ${L('عملة','coins','monedas','moedas','монет')} ${L('لمدة','for','por','por','на')} ${plan.days} ${L('يومًا','days','días','dias','дней')}</p>
+   <p class="plus-note">${L('بالعملات داخل الموقع فقط، بدون دفع حقيقي.','With in-site coins only, no real payment.','Solo con monedas del sitio, sin pago real.','Apenas com moedas do site, sem pagamento real.','Только монетами сайта, без реальной оплаты.')}</p>
+   ${active&&!canRenew?`<p class="plus-note">${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from','La renovación se abre en los últimos 3 días antes de vencer, desde','A renovação abre nos últimos 3 dias antes de expirar, a partir de','Продление открывается в последние 3 дня перед истечением, с')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`:''}
+   <button class="btn gold" style="width:100%" onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription','Renovar suscripción','Renovar assinatura','Продлить подписку'):L('اشترك الآن','Subscribe now','Suscribirse ahora','Assinar agora','Подписаться сейчас')}</button>
+   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month','Suscribirse con tarjeta — 9,99 SAR/mes','Assinar com cartão — 9,99 SAR/mês','Подписка картой — 9,99 SAR/месяц')}</button>
+   <p class="plus-note">${L('دفع آمن وموثوق عبر Gumroad، بيانات بطاقتك ما تمر علينا. اكتب يوزرك عند الدفع.','Safe trusted checkout via Gumroad; your card details never pass through us. Enter your username at checkout.','Pago seguro y confiable vía Gumroad; los datos de tu tarjeta nunca pasan por nosotros. Escribe tu usuario al pagar.','Pagamento seguro e confiável via Gumroad; os dados do seu cartão nunca passam por nós. Digite seu usuário no pagamento.','Безопасная оплата через Gumroad; данные вашей карты не проходят через нас. Укажите имя пользователя при оплате.')}</p>
+   <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</button></div>`);
 }
 function playPlusSparkle(){
   try{
@@ -1404,8 +1404,8 @@ function showPlusCelebration(){
   for(let i=0;i<26;i++){const a=(i/26)*Math.PI*2,d=90+((i*53)%130);
     sparks+=`<span class="plus-spark" style="left:50%;top:42%;--dx:${Math.round(Math.cos(a)*d)}px;--dy:${Math.round(Math.sin(a)*d)}px;animation-delay:${(i%7)*.06}s"></span>`;}
   el.innerHTML=sparks+`<div class="plus-celebrate-logo">${plusMark()}</div>
-   <div class="plus-celebrate-title">${L('تفعّلت عضوية Ruckus+','Ruckus+ activated')}</div>
-   <div class="plus-celebrate-sub">${me.plusUntil?L('فعّالة حتى','Active until')+' '+new Date(me.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'}):''}</div>`;
+   <div class="plus-celebrate-title">${L('تفعّلت عضوية Ruckus+','Ruckus+ activated','Ruckus+ activado','Ruckus+ ativado','Ruckus+ активирован')}</div>
+   <div class="plus-celebrate-sub">${me.plusUntil?L('فعّالة حتى','Active until','Activa hasta','Ativa até','Активна до')+' '+new Date(me.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'}):''}</div>`;
   el.onclick=()=>el.remove();
   document.body.appendChild(el);
   playPlusSparkle();
@@ -1417,17 +1417,17 @@ async function renewGlobalPlus(){if(plusRenewalBlocked())return;
 }
 async function buyEquip(itemId){
   if(!me){guestGoAuth('signup');return;}
-  try{const d=await post('/api/store/buy',{itemId});me=d.user;toast(L('تم الشراء والتجهيز','Bought and equipped'));renderStore(storeCid);}
+  try{const d=await post('/api/store/buy',{itemId});me=d.user;toast(L('تم الشراء والتجهيز','Bought and equipped','Comprado y equipado','Comprado e equipado','Куплено и экипировано'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function removeGlobalFrame(){
   if(!me){guestGoAuth('signup');return;}
-  try{const d=await post('/api/store/equip',{itemId:'',kind:'frame'});me=d.user;toast(L('أُزيل الإطار','Frame removed'));renderStore(storeCid);}
+  try{const d=await post('/api/store/equip',{itemId:'',kind:'frame'});me=d.user;toast(L('أُزيل الإطار','Frame removed','Marco quitado','Moldura removida','Рамка убрана'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 async function removeGlobalBubble(){
   if(!me){guestGoAuth('signup');return;}
-  try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;toast(L('رجعت للفقاعة الأساسية','Back to the basic bubble'));renderStore(storeCid);}
+  try{const d=await post('/api/store/equip',{itemId:'',kind:'bubble'});me=d.user;toast(L('رجعت للفقاعة الأساسية','Back to the basic bubble','Volviste a la burbuja básica','Você voltou à bolha básica','Вы вернулись к базовому пузырю'));renderStore(storeCid);}
   catch(e){toast(e.message);}
 }
 let wheelState=null,wheelCid=null,wheelRotation=0,wheelSpinning=false;
@@ -1450,7 +1450,7 @@ async function openWheel(cid=null){
   wheelCid=cid||storeCid||(isCommunityLocked()?lockedCommunityId:null);
   recordScreen({type:'wheel',cid:wheelCid});
   view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
-    <p class="wheel-status">${L('جارٍ تحميل العجلة…','Loading the wheel…')}</p></div>`;
+    <p class="wheel-status">${L('جارٍ تحميل العجلة…','Loading the wheel…','Cargando la ruleta…','Carregando a roleta…','Загружаем колесо…')}</p></div>`;
   try{
     const d=await api('/api/store/wheel');
     wheelState=d.wheel;renderWheel('');
@@ -1476,17 +1476,17 @@ function wheelPrizeClass(p){
 }
 function wheelPrizeInner(p){
   const label=L(p.label,p.labelEn);
-  if(p.kind==='coins')return `<b>${p.amount===1?esc(label):p.amount}</b>${p.amount===1?'':`<span>${L('ريال','coins','monedas')}</span>`}`;
-  if(p.kind==='rep')return `<b>${p.amount}</b><span>${L('شعبية','popularity','popularidad')}</span>`;
+  if(p.kind==='coins')return `<b>${p.amount===1?esc(label):p.amount}</b>${p.amount===1?'':`<span>${L('ريال','coins','monedas','moedas','монет')}</span>`}`;
+  if(p.kind==='rep')return `<b>${p.amount}</b><span>${L('شعبية','popularity','popularidad','popularidade','популярности')}</span>`;
   return `<b class="wp-text">${esc(label)}</b>`;
 }
 function wheelHeaderHtml(){
   return `<div class="wheel-head">
-    <button class="wheel-back" aria-label="${L('رجوع للمتجر','Back to store')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
-    <b>${L('عجلة الحظ اليومية','Daily lucky wheel')}</b>
+    <button class="wheel-back" aria-label="${L('رجوع للمتجر','Back to store','Volver a la tienda','Voltar à loja','Назад в магазин')}" onclick="renderStore(wheelCid)">${icon('back',20)}</button>
+    <b>${L('عجلة الحظ اليومية','Daily lucky wheel','Ruleta de la suerte diaria','Roleta da sorte diária','Ежедневное колесо удачи')}</b>
     <span class="wheel-coins">${icon('coins',26)}<b id="wheelCoins">${me.coins}</b></span></div>`;
 }
-function shareWheelLink(){return shareShortLink('/#wheel',L('عجلة الحظ اليومية','Daily lucky wheel'));}
+function shareWheelLink(){return shareShortLink('/#wheel',L('عجلة الحظ اليومية','Daily lucky wheel','Ruleta de la suerte diaria','Roleta da sorte diária','Ежедневное колесо удачи'));}
 function renderWheel(result,animateToId=null){
   const w=wheelState;if(!w)return;
   const prizes=wheelOrderedPrizes(w);
@@ -1503,7 +1503,7 @@ function renderWheel(result,animateToId=null){
   const doubleLeft=w.repDoubleUntil>Date.now()?Math.ceil((w.repDoubleUntil-Date.now())/60000):0;
   const wheelComms=w.communities||[];
   const pending=w.pendingPrize;
-  const wheelPicker=pending?`<button type="button" class="wheel-pending" onclick="openWheelClaim()">${L('عندك جائزة معلقة: ','Pending prize: ')}${esc(L(pending.label,pending.labelEn))} — ${L('اختر المجتمع','Choose community')}</button>`:'' ;
+  const wheelPicker=pending?`<button type="button" class="wheel-pending" onclick="openWheelClaim()">${L('عندك جائزة معلقة: ','Pending prize: ','Premio pendiente: ','Prêmio pendente: ','Ожидающий приз: ')}${esc(L(pending.label,pending.labelEn))} — ${L('اختر المجتمع','Choose community','Elegir comunidad','Escolher comunidade','Выбрать сообщество')}</button>`:'' ;
   const accents=['#38bdf8','#22c55e','#f59e0b','#ec4899','#f43f5e','#f97316','#a855f7','#14b8a6','#8b5cf6','#eab308'];
   view.innerHTML=`<div class="wheel-page">${wheelHeaderHtml()}
     <div class="wheel-slot"><span class="wheel-badge">R</span>
@@ -1512,18 +1512,18 @@ function renderWheel(result,animateToId=null){
         <span class="wheel-arrow start"></span><span class="wheel-arrow end"></span>
       </div>
     </div>
-    <button class="wheel-spin" id="wheelSpinBtn" ${w.spinsAvailable&&!wheelSpinning?'':'disabled'} onclick="spinWheel()">${wheelSpinning?L('تلف…','Spinning…'):w.spinsAvailable?L('لفّ','Spin'):L('بكرة','Tomorrow')} <span aria-hidden="true">↻</span></button>
+    <button class="wheel-spin" id="wheelSpinBtn" ${w.spinsAvailable&&!wheelSpinning?'':'disabled'} onclick="spinWheel()">${wheelSpinning?L('تلف…','Spinning…','Girando…','Girando…','Крутится…'):w.spinsAvailable?L('لفّ','Spin','Girar','Girar','Крутить'):L('بكرة','Tomorrow','Mañana','Amanhã','Завтра')} <span aria-hidden="true">↻</span></button>
     ${wheelPicker}
     <div class="wheel-result" id="wheelResult">${esc(result||'')}</div>
     <p class="wheel-status">${w.unlimited
-      ?L('عجلة لانهائية لحساب المطور جرّب براحتك','Unlimited spins for the developer account')
+      ?L('عجلة لانهائية لحساب المطور جرّب براحتك','Unlimited spins for the developer account','Giros ilimitados para la cuenta de desarrollador','Giros ilimitados para a conta de desenvolvedor','Безлимитные вращения для аккаунта разработчика')
       :w.spinsAvailable
-      ?L('عندك '+w.spinsAvailable+' لفة متاحة'+(w.extraSpins?' (منها '+w.extraSpins+' إضافية)':''),'You have '+w.spinsAvailable+' spin(s) available')
-      :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow')}
-      ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.')}
-      ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left'):''}</p>
-    <button type="button" class="wheel-share" onclick="shareWheelLink()">${icon('share',17)} ${L('مشاركة العجلة','Share the wheel','Compartir')}</button>
-    <div class="wheel-prizes-head"><span>${prizes.length}</span><i></i><b>${L('الجوائز','Prizes','Premios')}</b></div>
+      ?L('عندك '+w.spinsAvailable+' لفة متاحة'+(w.extraSpins?' (منها '+w.extraSpins+' إضافية)':''),'You have '+w.spinsAvailable+' spin(s) available'+(w.extraSpins?' ('+w.extraSpins+' extra)':''),'Tienes '+w.spinsAvailable+' giro(s) disponible(s)'+(w.extraSpins?' ('+w.extraSpins+' extra)':''),'Você tem '+w.spinsAvailable+' giro(s) disponível(is)'+(w.extraSpins?' ('+w.extraSpins+' extra)':''),'У вас доступно вращений: '+w.spinsAvailable+(w.extraSpins?' (из них дополнительных: '+w.extraSpins+')':''))
+      :L('لفيت اليوم، ارجع بكرة للفة جديدة','You spun today — come back tomorrow','Ya giraste hoy: vuelve mañana para otro giro','Você já girou hoje — volte amanhã para girar de novo','Вы уже крутили сегодня — возвращайтесь завтра')}
+      ${wheelComms.length?'<br>'+L('إذا طلعت لك جائزة شعبية بتختار مجتمعها بعد اللفة','If you win popularity you will pick its community after the spin','Si ganas popularidad, elegirás su comunidad después de girar','Se ganhar popularidade, você escolherá a comunidade depois de girar','Если выиграете популярность, после вращения выберете для неё сообщество'):L('ما انضميت لمجتمع بعد، جوائز الشعبية تتحول لريالات.','You have not joined a community yet; popularity prizes convert to coins.','Aún no te uniste a una comunidad; los premios de popularidad se convierten en monedas.','Você ainda não entrou em uma comunidade; prêmios de popularidade viram moedas.','Вы ещё не вступили в сообщество; призы популярности превращаются в монеты.')}
+      ${doubleLeft?'<br>'+L('مضاعفة الشعبية شغالة، باقي '+doubleLeft+' دقيقة','Popularity x2 active, '+doubleLeft+' min left','Popularidad x2 activa, quedan '+doubleLeft+' min','Popularidade x2 ativa, restam '+doubleLeft+' min','Популярность x2 активна, осталось '+doubleLeft+' мин'):''}</p>
+    <button type="button" class="wheel-share" onclick="shareWheelLink()">${icon('share',17)} ${L('مشاركة العجلة','Share the wheel','Compartir','Compartilhar','Поделиться колесом')}</button>
+    <div class="wheel-prizes-head"><span>${prizes.length}</span><i></i><b>${L('الجوائز','Prizes','Premios','Prêmios','Призы')}</b></div>
     <div class="wheel-prizes">${prizes.map((p,i)=>`<div class="wheel-prize ${p.kind==='double'?'wide':''}" style="--wp-accent:${accents[i%accents.length]}">${wheelPrizeInner(p)}</div>`).join('')}</div>
   </div>`;
   if(animateToId){
@@ -1537,13 +1537,13 @@ function renderWheel(result,animateToId=null){
 function openWheelClaim(){
   const w=wheelState;if(!w||!w.pendingPrize)return;
   const comms=w.communities||[];
-  openSheet(`<div role="dialog" aria-modal="true" aria-label="${L('اختيار المجتمع','Choose community')}" style="text-align:center">
+  openSheet(`<div role="dialog" aria-modal="true" aria-label="${L('اختيار المجتمع','Choose community','Elegir comunidad','Escolher comunidade','Выбор сообщества')}" style="text-align:center">
     <div style="font-size:calc(34px*var(--fs,1))">🎉</div>
-    <h3 style="margin:6px 0">${L('فزت بـ','You won ')}${esc(L(w.pendingPrize.label,w.pendingPrize.labelEn))}!</h3>
-    <p class="muted" style="line-height:1.8">${L('اختر المجتمع اللي تنضاف له الجائزة','Choose the community this prize goes to')}</p>
+    <h3 style="margin:6px 0">${L('فزت بـ','You won ','Ganaste ','Você ganhou ','Вы выиграли ')}${esc(L(w.pendingPrize.label,w.pendingPrize.labelEn))}!</h3>
+    <p class="muted" style="line-height:1.8">${L('اختر المجتمع اللي تنضاف له الجائزة','Choose the community this prize goes to','Elige la comunidad a la que va este premio','Escolha a comunidade que receberá este prêmio','Выберите сообщество, куда пойдёт этот приз')}</p>
     <div class="wheel-community-chips" style="margin:14px 0">${comms.map(c=>`<button type="button" class="wheel-community-chip" style="background:#7c3aed18;border-color:#7c3aed55;color:inherit" onclick="claimWheelPrize(${c.id})"><span class="wheel-community-logo">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,32)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
-    <button type="button" class="btn ghost" onclick="closeSheet()">${L('بعدين','Later')}</button>
-    <p class="muted" style="font-size:calc(12px*var(--fs,1));margin-top:8px">${L('جائزتك محفوظة وما تضيع لو أغلقت النافذة','Your prize is saved even if you close this')}</p></div>`);
+    <button type="button" class="btn ghost" onclick="closeSheet()">${L('بعدين','Later','Después','Depois','Позже')}</button>
+    <p class="muted" style="font-size:calc(12px*var(--fs,1));margin-top:8px">${L('جائزتك محفوظة وما تضيع لو أغلقت النافذة','Your prize is saved even if you close this','Tu premio está guardado aunque cierres esto','Seu prêmio está salvo mesmo se você fechar isto','Ваш приз сохранён, даже если вы закроете это окно')}</p></div>`);
 }
 async function claimWheelPrize(cid){
   try{
