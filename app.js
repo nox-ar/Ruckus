@@ -24714,19 +24714,35 @@ async function toggleStoryLike(id){
     if(btn)btn.classList.toggle('on',d.liked);
   }catch(e){toast(e.message);}
 }
+let storyReplySending=false;
 async function sendStoryReply(st){
   const input=document.getElementById('storyReplyInput');
   const text=input?input.value.trim():'';
-  if(!text)return;
+  if(!text||storyReplySending)return;
+  storyReplySending=true;
+  const btn=document.querySelector('.story-reply-send-btn');
+  /* Immediate feedback the moment send is tapped (owner 2026-12-29:
+     «لما يضغط إرسال رد الستوري يطلع تم الإرسال، ما يعلق كأنه ما
+     أرسل»): the field clears, the button locks, and «جارٍ الإرسال…»
+     shows at once instead of a frozen-looking viewer until the
+     server answers; success swaps it for «تم الإرسال». */
+  if(input){input.value='';input.blur();}
+  if(btn){btn.disabled=true;btn.classList.add('sending');}
+  toast(L('جارٍ الإرسال…','Sending…'));
   try{
     const d=await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
       body:text,storyReplyId:st.id,clientId:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9)})});
-    if(input)input.value='';
     toast(d&&d.communityName
-      ?L('وصل ردك بالخاص في ','Reply sent privately in ')+d.communityName
-      :L('وصل ردك بالخاص','Reply sent privately'));
+      ?L('تم الإرسال — وصل ردك بالخاص في ','Sent — reply delivered privately in ')+d.communityName
+      :L('تم الإرسال — وصل ردك بالخاص','Sent — reply delivered privately'));
     pauseStoryViewer(false);
-  }catch(e){toast(e.message||L('تعذر إرسال الرد','Could not send reply'));}
+  }catch(e){
+    if(input&&!input.value)input.value=text;
+    toast(e.message||L('تعذر إرسال الرد','Could not send reply'));
+  }finally{
+    storyReplySending=false;
+    if(btn){btn.disabled=false;btn.classList.remove('sending');}
+  }
 }
 
 /* Share the story into a chat: rooms, private groups, or a DM.
