@@ -21820,10 +21820,11 @@ async function startStoryCamera(facing){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
+    const camVideo={facingMode:storyCam.facing,width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16}};
     const stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:storyCam.facing},
+      video:camVideo,
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
-      video:{facingMode:storyCam.facing},audio:false}));
+      video:camVideo,audio:false}));
     if(!storyCam){stream.getTracks().forEach(t=>t.stop());return;}
     storyCam.stream=stream;
     if(video){video.srcObject=stream;
@@ -23197,51 +23198,45 @@ function openStoryLayoutPanel(){
 function renderStoryEditor(focusText){
   stopStoryCamera();
   const d=storyDraft;
+  const isVideo=!!(d.items[0]&&d.items[0].type==='video');
   const el=storyOverlayShell(`
-   <div class="story-stage" id="storyStage">
+   <div class="story-stage editor-full" id="storyStage">
      ${storyGridHtml(d.items,d.layout,d.filter)}
      ${storyDrawSvgHtml(d.drawStrokes)}
      ${storyTextHtml(d.text)}
      <div class="story-stickers-layer" id="storyStickersLayer">${storyStickersHtml(d.stickers||[],{editor:true})}</div>
      ${(()=>{const mm=d.music||(d.stickers||[]).find(x=>x.type==='music');
        return mm?`<audio id="storyMusicAudio" src="${esc(mm.streamUrl)}" loop autoplay></audio>`:'';})()}
+     <div class="story-editor-top">
+       <button class="story-round-btn plain" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">✕</button>
+     </div>
      <div class="story-editor-tools">
        <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
        <button onclick="openStoryStickerTray()" aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
        <button onclick="storyPickContext='editor';openStoryMusic()" aria-label="${L('موسيقى','Music')}">${icon('music',24)}</button>
+       <button class="${d.filter!=='none'?'on':''}" onclick="openStoryFiltersPanel()" aria-label="${L('تأثيرات','Effects')}">${icon('sparkles',24)}</button>
+       ${d.editorMore?`
        <button onclick="openStoryDrawEditor()" aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
+       <button class="${storyCells()>1?'on':''}" onclick="openStoryLayoutPanel()" aria-label="${L('لاي آوت','Layout')}">▦</button>
+       ${isVideo?`<button class="${d.muted?'on':''}" onclick="toggleStoryMute()" aria-label="${L('كتم الصوت','Mute')}">${d.muted?'🔇':'🔊'}</button>
+       <button onclick="reopenStoryTrimmer()" aria-label="${L('قص','Trim')}">✂</button>`:''}`:''}
+       <button onclick="storyDraft.editorMore=!storyDraft.editorMore;renderStoryEditor()" aria-label="${L('المزيد','More')}">${d.editorMore?'⌃':'⌄'}</button>
      </div>
-   </div>
-   <div class="story-topbar">
-     <button class="story-round-btn" onclick="renderStoryCamera()" aria-label="${L('رجوع','Back')}">‹</button>
-     <span class="story-title">${L('تحرير الستوري','Edit story','Editar historia')}</span>
-     <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
-   </div>
-   <div class="story-editor-panel">
-     <div class="story-editor-textrow">
-       <button class="story-editor-aa" onclick="openStoryTextEditor()"
-         aria-label="${L('نص','Text','Texto','Texto','Текст')}">Aa</button>
-       <input id="storyTextInput" class="story-text-input" maxlength="120" readonly
-         onclick="openStoryTextEditor()"
-         placeholder="${L('اكتب شيئًا…','Write something…','Escribe algo…')}" value="${esc(d.text.value)}">
-       <button class="story-editor-aa" onclick="openStoryStickerTray()"
-         aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
-       <button class="story-editor-aa" onclick="openStoryDrawEditor()"
-         aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
-       ${(d.items[0]&&d.items[0].type==='video')?`<button class="story-chip" onclick="reopenStoryTrimmer()">✂ ${L('قص','Trim')}</button>`:''}
-     </div>
-     <div class="story-chip-row story-editor-actions">
-       <button class="story-editor-aa${d.filter!=='none'?' on':''}" onclick="openStoryFiltersPanel()"
-         aria-label="${L('الفلاتر','Filters')}">${icon('sparkles',24)}</button>
-       <button class="story-editor-aa${storyCells()>1?' on':''}" onclick="openStoryLayoutPanel()"
-         aria-label="${L('لاي آوت','Layout')}">▦</button>
-       <button class="story-publish" id="storyPublishBtn" onclick="publishStory()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
+     <div class="story-editor-bottom">
+       <input id="storyCaptionInput" class="story-caption-input" maxlength="220"
+         placeholder="${L('أضف كابشن…','Add a caption…','Añade un pie…','Adicione uma legenda…','Добавьте подпись…')}"
+         value="${esc(d.caption||'')}" oninput="storyDraft.caption=this.value">
+       <div class="story-publish-row">
+         <button class="story-your-story" id="storyPublishBtn" onclick="publishStory()">${avatar(me,38)}<span>${L('ستوريك','Your story','Tu historia','Seu story','Ваша история')}</span></button>
+         <button class="story-publish-arrow" id="storyPublishArrow" onclick="publishStory()" aria-label="${L('نشر الستوري','Publish story')}">→</button>
+       </div>
      </div>
    </div>`);
   bindStoryTextDrag();bindStoryStickerDrag();
   bindStoryMusicAudio(d.music||(d.stickers||[]).find(x=>x.type==='music'));
   const ev=el.querySelector('.story-stage video');
   const vit=d.items.find(i=>i&&i.type==='video');
+  if(ev){ev.muted=true;}
   if(ev&&vit&&vit.trimStart!=null){
     ev.addEventListener('loadedmetadata',()=>{try{ev.currentTime=vit.trimStart;}catch(e){}});
     ev.addEventListener('timeupdate',()=>{
@@ -23249,6 +23244,10 @@ function renderStoryEditor(focusText){
         try{ev.currentTime=vit.trimStart;}catch(e){}});
   }
   if(focusText)setTimeout(()=>openStoryTextEditor(),60);
+}
+function toggleStoryMute(){
+  storyDraft.muted=!storyDraft.muted;
+  renderStoryEditor();
 }
 function bindStoryTextDrag(){
   const stage=document.getElementById('storyStage');
@@ -23296,7 +23295,7 @@ async function publishStory(){
   if(!storyFilled()){toast(L('اختر صورة أو مقطعًا أولًا','Pick a photo or clip first'));return;}
   if(storyFilled()<storyCells()){
     toast(L('كمّل كل خانات اللاي آوت أولًا','Fill every layout cell first','Completa todas las celdas'));return;}
-  if(btn){btn.disabled=true;btn.textContent=L('جارٍ النشر…','Publishing…');}
+  if(btn)btn.disabled=true;const arw=document.getElementById('storyPublishArrow');if(arw)arw.disabled=true;
   try{
     const items=[];
     for(const it of d.items.filter(Boolean)){
@@ -23305,10 +23304,11 @@ async function publishStory(){
         items.push({type:'video',src:up.url,poster:up.poster||'',duration:up.duration});
       }else items.push({type:'image',src:it.src});
     }
-    const input=document.getElementById('storyTextInput');
-    if(input)d.text.value=input.value.trim();
+    const cap=document.getElementById('storyCaptionInput');
+    if(cap)d.caption=cap.value.trim();
     await api('/api/stories',{method:'POST',body:JSON.stringify({
       communityId:d.cid,layout:d.layout,filter:d.filter,items,
+      caption:d.caption||'',muted:!!d.muted,
       music:d.music||null,mentions:d.mentions||[],
       stickers:d.stickers||[],drawStrokes:d.drawStrokes||[],
       text:(d.text.value||d.text.location)?d.text:null})});
@@ -23318,7 +23318,7 @@ async function publishStory(){
     if(typeof refreshBoot==='function')refreshBoot(true).catch(()=>{});
   }catch(e){
     toast(e.message||L('تعذر نشر الستوري','Could not publish the story'));
-    if(btn){btn.disabled=false;btn.textContent=L('نشر الستوري','Publish story');}
+    if(btn)btn.disabled=false;const ar=document.getElementById('storyPublishArrow');if(ar)ar.disabled=false;
   }
 }
 
@@ -23373,6 +23373,7 @@ function renderStoryViewer(){
      ${mine?`<button class="story-round-btn" onclick="deleteMyStory(${st.id})" aria-label="${L('حذف الستوري','Delete story')}">${icon('trash',18)}</button>`:''}
      <button class="story-round-btn" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
    </div>
+   ${st.caption?`<div class="story-viewer-caption">${esc(st.caption)}</div>`:''}
    ${mine?`<div class="story-viewer-foot owner">
      <button class="story-owner-stats" onclick="openStoryViewers(${st.id})">
        <span class="story-owner-avatars">${(st.viewers||[]).slice(0,3).map(v=>avatar(v,30)).join('')}</span>
@@ -23387,7 +23388,7 @@ function renderStoryViewer(){
        aria-label="${L('إعجاب','Like')}">${st.liked?'♥':'♡'}</button>
    </div>`}`);
   const vid=el.querySelector('.story-stage video');
-  if(vid){vid.muted=false;vid.loop=false;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{});});}
+  if(vid){vid.muted=!!st.muted;vid.loop=false;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{});});}
   const reply=el.querySelector('#storyReplyInput');
   if(reply){
     reply.addEventListener('focus',()=>pauseStoryViewer(true));
