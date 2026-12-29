@@ -7149,3 +7149,13 @@ html[data-app-theme] .auth-wrap .muted{color:color-mix(in srgb,var(--at-muted) 6
 .gp-card.gp-official .gp-username{text-align:center}
 .gp-card.gp-official .gp-actions{justify-content:center;margin-top:12px}
 .gp-card.gp-official .gp-actions .profile2-follow{flex:0 1 180px;width:180px;max-width:180px}
+
+/* Member profile fills the screen: the white lower section stretches to
+   the bottom instead of ending mid-screen over the dark app background
+   (owner 2026-12-29: «الشاشة ماكلة باقي صفحة الحساب» — big empty dark
+   bar under the official profile). #app's 62px bottom padding is for
+   the bottom nav; the lower section already pads 76px at its end. */
+#app:has(>#view>.profile2-top),#app:has(>#view>.gp-page){padding-bottom:0}
+#view:has(>.profile2-top){display:flex;flex-direction:column;min-height:100dvh}
+#view:has(>.profile2-top)>.profile2-lower{flex:1 0 auto}
+.gp-page{min-height:100dvh}
