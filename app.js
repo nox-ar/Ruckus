@@ -11274,7 +11274,7 @@ function mcOnlineHtml(members,allCount,allOnclick,cid){
   const ownGroup=me?byUid.get(me.id):null;
   const ownCell=me?`<button class="mc-fav-cell mc-story-cell" onclick="${ownGroup?`openStoryViewer(${me.id},null,${cid||'null'})`:`openStoryCreator(${cid||'null'})`}">
     <span class="mc-story-ava">${avatar(me,52,'',{frame:true,storyRing:!!ownGroup})}${ownGroup?'':'<span class="mc-story-plus">+</span>'}</span>
-    <div class="nm">${L('ستورك','Your story','Tu historia','Seu story','Ваша история')}</div></button>`:'';
+    <div class="nm">${L('قصتك','Your story','Tu historia','Seu story','Ваша история')}</div></button>`:'';
   const faces=mcMembersCache.slice(0,4);
   return `<div class="mc-members">
    <button class="mc-member-row" onclick="${allOnclick}">${icon('user',36)}<span class="ttl">${L('كل الأعضاء','All Members')} (${allCount})</span><span class="grow"></span>
@@ -13397,7 +13397,7 @@ function storyReplyHtml(m,mine){
   const r=m.storyReply;if(!r)return '';
   const title=mine
     ?L('رد على ستوري','Replied to story','Respuesta a la historia','Resposta ao story','Ответ на стори')
-    :L('رد على ستورك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
+    :L('رد على قصتك','Replied to your story','Respondió a tu historia','Respondeu ao seu story','Ответ на ваше стори');
   let mini='';try{mini=r.story?storyMiniHtml(r.story):'';}catch(e){mini='';}
   const preview=r.expired||(!mini&&!r.image)
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
@@ -24680,7 +24680,7 @@ function openStoryViewers(id){
              <small dir="auto">${esc(v.name||'')}</small></span>
            ${v.liked?'<span class="story-viewer-heart">♥</span>':''}
          </button>`).join('')
-       :`<p class="story-viewers-empty">${L('لسا ما أحد شاف ستورك','No one has viewed your story yet','Nadie ha visto tu historia aún','Ninguém viu seu story ainda','Пока никто не видел вашу историю')}</p>`}
+       :`<p class="story-viewers-empty">${L('لسا ما أحد شاف قصتك','No one has viewed your story yet','Nadie ha visto tu historia aún','Ninguém viu seu story ainda','Пока никто не видел вашу историю')}</p>`}
      </div>
    </div>`;
   sheet.addEventListener('click',e=>{if(e.target===sheet)closeStoryViewers();});
