@@ -5187,6 +5187,7 @@ function postView(p,meId,opts={}){
   const revealAnswers=canEdit||!!myVote;
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
+  const quizAttempt=p.type==='quiz'&&meId&&!myVote?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
   const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
     total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null}:null;
   const catalog=sanitizeWikiCatalog(p.wikiCatalog);
@@ -5197,7 +5198,7 @@ function postView(p,meId,opts={}){
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);const v=cm?memberView(cm,meId):publicUser(userById(uid),meId);return opts.list?slimUserView(v):v;}).filter(Boolean),
     canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),...(opts.list?{}:(()=>{const seen=new Set(),givers=[];for(const x of state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent'&&x.userId)){if(seen.has(x.userId))continue;seen.add(x.userId);if(givers.length<3){const gm=memberOf(x.userId,p.communityId);const gv=slimUserView(gm?memberView(gm,meId):publicUser(userById(x.userId),meId));if(gv)givers.push(gv);}}return {propsGiverCount:seen.size,propsGivers:givers};})()),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),profilePinnedByMe:!!(myMembership&&(myMembership.profilePostPins||[]).includes(p.id)),savedByMe:!!(myMembership&&(myMembership.savedPosts||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
-    quizQuestions,quizResult,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
+    quizQuestions,quizResult,quizProgress:quizAttempt?quizAttempt.answers:null,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
     pollClosed:p.type==='poll'&&!!p.pollEndsAt&&p.pollEndsAt<=now(),
     scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
     canEdit,rawOptions:canEdit?(p.options||[]):undefined,correctIndex:canEdit?p.correct:undefined,editedAt:+p.editedAt||0,
@@ -12434,13 +12435,13 @@ async function redisCmd(cmd){
     const cmAuthorM=memberOf(cm.authorId,p.communityId);
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
   }
-  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
     if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide','broadcast','broadcast-cancel','mod-history'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
-    if(['like','repost','comments','vote'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
+    if(['like','repost','comments','vote','quiz-answer'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
       const i=state.likes.findIndex(l=>l.postId===p.id&&l.userId===me.id);
@@ -12487,6 +12488,34 @@ async function redisCmd(cmd){
       else if(!parent&&p.authorId!==me.id)
         notify(p.authorId,'comment',me.name+(sticker?' علّق على منشورك بملصق':' علّق على منشورك'),'post:'+p.id,p.communityId,{fromId:me.id});
       save(); return send(res,201,{post:postView(p,me.id),commentId:comment.id});
+    }
+    if(pm[2]==='quiz-answer'){
+      if(p.type!=='quiz')return send(res,400,{error:'هذا المنشور مو اختبار'});
+      if((p.votes||[]).find(v=>v.userId===me.id))return send(res,400,{error:'جاوبت على هذا الاختبار خلاص'});
+      const questions=p.quizQuestions&&p.quizQuestions.length?p.quizQuestions
+        :[{options:p.options||[],correct:p.correct}];
+      const qi=+body.questionIndex,choice=body.choice===undefined?NaN:+body.choice;
+      if(!(qi>=0&&qi<questions.length)||!(choice===-1||(choice>=0&&choice<questions[qi].options.length)))
+        return send(res,400,{error:'إجابة غير صحيحة'});
+      if(!Array.isArray(p.quizAttempts))p.quizAttempts=[];
+      let att=p.quizAttempts.find(a=>a.userId===me.id);
+      if(!att){att={userId:me.id,answers:Array(questions.length).fill(null),createdAt:now()};p.quizAttempts.push(att);}
+      if(att.answers.length!==questions.length)att.answers=Array(questions.length).fill(null);
+      if(att.answers[qi]!==null&&att.answers[qi]!==undefined)
+        return send(res,400,{error:'جاوبت على هذا السؤال خلاص'});
+      att.answers[qi]=choice;
+      const correct=choice===questions[qi].correct;
+      const done=att.answers.every(a=>a!==null&&a!==undefined);
+      if(!done){save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:false,
+        answered:att.answers.filter(a=>a!==null&&a!==undefined).length,total:questions.length});}
+      const answers=att.answers.slice();
+      const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
+      const points=correctCount*100+(questions.length-correctCount)*10;
+      p.quizAttempts=p.quizAttempts.filter(a=>a!==att);
+      p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
+      awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);
+      save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
+        post:postView(p,me.id),correctCount,total:questions.length,points});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
