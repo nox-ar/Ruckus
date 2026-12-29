@@ -7880,3 +7880,7 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-tool small{font-size:14px}
 .story-tool.arrow .story-tool-ic{font-size:24px}
 .story-bg-ic{width:22px;height:22px}
+
+/* No automatic shadow behind story text while writing (owner
+   2026-12-29); the background tool can still add one manually. */
+.story-text-area,.story-te-area{text-shadow:none}
