@@ -2899,8 +2899,14 @@ a{color:var(--accent)}
 .lb-tab{padding:9px 4px;border-radius:8px;text-align:center;color:#fff;font-weight:800;font-size:calc(12.5px*var(--fs,1))}
 .lb-tab small{display:block;font-weight:500;font-size:calc(10.5px*var(--fs,1));opacity:.85}
 .lb-tab.on{background:#fffffff2;color:#1d7fd6}
-.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:16px 10px 12px;text-align:center}
+.podium{display:flex;align-items:flex-start;justify-content:center;gap:8px;padding:16px 10px 12px;text-align:center}
 .podium>div{flex:1;max-width:140px}
+/* Podium order in RTL: rank 2 (right), rank 1 (center), rank 3 (left).
+   Anchor from the top so taller name/badge stacks cannot lift a side
+   avatar above the winner: center is highest, both sides sit exactly
+   half the winner avatar's height (46px of 92px) lower, level with
+   each other. */
+.podium>div:nth-child(1),.podium>div:nth-child(3){margin-top:46px}
 .rank-num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;margin:7px auto 0;border:2.5px solid #fff;font-size:calc(15px*var(--fs,1))}
 .lb-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #ffffff10;background:#00000033;cursor:pointer;width:100%;text-align:right}
 .mountains{height:56px;background:linear-gradient(160deg,transparent 55%,#3a2c5e 56%),linear-gradient(200deg,transparent 45%,#46366e 46%),linear-gradient(175deg,transparent 62%,#2e2350 63%);margin-top:-8px}
