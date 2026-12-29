@@ -24,6 +24,8 @@ let VG_BANNER_POSTER='';try{VG_BANNER_POSTER=require('./vg-banner-poster-img.js'
 let STATIC_I18N={};try{STATIC_I18N=require('./static-i18n.js');}catch(e){}
 let INSTALL_I18N={};try{INSTALL_I18N=require('./install-i18n.js');}catch(e){}
 const zlib = require('zlib');
+const dns = require('dns').promises;
+const net = require('net');
 
 const PORT = process.env.PORT || 3000;
 // Official forums moved from saudimino-* to ruckus-* public slugs
@@ -89,9 +91,9 @@ async function verifyTurnstile(token,req){
      widget does not allow yet, so the widget cannot render there.
      Email verification and signup-risk checks still apply. Remove
      this skip once localhost is added to the widget hostnames. */
-  const origin=String((req.headers&&req.headers.origin)||'');
-  if(['https://localhost','capacitor://localhost','http://localhost'].includes(origin))
-    return {ok:true,skipped:'app-origin'};
+  /* Origin is attacker-controlled: never skip verification based on it.
+     Native-app signups must present a real Turnstile token (or the
+     widget hostname list must include the app origin). */
   const response=typeof token==='string'?token.trim():'';
   if(!response||response.length>4096)return {ok:false,reason:'missing'};
   try{
@@ -1161,6 +1163,7 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
+  scrubStoredImages(state);
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':['saudimino-pt','ruckus-pt'].includes(c.slug)?'pt':['saudimino-ru','ruckus-ru'].includes(c.slug)?'ru':(['ar','en','es','pt','ru'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),walletCfg:sanitizeWalletCfg(c.walletCfg),walletLedger:sanitizeWalletLedger(c),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
   state.users.forEach(u=>{u.profileVisitVisible=u.profileVisitVisible!==false;u.plusLogoVisible=u.plusLogoVisible!==false;});
@@ -2978,7 +2981,21 @@ function applyHomeLayout(c){
 }
 const sanitizeIdOrder=(v,max=300)=>Array.isArray(v)?[...new Set(v.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0))].slice(0,max):[];
 const roleBadgeColorsOf=c=>sanitizeRoleBadgeColors(c&&c.roleBadgeColors);
-const isImg=v=>typeof v==='string' && v.length<5000000 && (v===''||v==='/official-ar-banner-v4.webp'||v==='/official-en-banner-v2.webp'||v==='/official-es-banner-v2.webp'||/^\/official-ar-(chat|admin|support)-cover\.webp$/.test(v)||/^\/img\/[a-f0-9]{32}$/.test(v)||/^https:\/\/[^\s]+$/.test(v)||/^data:image\/[a-z0-9.+-]+;base64,/.test(v));
+const isSafeHttpsImg=v=>{if(typeof v!=='string'||v.length>2048||/[\s"'<>`\\(){}|^\u0000-\u001f\u007f]/.test(v))return false;
+  try{const u=new URL(v);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch(e){return false;}};
+const isImg=v=>typeof v==='string' && v.length<5000000 && (v===''||v==='/official-ar-banner-v4.webp'||v==='/official-en-banner-v2.webp'||v==='/official-es-banner-v2.webp'||/^\/official-ar-(chat|admin|support)-cover\.webp$/.test(v)||/^\/img\/[a-f0-9]{32}$/.test(v)||isSafeHttpsImg(v)||/^data:image\/(png|jpe?g|gif|webp|avif|bmp|x-icon);base64,[A-Za-z0-9+/=]+$/.test(v));
+/* Scrub already-stored image fields that fail the strict check above
+   (legacy rows could carry quote-breakout URLs). Keyed walk only. */
+const IMG_KEYS=new Set(['avatar','cover','bg','image','logo','banner','headerLogo','cardBanner','infoBanner','sideBanner','leaderboardBg','themePrimaryBg','themeSecondaryBg','descriptionImage','inlineImage','coverMedia','avatarLocal','bgLocal','musicLocal','stickerImage','artwork','aiBotAvatar']);
+function scrubStoredImages(node,depth=0){
+  if(!node||typeof node!=='object'||depth>8)return;
+  if(Array.isArray(node)){for(const x of node)scrubStoredImages(x,depth+1);return;}
+  for(const [k,v] of Object.entries(node)){
+    if(typeof v==='string'&&IMG_KEYS.has(k)&&v&&!isImg(v)&&!/^data:video\//.test(v))node[k]='';
+    else if(Array.isArray(v)&&['gallery','bioImages','optionImages','images'].includes(k))node[k]=v.filter(x=>typeof x!=='string'||!x||isImg(x));
+    else if(v&&typeof v==='object')scrubStoredImages(v,depth+1);
+  }
+}
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
 function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
@@ -4268,7 +4285,9 @@ function developerData(me){
         rep:+m.rep||0,level:levelOf(+m.rep||0),
         role:m.role,originalRole:(me.devRoleTrials&&me.devRoleTrials[m.communityId]&&me.devRoleTrials[m.communityId].originalRole)||null,
         trial:!!(me.devRoleTrials&&me.devRoleTrials[m.communityId])}))}};
-  if(!devOnly){out.accounts=[];out.accountCounts={all:0,google:0,email:0};out.siteBans=[];out.testBots=null;out.stats=null;out.linkVisits=null;out.allCommunities=[];out.rankGrants={blueCheck:[],appBadge:[],appBadgePink:[],supportTeam:[],coordinators:{}};}
+  if(!devOnly){out.accounts=[];out.accountCounts={all:0,google:0,email:0};out.siteBans=[];out.testBots=null;out.stats=null;out.linkVisits=null;out.allCommunities=[];out.rankGrants={blueCheck:[],appBadge:[],appBadgePink:[],supportTeam:[],coordinators:{}};
+    out.gumroadLog=[];out.trash=[];out.deleteRequests=[];out.supportTickets=[];out.teamApplications=[];
+    out.betaFeedback=[];out.users=[];out.communities=[];out.listingRequests=[];out.contentModeration=null;out.emailDiag=null;}
   out.devOnly=devOnly;
   return out;
 }
@@ -4715,7 +4734,7 @@ function globalProfileView(u,meId=null){
   const gp=u.globalProfile||{};
   return {name:gp.name||u.name,avatar:gp.avatar||'',accent:gp.accent||u.accent||'#7c5cff',bio:gp.bio||'',title:gp.title||'',
     cover:gp.cover||'',music:gp.music||'',profileSong:gp.profileSong||null,donationCoinVisible:gp.donationCoinVisible!==false,
-    inviteCountVisible:gp.inviteCountVisible===true,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,
+    inviteCountVisible:gp.inviteCountVisible===true,inviteCount:(meId===u.id||gp.inviteCountVisible===true)?state.memberships.filter(x=>x.invitedBy===u.id).length:0,
     font:sanitizeProfileFont(gp.font),bioImages:sanitizeProfileImages(gp.bioImages,6),
     gallery:sanitizeProfileImages(gp.gallery,9),tint:!!gp.tint,
     note:gp.note||{text:'',color:'#ffffff'},
@@ -4778,12 +4797,12 @@ function memberView(m,meId){
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),
     nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
     gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),tint:reset?!!m.tint:u.tint,
-    online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:state.memberships.filter(x=>x.invitedBy===u.id).length,inviteCountVisible:m.inviteCountVisible===true,
+    online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:(meId===u.id||m.inviteCountVisible===true)?state.memberships.filter(x=>x.invitedBy===u.id).length:0,inviteCountVisible:m.inviteCountVisible===true,
     role:m.role,coordinator:coordinatorLabel(m)||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,m.communityId),coordinatorHere:!!coordinatorLabel(m),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:isRuckusOfficial(u)?null:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
     localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
-    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,fontLocal:sanitizeProfileFont(m.font),bioImagesLocal:bannedGuest?[]:sanitizeProfileImages(m.bioImages,6),galleryLocal:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),savedProfilesLocal:meId===u.id?sanitizeSavedProfiles(m.savedProfiles):undefined,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:m.mutedUntil||0,warnings:m.warnings||0,strikes:+m.strikes||0,
+    donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,fontLocal:sanitizeProfileFont(m.font),bioImagesLocal:bannedGuest?[]:sanitizeProfileImages(m.bioImages,6),galleryLocal:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),savedProfilesLocal:meId===u.id?sanitizeSavedProfiles(m.savedProfiles):undefined,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:(meId===u.id||isMod(meId,m.communityId))?(m.mutedUntil||0):0,warnings:(meId===u.id||isMod(meId,m.communityId))?(m.warnings||0):0,strikes:(meId===u.id||isMod(meId,m.communityId))?(+m.strikes||0):0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:hide.reason||''}:null,
-    notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:m.checkins||[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
+    notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:(m.checkins||[]).includes(dayStr()),checkins:(meId===u.id||isMod(meId,m.communityId))?(m.checkins||[]):[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
 }
 /* Slim row for the full «كل الأعضاء» page: identity, level, role,
    join date and follow state only — never coins/email/gallery. */
@@ -5013,7 +5032,7 @@ function internalLinkPreview(target, me) {
   const hash = String(target.hash || '').replace(/^#/, '');
   const slugPath = (target.pathname.match(/^\/c\/([A-Za-z0-9_-]{3,25})\/?$/) || [])[1];
   const commCard = c => {
-    if (!c || c.archived) return null;
+    if (!c || c.archived || !canSeeCommunity(c, meId)) return null;
     return {internal:true, kind:'community', communityId:c.id, slug:c.slug || '', otherCommunity:!activeMember(meId, c.id),
       title:c.name || '', image:c.logo || c.cover || '',
       members:state.memberships.filter(x => x.communityId === c.id && isActiveMembership(x)).length,
@@ -5024,7 +5043,8 @@ function internalLinkPreview(target, me) {
     const cid = +m[1], room = state.rooms.find(r => r.id === +m[2]);
     const comm = room && state.communities.find(c => c.id === cid);
     if (!room || !comm || room.communityId !== cid || room.archived || comm.archived
-      || isSupportRoom(room)) return {internal:true, unavailable:true};
+      || isSupportRoom(room) || room.kind==='admin' || !canSeeCommunity(comm, meId)
+      || ((comm.privacy==='closed') && !activeMember(meId, cid))) return {internal:true, unavailable:true};
     return {internal:true, kind:'chat', communityId:cid, roomId:room.id,
       otherCommunity:!activeMember(meId, cid),
       title:room.name || '', image:room.cover || comm.logo || '',
@@ -5034,7 +5054,7 @@ function internalLinkPreview(target, me) {
   }
   if ((m = hash.match(/^post\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], p = state.posts.find(x => x.id === +m[2]);
-    if (!p || p.communityId !== cid
+    if (!p || p.communityId !== cid || !canSeePost(p, meId)
       || (meId && p.authorId !== meId && hasBlocked(meId, p.authorId)))
       return {internal:true, unavailable:true};
     const comm = state.communities.find(c => c.id === cid);
@@ -5057,7 +5077,8 @@ function internalLinkPreview(target, me) {
   if ((m = hash.match(/^member\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], comm = state.communities.find(c => c.id === cid);
     const mem = memberOf(+m[2], cid);
-    if (!comm || !mem)
+    if (!comm || !mem || !canSeeCommunity(comm, meId)
+      || (comm.privacy==='closed' && !activeMember(meId, cid)))
       return {internal:true, unavailable:true};
     const v = memberView(mem, meId);
     if (!v) return {internal:true, unavailable:true};
@@ -5202,7 +5223,7 @@ function postView(p,meId,opts={}){
   const wikiApproved=p.type==='wiki'&&p.wikiCatalog&&p.wikiCatalog.status==='approved';
   const canContribute=wikiApproved&&!!meId&&p.authorId!==meId&&!!activeMember(meId,p.communityId,true);
   const canEdit=!!meId&&(p.authorId===meId||isMod(meId,p.communityId)||canContribute);
-  const revealAnswers=canEdit||!!myVote;
+  const revealAnswers=canEdit||!!(myVote&&p.type==='quiz'&&(myVote.answers||myVote.points!==undefined));
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
   const quizAttempt=p.type==='quiz'&&meId?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
@@ -5215,7 +5236,7 @@ function postView(p,meId,opts={}){
   const seeNote=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
   const folder=catalog.folderId?sanitizeWikiFolders((state.communities.find(c=>c.id===p.communityId)||{}).wikiFolders).find(f=>f.id===catalog.folderId):null;
   const myMembership=meId?memberOf(meId,p.communityId):null;
-  return {...p,featured:isFeaturedPost(p),featuredUntil:isFeaturedPost(p)?(+p.featuredUntil||0):0,hideReason:seeNote?(p.hideReason||''):'',hiddenBy:seeNote?(p.hiddenBy||0):0,hiddenAt:seeNote?(p.hiddenAt||0):0,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
+  return {...p,votes:undefined,quizAttempts:undefined,featured:isFeaturedPost(p),featuredUntil:isFeaturedPost(p)?(+p.featuredUntil||0):0,hideReason:seeNote?(p.hideReason||''):'',hiddenBy:seeNote?(p.hiddenBy||0):0,hiddenAt:seeNote?(p.hiddenAt||0):0,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);const v=cm?memberView(cm,meId):publicUser(userById(uid),meId);return opts.list?slimUserView(v):v;}).filter(Boolean),
     canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),...(opts.list?{}:(()=>{const seen=new Set(),givers=[];for(const x of state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent'&&x.userId)){if(seen.has(x.userId))continue;seen.add(x.userId);if(givers.length<3){const gm=memberOf(x.userId,p.communityId);const gv=slimUserView(gm?memberView(gm,meId):publicUser(userById(x.userId),meId));if(gv)givers.push(gv);}}return {propsGiverCount:seen.size,propsGivers:givers};})()),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),profilePinnedByMe:!!(myMembership&&(myMembership.profilePostPins||[]).includes(p.id)),savedByMe:!!(myMembership&&(myMembership.savedPosts||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
@@ -5490,7 +5511,9 @@ function roomLiveError(uid,room,forCreate=false){
 }
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
+  const supportStaff=isSupportRoom(r)&&isSupportStaff(meId,r);
   return state.messages.filter(m=>m.roomId===r.id&&!m.deleted&&!m.clearedAll&&m.id>(pref.clearedBeforeId||0)&&m.createdAt>(pref.clearedAt||0)
+    &&(!isSupportRoom(r)||m.type==='system'||supportStaff||!m.supportForUserId||m.supportForUserId===meId||m.authorId===meId)
     &&(!m.hidden||(meId&&(m.authorId===meId||canModRoom(meId,r))))&&(!meId||m.type==='system'||!hasBlocked(meId,m.authorId)));
 }
 /* Chat-only event notices (host transfer/co-host/kick): a system row
@@ -6663,6 +6686,21 @@ function notifyGroupOf(type){
   if(['post','comment','like','repost','wall','wiki','follow'].includes(type))return 'memberActivity';
   return null;
 }
+const PUSH_HOSTS=[/(^|\.)fcm\.googleapis\.com$/i,/(^|\.)push\.apple\.com$/i,/^updates\.push\.services\.mozilla\.com$/i,/(^|\.)notify\.windows\.com$/i,/^android\.googleapis\.com$/i];
+const isAllowedPushEndpoint=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&PUSH_HOSTS.some(re=>re.test(u.hostname));}catch(e){return false;}};
+function isPrivateIp(ip){
+  if(net.isIPv4(ip)){const[a,b]=ip.split('.').map(Number);
+    return a===0||a===10||a===127||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||a>=224;}
+  const x=String(ip).toLowerCase();
+  return x==='::1'||x==='::'||x.startsWith('fe8')||x.startsWith('fe9')||x.startsWith('fea')||x.startsWith('feb')||x.startsWith('fc')||x.startsWith('fd')||x.startsWith('::ffff:127.')||x.startsWith('::ffff:10.')||x.startsWith('::ffff:192.168.');
+}
+async function hostResolvesPublic(host){
+  host=String(host||'').toLowerCase();
+  if(!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))return false;
+  if(net.isIP(host))return !isPrivateIp(host);
+  try{const rows=await dns.lookup(host,{all:true,verbatim:true});
+    return rows.length>0&&rows.every(r=>!isPrivateIp(r.address));}catch(e){return false;}
+}
 function sanitizePushSubs(raw){
   if(!Array.isArray(raw))return [];
   const seen=new Set(),out=[];
@@ -6671,7 +6709,7 @@ function sanitizePushSubs(raw){
     const endpoint=typeof x.endpoint==='string'?x.endpoint.slice(0,1000):'';
     const p256dh=x.keys&&typeof x.keys.p256dh==='string'?x.keys.p256dh.slice(0,200):'';
     const auth=x.keys&&typeof x.keys.auth==='string'?x.keys.auth.slice(0,100):'';
-    if(!/^https:\/\//.test(endpoint)||!/^[A-Za-z0-9_-]+$/.test(p256dh)||!/^[A-Za-z0-9_-]+$/.test(auth))continue;
+    if(!isAllowedPushEndpoint(endpoint)||!/^[A-Za-z0-9_-]+$/.test(p256dh)||!/^[A-Za-z0-9_-]+$/.test(auth))continue;
     if(seen.has(endpoint))continue;seen.add(endpoint);
     out.push({endpoint,keys:{p256dh,auth},createdAt:+x.createdAt||0,ua:String(x.ua||'').slice(0,160)});
     if(out.length>=10)break;
@@ -8470,6 +8508,8 @@ async function redisCmd(cmd){
       const badHost=h=>h==='localhost'||h.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.includes(':');
       let cur=target.href,r=null;
       for(let hop=0;hop<4;hop++){
+        if(!(await hostResolvesPublic(new URL(cur).hostname)))
+          return send(res,400,{error:'رابط غير مسموح'});
         r=await fetch(cur,{signal:AbortSignal.timeout(6000),redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
         if(r.status>=300&&r.status<400&&r.headers.get('location')){
           const next=new URL(r.headers.get('location'),cur);
@@ -8804,7 +8844,7 @@ async function redisCmd(cmd){
     // App-badge holders (purple/blue or pink) get the panel without the
     // developer-only groups (control + site programming): only the
     // email / store / trials routes below are open to them.
-    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/delete-request','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/gift-coins','developer/gift-boosts','developer/add-rep','developer/mod-notice-test']);
+    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/delete-request','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/mod-notice-test']);
     if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/backup-restore-community'&&method==='POST'){
@@ -9041,11 +9081,12 @@ async function redisCmd(cmd){
     if(route==='developer/gift-coins'&&method==='POST'){
       const target=userById(+body.userId),amount=Math.trunc(+body.amount||0),message=clean(body.message,160);
       if(!target)return send(res,404,{error:'العضو غير موجود'});
-      if(!Number.isSafeInteger(amount)||amount<1||amount>Number.MAX_SAFE_INTEGER-(+target.coins||0))
-        return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
+      if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)
+        return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات (حتى 1,000,000)'});
       // Developer gift: credited from nowhere, never deducted from the owner.
       changeCoins(target,amount,{type:'developer-gift',title:'هدية من المطور',
         description:message||'هدية من مطور Ruckus',counterpartyId:me.id,gift:true});
+      logAudit(null,me.id,'developer-gift-coins','user',target.id,'+'+amount+' عملة هدية مطور');
       notify(target.id,'gift','وصلك هدية من المطور: '+amount+' عملة'+(message?' — '+message:''),'wallet',null);
       save();return send(res,201,{ok:true,userId:target.id,added:amount,developer:developerData(me)});
     }
@@ -10682,16 +10723,16 @@ async function redisCmd(cmd){
   }
   if(route==='wallet/owner-mint'&&method==='POST'){
     if(needAuth())return;
-    if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     const amount=Math.trunc(+body.amount||0);
-    if(!Number.isSafeInteger(amount)||amount<1||amount>Number.MAX_SAFE_INTEGER-(+me.coins||0))
-      return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات'});
+    if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)
+      return send(res,400,{error:'أدخل مبلغًا موجبًا صحيحًا من العملات (حتى 1,000,000)'});
     changeCoins(me,amount,{type:'owner-mint',title:'زيادة عملات خاصة',description:'إضافة يدوية من صاحب الحساب'});
     save();return send(res,201,{ok:true,coins:me.coins,added:amount,wallet:walletData(me)});
   }
   if(route==='wallet/owner-zero'&&method==='POST'){
     if(needAuth())return;
-    if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
+    if(!isDeveloperAccount(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
     const before=Math.max(0,Math.trunc(+me.coins||0));
     if(before>0)changeCoins(me,-before,{type:'owner-zero',title:'تصفير قروشي',description:'تصفير يدوي من صاحب الحساب — كان الرصيد '+before+' عملة',supporter:false});
     me.coins=0;
@@ -11577,6 +11618,7 @@ async function redisCmd(cmd){
     }
     if(sub==='leave'&&method==='POST'){
       if(!myM||myM.status==='left') return send(res,400,{error:'أنت مو عضو في هذا المجتمع'});
+      if(myM.status==='banned') return send(res,403,{error:'أنت محظور من هذا المجتمع'});
       if(myM.role==='agent') return send(res,400,{error:'وكيل المجتمع ما يقدر يغادر قبل نقل الوكالة من RCM'});
       // Leaving preserves the whole membership (rep, level, streak, role
       // and community profile) for an exact return; while away the member
@@ -12638,13 +12680,15 @@ async function redisCmd(cmd){
         return send(res,400,{error:'إجابة غير صحيحة'});
       if(!Array.isArray(p.quizAttempts))p.quizAttempts=[];
       let att=p.quizAttempts.find(a=>a.userId===me.id);
-      if(!att){att={userId:me.id,answers:Array(questions.length).fill(null),answerPoints:Array(questions.length).fill(0),createdAt:now()};p.quizAttempts.push(att);}
+      if(!att){att={userId:me.id,answers:Array(questions.length).fill(null),answerPoints:Array(questions.length).fill(0),createdAt:now(),questionStartedAt:now()};p.quizAttempts.push(att);}
       if(att.answers.length!==questions.length){att.answers=Array(questions.length).fill(null);att.answerPoints=Array(questions.length).fill(0);} if(!Array.isArray(att.answerPoints)||att.answerPoints.length!==questions.length)att.answerPoints=Array(questions.length).fill(0);
       if(att.answers[qi]!==null&&att.answers[qi]!==undefined)
         return send(res,400,{error:'جاوبت على هذا السؤال خلاص'});
       att.answers[qi]=choice;
       const correct=choice===questions[qi].correct;
-      const elapsedMs=Math.max(0,Math.min(10000,body.elapsedMs===undefined?10000:+body.elapsedMs||0));
+      /* Server clock only: client elapsedMs is forgeable. */
+      const elapsedMs=Math.max(0,Math.min(10000,now()-(+att.questionStartedAt||now())));
+      att.questionStartedAt=now();
       const earned=correct?Math.round(200-(elapsedMs/10000)*100):0;
       att.answerPoints[qi]=earned;
       const done=att.answers.every(a=>a!==null&&a!==undefined);
@@ -12674,6 +12718,7 @@ async function redisCmd(cmd){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
       const existing=(p.votes||[]).find(v=>v.userId===me.id);
       if(p.type==='quiz'){
+        return send(res,400,{error:'العب الاختبار من زر البدء'});
         const questions=p.quizQuestions&&p.quizQuestions.length?p.quizQuestions
           :[{options:p.options||[],correct:p.correct}];
         let answers;
@@ -34883,6 +34928,10 @@ http.createServer(async(req,res)=>{
   res.setHeader('X-Frame-Options','SAMEORIGIN');
   res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy','camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), bluetooth=()');
+  /* Baseline CSP: inline app script/style still allowed (single-page
+     app), but plugins, base-tag hijack, framing and form exfiltration
+     are closed, and objects/embeds can never execute. */
+  res.setHeader('Content-Security-Policy',"default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'");
   const url=new URL(req.url,'http://localhost');
   const origin=appOrigin(req);
   if(origin){
