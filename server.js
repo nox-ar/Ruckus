@@ -8736,6 +8736,17 @@ function storyVisibleTo(st,me){
   if(eitherBlocked(me.id,st.userId))return false;
   return (st.section||'ar')===userSection(me);
 }
+function storyReplyView(m,meId){
+  const r=m&&m.storyReply;if(!r)return undefined;
+  const st=(state.stories||[]).find(x=>x.id===+r.storyId&&x.userId===+r.userId);
+  const author=userById(+r.userId);
+  const expired=!st||!!st.archivedAt||+st.expiresAt<=now();
+  const first=st&&!expired?(st.items||[])[0]||{}:{};
+  const image=first.type==='video'?(first.poster||''):(first.src||'');
+  return {storyId:+r.storyId,userId:+r.userId,expired,
+    authorName:author?author.name:'',
+    image:image&&!String(image).startsWith('data:video/')?image:''};
+}
 function storyView(st,me){
   return {id:st.id,userId:st.userId,author:storyAuthorView(userById(st.userId),me&&me.id),
     items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
@@ -15023,7 +15034,7 @@ async function redisCmd(cmd){
       const vo=m.type==='view-once'&&m.viewOnce?{kind:m.viewOnce.kind||'photo',
         viewed:m.authorId!==me.id&&(m.viewOnce.viewedBy||[]).includes(me.id),
         views:(m.viewOnce.viewedBy||[]).length}:undefined;
-      return {...m,viewOnce:vo,poll:pollView(m,me.id),gameCard:gameCardView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
+      return {...m,storyReply:storyReplyView(m,me.id),viewOnce:vo,poll:pollView(m,me.id),gameCard:gameCardView(m,me.id),reactions:reactionsView(m,me.id,ctxCid||null),
         myBubble:m.authorId===me.id?(pf.bubble||''):undefined,myBubbleColor:m.authorId===me.id?(pf.bubbleColor||''):undefined,
         authorBubble:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubble||''):'';})(),
         authorBubbleColor:(()=>{const ap=dmPref(m.authorId,m.authorId===me.id?other.id:me.id,false,scopeCid);return ap?(ap.bubbleColor||''):'';})(),
@@ -15191,7 +15202,13 @@ async function redisCmd(cmd){
       const quote=quoteRaw&&!quoteRaw.deleted?quoteRaw:null;
       const mentions=parsed.type==='text'
         ?resolveMentions(parsed.body,body.mentionIds,[{userId:other.id,name:nicknameOf(other.id,validCtx),username:String(other.username||'').replace(/^@/,'')}]):[];
-      const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
+      let storyReply=null;
+      if(body.storyReplyId){
+        const st=(state.stories||[]).find(x=>x.id===+body.storyReplyId&&x.userId===other.id);
+        if(!st||!storyVisibleTo(st,me))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+        storyReply={storyId:st.id,userId:st.userId};
+      }
+      const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,storyReply,clientId:clientId||'',read:false,createdAt:now()};
       setTyping(dmKey,me.id,false);
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
       privMediaCache.at=0;
