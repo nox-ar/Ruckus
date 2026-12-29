@@ -6744,6 +6744,12 @@ function pollTimeLeft(p){
   const left=d>0?`${d} ${L(d===1?'يوم':'أيام',d===1?'day':'days')}`:h>0?`${h} ${L('ساعة','h')}`:`${Math.max(1,m)} ${L('دقيقة','min')}`;
   return L(`ينتهي بعد ${left}`,`Ends in ${left}`);
 }
+function quizTopPlayersHtml(p){
+  const top=p.quizTopPlayers||[];
+  if(!top.length)return '';
+  return `<div class="quiz-top"><div class="quiz-top-title">${L('أفضل اللاعبين','Top Players')}</div>
+    ${top.map((x,i)=>`<div class="quiz-top-row"><span class="quiz-top-rank">${i+1}</span>${avatar(x.user,28)}<span class="quiz-top-name">${esc(x.user.name||x.user.username||'')}</span><b>${x.points}</b></div>`).join('')}</div>`;
+}
 function quizSectionHtml(p){
   const qs=p.quizQuestions||[];
   if(p.preview)return qs.map((q,i)=>`<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b>
@@ -6766,14 +6772,24 @@ function quizSectionHtml(p){
         <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
           ${replaying?L('أكمل إعادة اللعب','Continue replay'):L('إعادة اللعب','Play again')}</button>
         <div class="muted" style="margin-top:6px;text-align:center">${L('آخر نتيجة هي المحسوبة في المتصدرين','Your latest result counts on the leaderboard')}</div>
-      </div></div>`;
+      </div>${quizTopPlayersHtml(p)}</div>`;
   }
   return `<div id="quizPlay-${p.id}" style="margin-top:9px">
     <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
-      ${L(`العب الاختبار (${qs.length} أسئلة)`,`Play quiz (${qs.length} questions)`)}</button></div>`;
+      ${L(`العب الاختبار (${qs.length} أسئلة)`,`Play quiz (${qs.length} questions)`)}</button></div>${quizTopPlayersHtml(p)}`;
 }
 const quizPlay={};
-const QUIZ_SECONDS=20;
+const QUIZ_SECONDS=10;
+function quizOverlay(pid){
+  let el=document.getElementById('quizOverlay');
+  if(!el){el=document.createElement('div');el.id='quizOverlay';el.className='quiz-overlay';document.body.appendChild(el);}
+  el.dataset.pid=pid;return el;
+}
+function closeQuizOverlay(pid){
+  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);delete quizPlay[pid];}
+  const el=document.getElementById('quizOverlay');if(el)el.remove();
+  if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
+}
 function startQuiz(pid){
   const p=(window._postCache||{})[pid];if(!p)return;
   if(previewGate(p.communityId))return;
@@ -6781,68 +6797,96 @@ function startQuiz(pid){
   const order=(p.quizQuestions||[]).map((_,i)=>i).filter(i=>done[i]===null||done[i]===undefined);
   for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   if(!order.length)return;
-  quizPlay[pid]={order,idx:0,total:(p.quizQuestions||[]).length,answered:(p.quizQuestions||[]).length-order.length,
-    locked:false,timer:null,deadline:0};
-  renderQuizPlay(pid);
+  const old=quizPlay[pid];if(old){stopQuizTimer(old);if(old.countTimer)clearInterval(old.countTimer);}
+  const st={order,idx:0,total:(p.quizQuestions||[]).length,answered:(p.quizQuestions||[]).length-order.length,
+    locked:true,timer:null,countTimer:null,deadline:0,startedAt:0,points:0};
+  quizPlay[pid]=st;
+  const el=quizOverlay(pid);
+  let n=3;
+  const draw=()=>{
+    if(quizPlay[pid]!==st)return;
+    el.innerHTML=`<button class="quiz-close" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',22)}</button>
+      <div class="quiz-countdown"><div class="quiz-count-num">${n}</div><div>${L('استعد','Get ready')}</div></div>`;
+  };
+  draw();
+  st.countTimer=setInterval(()=>{
+    n--;
+    if(n<=0){clearInterval(st.countTimer);st.countTimer=null;renderQuizPlay(pid);}
+    else draw();
+  },800);
 }
 function stopQuizTimer(st){if(st&&st.timer){clearInterval(st.timer);st.timer=null;}}
 function renderQuizPlay(pid){
-  const p=(window._postCache||{})[pid],st=quizPlay[pid],box=document.getElementById('quizPlay-'+pid);
-  if(!p||!st||!box)return;
+  const p=(window._postCache||{})[pid],st=quizPlay[pid],el=document.getElementById('quizOverlay');
+  if(!p||!st||!el)return;
   stopQuizTimer(st);st.locked=false;
   const qi=st.order[st.idx],q=p.quizQuestions[qi];
   const letters=['A','B','C','D','E','F'];
-  box.innerHTML=`<div class="quiz-play">
-    <div class="quiz-play-head">${L('اختبار','Quiz')} ${st.answered+1} / ${st.total}
-      <span class="quiz-clock" id="quizClock-${pid}">${QUIZ_SECONDS}</span></div>
-    <div class="quiz-timer"><div class="quiz-timer-fill" id="quizTimer-${pid}"></div></div>
-    <div class="quiz-q">${esc(q.text)}</div>
-    ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}
-    <div>${q.options.map((o,oi)=>`<button class="quiz-opt" id="quizOpt-${pid}-${oi}" onclick="answerQuiz(${pid},${oi})">
-      <span class="quiz-letter">${letters[oi]||oi+1}</span><span>${esc(o)}</span></button>`).join('')}</div>
-    <div class="quiz-play-foot">${L('الصحيحة +100 نقطة','Correct +100')} • ${L('مؤقت لكل سؤال','timer per question')}</div>
-  </div>`;
-  st.deadline=Date.now()+QUIZ_SECONDS*1000;
+  el.innerHTML=`<div class="quiz-timer"><div class="quiz-timer-fill" id="quizTimer-${pid}"></div></div>
+    <div class="quiz-play-head"><span>${st.answered+1} / ${st.total}</span>
+      <span class="quiz-clock" id="quizClock-${pid}">${QUIZ_SECONDS}</span>
+      <button class="quiz-close inline" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
+    <div class="quiz-stage">
+      <div class="quiz-q">${esc(q.text)}</div>
+      ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}
+      <div class="quiz-grid">${q.options.map((o,oi)=>`<button class="quiz-opt" id="quizOpt-${pid}-${oi}" onclick="answerQuiz(${pid},${oi})">
+        <span class="quiz-letter">${letters[oi]||oi+1}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      <div class="quiz-play-foot" id="quizFoot-${pid}">${L('الأسرع يأخذ نقاطًا أكثر','Faster answers earn more points')}</div>
+    </div>`;
+  st.startedAt=Date.now();st.deadline=st.startedAt+QUIZ_SECONDS*1000;
   const tick=()=>{
     if(quizPlay[pid]!==st||st.locked)return stopQuizTimer(st);
     const left=st.deadline-Date.now();
     const fill=document.getElementById('quizTimer-'+pid),clock=document.getElementById('quizClock-'+pid);
     if(!fill||!clock)return stopQuizTimer(st);
     fill.style.width=Math.max(0,Math.min(100,left/(QUIZ_SECONDS*10)))+'%';
-    fill.classList.toggle('low',left<=5000);
+    fill.classList.toggle('low',left<=3000);
     clock.textContent=Math.max(0,Math.ceil(left/1000));
     if(left<=0){stopQuizTimer(st);answerQuiz(pid,-1);}
   };
-  tick();st.timer=setInterval(tick,100);
+  tick();st.timer=setInterval(tick,50);
 }
 async function answerQuiz(pid,choice){
   const p=(window._postCache||{})[pid],st=quizPlay[pid];if(!p||!st||st.locked)return;
   st.locked=true;stopQuizTimer(st);
   const qi=st.order[st.idx];
-  document.querySelectorAll(`#quizPlay-${pid} .quiz-opt`).forEach(b=>b.disabled=true);
+  const elapsedMs=choice===-1?QUIZ_SECONDS*1000:Math.min(QUIZ_SECONDS*1000,Date.now()-st.startedAt);
+  document.querySelectorAll(`#quizOverlay .quiz-opt`).forEach(b=>{b.disabled=true;b.classList.add('dim');});
   let d;
-  try{d=await post(`/api/posts/${pid}/quiz-answer`,{questionIndex:qi,choice});}
-  catch(e){toast(e.message);delete quizPlay[pid];
-    if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();return;}
+  try{d=await post(`/api/posts/${pid}/quiz-answer`,{questionIndex:qi,choice,elapsedMs});}
+  catch(e){toast(e.message);closeQuizOverlay(pid);return;}
   const good=document.getElementById(`quizOpt-${pid}-${d.correctIndex}`);
-  if(good)good.classList.add('correct');
+  if(good){good.classList.remove('dim');good.classList.add('correct');}
   if(choice>=0&&choice!==d.correctIndex){
     const bad=document.getElementById(`quizOpt-${pid}-${choice}`);
-    if(bad)bad.classList.add('wrong');
+    if(bad){bad.classList.remove('dim');bad.classList.add('wrong');}
   }
-  if(choice===-1)toast(L('انتهى الوقت','Time up'));
-  st.answered++;
+  st.points+=(+d.earned||0);st.answered++;
+  const foot=document.getElementById('quizFoot-'+pid);
+  if(foot)foot.textContent=choice===-1?L('انتهى الوقت — صفر نقطة','Time up — 0 points'):(d.earned?`+${d.earned} ${L('نقطة','points')}`:L('إجابة خاطئة — صفر نقطة','Wrong answer — 0 points'));
   setTimeout(()=>{
     if(quizPlay[pid]!==st)return;
     if(d.done){
-      delete quizPlay[pid];
-      toast(L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`));
-      if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
+      if(d.post&&window._postCache)window._postCache[pid]=d.post;
+      const pct=d.total?Math.round(d.correctCount/d.total*100):0;
+      const el=document.getElementById('quizOverlay');if(!el)return;
+      el.innerHTML=`<button class="quiz-close" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',22)}</button>
+        <div class="quiz-finish">
+          <div class="quiz-finish-title">${L('انتهى الاختبار','Quiz finished')}</div>
+          <div class="quiz-progress-line"><div style="width:${pct}%"></div></div>
+          <div class="quiz-finish-score">${d.correctCount} / ${d.total}</div>
+          <div class="quiz-finish-points">${d.points} ${L('نقطة','points')}</div>
+          <div class="quiz-finish-actions">
+            <button class="btn primary" onclick="closeQuizOverlay(${pid})">${L('عرض النتائج','View results')}</button>
+            <button class="btn" onclick="startQuiz(${pid})">${L('إعادة اللعب','Play again')}</button>
+          </div>
+          <div class="quiz-play-foot">${L('آخر نتيجة هي المحسوبة','Your latest result counts')}</div>
+        </div>`;
       return;
     }
     st.idx++;
     if(st.idx<st.order.length)renderQuizPlay(pid);
-  },1200);
+  },1400);
 }
 function wikiCatalogStatusHtml(p){
   const cat=p.wikiCatalog||{status:'none'};
