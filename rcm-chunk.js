@@ -2049,7 +2049,7 @@ async function openLeaderStudio(cid,tabName,nav){
       <div class="muted" style="margin:5px 0">${esc(p.author?p.author.name:'عضو')} • ${icon('flame',18)} ${L('تفاعل','engagement')} ${p.engagement||0} ${p.pinned?'• '+icon('pin',14)+' '+L('مثبت','Pinned'):''} ${p.featured?'• '+icon('star',14)+' '+L('مميز','Featured'):''} ${p.hidden?'• '+icon('eye-off',14)+' '+L('مخفي','Hidden'):''}</div>
       <div class="row" style="flex-wrap:wrap">
       <button class="btn" onclick="studioPostAction(${c.id},${p.id},'pin')">${p.pinned?L('إلغاء التثبيت','Unpin'):L('تثبيت','Pin')}</button>
-      <button class="btn" onclick="studioPostAction(${c.id},${p.id},'feature')">${p.featured?L('إلغاء التمييز','Unfeature'):L('تمييز','Feature')}</button>
+      <button class="btn" onclick="${p.featured?`studioPostAction(${c.id},${p.id},'feature')`:`openFeaturePostDuration(${p.id},${c.id},'studio')`}">${p.featured?L('إلغاء التمييز','Unfeature'):L('تمييز','Feature')}</button>
       <button class="btn" onclick="studioPostAction(${c.id},${p.id},'hide')">${p.hidden?L('إظهار','Show'):L('إخفاء','Hide')}</button>
       <button class="btn red" onclick="studioPostAction(${c.id},${p.id},'delete')">${L('حذف','Delete')}</button></div></div>`).join('')||`<p class="muted">${L('لا منشورات','No posts')}</p>`}
     </div>
@@ -2433,7 +2433,7 @@ async function openModerationTools(cid){
       <div class="muted" style="margin:5px 0">${p.pinned?icon('pin',14)+' مثبت ':''}${p.featured?icon('star',14)+' مميز ':''}${p.hidden?icon('eye-off',14)+' مخفي':''}</div>
       <div class="row" style="flex-wrap:wrap">
       <button class="btn" onclick="modPostAction(${c.id},${p.id},'pin')">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>
-      <button class="btn" onclick="modPostAction(${c.id},${p.id},'feature')">${p.featured?'إلغاء التمييز':'تمييز'}</button>
+      <button class="btn" onclick="${p.featured?`modPostAction(${c.id},${p.id},'feature')`:`openFeaturePostDuration(${p.id},${c.id},'moderation')`}">${p.featured?'إلغاء التمييز':'تمييز'}</button>
       <button class="btn" onclick="modPostAction(${c.id},${p.id},'hide')">${p.hidden?'إظهار':'إخفاء'}</button>
       <button class="btn red" onclick="modPostAction(${c.id},${p.id},'delete')">حذف</button></div></div>`).join('')||'<p class="muted">لا محتوى إشرافي خاص</p>'}
     <h2 class="sec" style="margin-inline:0">أعضاء مكتومون/محظورون/محذّرون</h2>
