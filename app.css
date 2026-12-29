@@ -7253,3 +7253,9 @@ body.story-open{overflow:hidden}
    !important beats the frame glow's inline box-shadow. */
 .avatar.has-story{box-shadow:0 0 0 2.5px #0b0b18,0 0 0 5.5px #ec2d6b,0 0 0 8px #f97316!important;cursor:pointer}
 .avatar.has-story .avatar-frame-img,.avatar.has-story .plus-frame-art,.avatar.has-story .plus-frame-logo{display:none!important}
+
+/* Story pinch zoom: overlay owns touches so the page itself never
+   zooms/shrinks; pinch drives camera zoom instead. */
+.story-overlay,.story-cam-video,.story-cam-cell{touch-action:none}
+.story-cam-video{transform-origin:center}
+.story-zoom-badge{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);inset-inline:0;width:fit-content;margin:0 auto;z-index:7;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;pointer-events:none}
