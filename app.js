@@ -21767,6 +21767,10 @@ function openStoryLayoutPicker(){
    once viewed, the ring goes away and the member's real profile
    frame shows again. Own ring stays while own story is live. */
 function refreshStoryRings(){
+  /* Every member with a live story, seen or not: tapping their
+     profile picture must still open the story after the ring is
+     gone and the real frame is back (owner 2026-12-29). */
+  window.__storyUserIds=new Set(storyGroups.map(g=>g.userId));
   window.__storyRingIds=new Set(storyGroups
     .filter(g=>g.userId===(me&&me.id)||g.stories.some(x=>!x.seen))
     .map(g=>g.userId));
@@ -21774,7 +21778,7 @@ function refreshStoryRings(){
     el.classList.toggle('has-story',window.__storyRingIds.has(+el.dataset.storyUid));});
 }
 async function loadStories(force){
-  if(!me){window.__storyRingIds=new Set();storyGroups=[];return storyGroups;}
+  if(!me){window.__storyRingIds=new Set();window.__storyUserIds=new Set();storyGroups=[];return storyGroups;}
   if(!force&&Date.now()-storyLoadedAt<60000)return storyGroups;
   try{
     const d=await api('/api/stories',{fresh:true});
@@ -21793,14 +21797,39 @@ async function loadStories(force){
   }catch(e){/* ring is decorative until the list loads */}
   return storyGroups;
 }
-/* Ring tap: profile headers only (global + community + profile card),
-   so list/chat avatars keep opening the profile as before. */
+/* Profile-picture tap: while the member has a live story it opens
+   the story — seen or not, ring or real frame (owner 2026-12-29:
+   «للان يوديني لصورة البروفايل مو الستوري»). The old handler
+   required .has-story, so once the story was viewed and the ring
+   came off, the tap fell through to the profile-photo page. */
 document.addEventListener('click',e=>{
-  const av=e.target.closest&&e.target.closest('.avatar.has-story[data-story-uid]');
-  if(!av)return;
-  if(!av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar,.msg-row,.dm-row,.chat-avatar-btn,.chat-head-main,.dm-head'))return;
-  e.preventDefault();e.stopPropagation();
-  openStoryViewer(+av.dataset.storyUid);
+  const av=e.target.closest&&e.target.closest('.avatar[data-story-uid]');
+  if(!av||av.dataset.storyNoStory)return;
+  const head=av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar');
+  if(!head&&!av.closest('.msg-row,.dm-row,.chat-avatar-btn,.chat-head-main,.dm-head'))return;
+  const uid=+av.dataset.storyUid;
+  const hasLive=()=>storyGroups.some(g=>g.userId===uid)
+    ||!!(window.__storyUserIds&&window.__storyUserIds.has(uid));
+  if(hasLive()){
+    e.preventDefault();e.stopPropagation();
+    openStoryViewer(uid);
+    return;
+  }
+  /* Unknown and the story list is stale (published since boot, or
+     never loaded): check fresh before letting the tap open the
+     profile photo, then replay the photo tap if there is no story. */
+  if(head&&me&&Date.now()-storyLoadedAt>=60000){
+    e.preventDefault();e.stopPropagation();
+    loadStories(true).then(()=>{
+      if(hasLive()){openStoryViewer(uid);return;}
+      const btn=av.closest('button.profile-avatar-tap');
+      if(btn&&document.contains(btn)){
+        av.dataset.storyNoStory='1';
+        btn.click();
+        delete av.dataset.storyNoStory;
+      }
+    }).catch(()=>{});
+  }
 },true);
 
 /* ---------- Creator ---------- */
