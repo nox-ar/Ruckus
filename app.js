@@ -21645,7 +21645,7 @@ async function loadStories(force){
 document.addEventListener('click',e=>{
   const av=e.target.closest&&e.target.closest('.avatar.has-story[data-story-uid]');
   if(!av)return;
-  if(!av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar'))return;
+  if(!av.closest('.gp-avatar,.profile2-avatar,.pcard-avatar,.msg-row,.dm-row,.chat-avatar-btn,.chat-head-main,.dm-head'))return;
   e.preventDefault();e.stopPropagation();
   openStoryViewer(+av.dataset.storyUid);
 },true);
@@ -21774,7 +21774,7 @@ function applyStoryZoom(){
   if(video)video.style.transform=(storyCam.facing==='user'?'scaleX(-1) ':'')+`scale(${z})`;
   const badge=document.getElementById('storyZoomBadge');
   if(badge){badge.hidden=z<=1.01;badge.textContent='×'+z.toFixed(1);}
-  const track=storyCam.stream&&storyCam.stream.getVideoTracks()[0];
+  const track=z>1.01&&storyCam.stream&&storyCam.stream.getVideoTracks()[0];
   if(track&&track.getCapabilities){
     const cap=track.getCapabilities();
     if(cap&&cap.zoom){
@@ -21820,7 +21820,7 @@ async function startStoryCamera(facing){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
-    const camVideo={facingMode:storyCam.facing,width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16}};
+    const camVideo={facingMode:storyCam.facing};/* natural field of view: no forced 9:16 crop (owner: «رجع الزوم التلقائي») */
     const stream=await navigator.mediaDevices.getUserMedia({
       video:camVideo,
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
@@ -23223,9 +23223,6 @@ function renderStoryEditor(focusText){
        <button onclick="storyDraft.editorMore=!storyDraft.editorMore;renderStoryEditor()" aria-label="${L('المزيد','More')}">${d.editorMore?'⌃':'⌄'}</button>
      </div>
      <div class="story-editor-bottom">
-       <input id="storyCaptionInput" class="story-caption-input" maxlength="220"
-         placeholder="${L('أضف كابشن…','Add a caption…','Añade un pie…','Adicione uma legenda…','Добавьте подпись…')}"
-         value="${esc(d.caption||'')}" oninput="storyDraft.caption=this.value">
        <div class="story-publish-row">
          <button class="story-your-story" id="storyPublishBtn" onclick="publishStory()">${avatar(me,38)}<span>${L('ستوريك','Your story','Tu historia','Seu story','Ваша история')}</span></button>
          <button class="story-publish-arrow" id="storyPublishArrow" onclick="publishStory()" aria-label="${L('نشر الستوري','Publish story')}">→</button>

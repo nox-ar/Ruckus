@@ -7514,3 +7514,45 @@ body.story-open{overflow:hidden}
 .story-publish-arrow{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:0;background:#0095f6;color:#fff;font-size:26px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .story-publish-arrow:disabled{opacity:.6}
 .story-viewer-caption{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:5;color:#fff;font-size:16.5px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.85);pointer-events:none}
+
+/* ===== Story editor: NO bottom panel (owner 2026-12-29, circled it:
+   «ذي احذفيها… ما يصير يظهر شي إلا عند النقر على الأيقونات اللي
+   فوق يمين»). Bottom is only the Your-story pill + blue arrow over
+   the photo; every panel opens from the top-right icons. */
+.story-editor-bottom{background:none;gap:0;padding-top:0}
+.story-editor-panel{display:none!important}
+
+/* ===== Story ring, approved preview (owner 2026-12-29): app blue
+   gradient #60a5fa → #2563eb → #7c3aed, Instagram-style. Profile:
+   clear ring replacing the frame. Chats: thin clean ring. Everywhere
+   else (posts, comments, lists): no ring at all. */
+.avatar.has-story{box-shadow:none!important;cursor:default}
+.avatar.has-story::after{content:none}
+.gp-avatar .avatar.has-story,.profile2-avatar .avatar.has-story,.pcard-avatar .avatar.has-story,
+.msg-row .avatar.has-story,.dm-row .avatar.has-story,.chat-avatar-btn .avatar.has-story,
+.chat-head-main .avatar.has-story,.dm-head .avatar.has-story{cursor:pointer}
+.gp-avatar .avatar.has-story::after,.profile2-avatar .avatar.has-story::after,.pcard-avatar .avatar.has-story::after,
+.msg-row .avatar.has-story::after,.dm-row .avatar.has-story::after,.chat-avatar-btn .avatar.has-story::after,
+.chat-head-main .avatar.has-story::after,.dm-head .avatar.has-story::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;z-index:7;
+  background:conic-gradient(from 215deg,#7c3aed,#2563eb 35%,#60a5fa 55%,#2563eb 75%,#7c3aed);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px))}
+.msg-row .avatar.has-story::after,.dm-row .avatar.has-story::after,.chat-avatar-btn .avatar.has-story::after,
+.chat-head-main .avatar.has-story::after,.dm-head .avatar.has-story::after{
+  inset:-3.5px;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.8px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.8px))}
+.gp-avatar .avatar.has-story .avatar-frame-img,.gp-avatar .avatar.has-story .plus-frame-art,.gp-avatar .avatar.has-story .plus-frame-logo,
+.profile2-avatar .avatar.has-story .avatar-frame-img,.profile2-avatar .avatar.has-story .plus-frame-art,.profile2-avatar .avatar.has-story .plus-frame-logo,
+.pcard-avatar .avatar.has-story .avatar-frame-img,.pcard-avatar .avatar.has-story .plus-frame-art,.pcard-avatar .avatar.has-story .plus-frame-logo,
+.msg-row .avatar.has-story .avatar-frame-img,.msg-row .avatar.has-story .plus-frame-art,.msg-row .avatar.has-story .plus-frame-logo,
+.dm-row .avatar.has-story .avatar-frame-img,.dm-row .avatar.has-story .plus-frame-art,.dm-row .avatar.has-story .plus-frame-logo{display:none!important}
+
+/* Camera natural field of view (owner 2026-12-29: «رجع الزوم
+   التلقائي»): whole sensor frame shown, no cover crop zooming in.
+   Captured photo fills the editor screen in place, not pushed down. */
+.story-cam-video{object-fit:contain!important;background:#000}
+.story-stage.editor-full{position:absolute;inset:0;width:100%;height:100%}
+.story-stage.editor-full .story-grid{position:absolute;inset:0;width:100%;height:100%}
+.story-stage.editor-full .story-grid-cell img,.story-stage.editor-full .story-grid-cell video{width:100%;height:100%;object-fit:cover;display:block}
