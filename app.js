@@ -6759,7 +6759,7 @@ function quizTopPlayersHtml(p){
   </section>`;
 }
 function closeQuizRankings(pid){
-  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);delete quizPlay[pid];}
+  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);if(st.advanceTimer)clearTimeout(st.advanceTimer);delete quizPlay[pid];}
   const el=document.getElementById('quizOverlay');if(el)el.remove();
 }
 let quizShareCard=null;
@@ -6924,7 +6924,7 @@ function quizOverlay(pid){
   el.dataset.pid=pid;return el;
 }
 function closeQuizOverlay(pid){
-  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);delete quizPlay[pid];}
+  const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);if(st.advanceTimer)clearTimeout(st.advanceTimer);delete quizPlay[pid];}
   const el=document.getElementById('quizOverlay');if(el)el.remove();
   if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
 }
@@ -6934,8 +6934,9 @@ function startQuiz(pid){
   const done=p.quizProgress||[];
   const order=(p.quizQuestions||[]).map((_,i)=>i).filter(i=>done[i]===null||done[i]===undefined);
   for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  if(!order.length)order.push(...(p.quizQuestions||[]).map((_,i)=>i));
   if(!order.length)return;
-  const old=quizPlay[pid];if(old){stopQuizTimer(old);if(old.countTimer)clearInterval(old.countTimer);}
+  const old=quizPlay[pid];if(old){stopQuizTimer(old);if(old.countTimer)clearInterval(old.countTimer);if(old.advanceTimer)clearTimeout(old.advanceTimer);}
   const st={order,idx:0,total:(p.quizQuestions||[]).length,answered:(p.quizQuestions||[]).length-order.length,
     locked:true,timer:null,countTimer:null,deadline:0,startedAt:0,points:0};
   quizPlay[pid]=st;
@@ -6984,47 +6985,111 @@ function renderQuizPlay(pid){
   };
   tick();st.timer=setInterval(tick,50);
 }
+async function replayQuiz(pid,btn){
+  if(btn&&btn.disabled)return;if(btn)btn.disabled=true;
+  try{
+    await post(`/api/posts/${pid}/quiz-reset`,{});
+    const p=(window._postCache||{})[pid];if(p)p.quizProgress=null;
+    startQuiz(pid);
+  }catch(e){toast(e.message);if(btn)btn.disabled=false;}
+}
+function advanceQuiz(pid,st,d,choice){
+  if(quizPlay[pid]!==st)return;
+  const failed=choice===-1||(d&&d.correct===false);
+  if(failed){
+    if(d&&d.post&&window._postCache)window._postCache[pid]=d.post;
+    const post=(window._postCache||{})[pid]||{};
+    const total=Math.max(1,st.total||(post.quizQuestions||[]).length||1);
+    const at=Math.max(1,Math.min(total,st.answered||1));
+    const pct=Math.round(at/total*100);
+    const author=post.author||{};
+    const el=document.getElementById('quizOverlay');if(!el)return;
+    el.innerHTML=`<button class="quiz-close" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',22)}</button>
+      <div class="quiz-fail">
+        <div class="quiz-fail-title">${esc(post.title||L('اختبار','Quiz'))}</div>
+        <div class="quiz-created-by"><span>Created By</span>${avatar(author,34)}<b>${nameTextHtml(author,L('عضو','Member'))}</b></div>
+        <div class="quiz-fail-track" aria-label="${at} / ${total}">
+          <div class="quiz-fail-fill" style="width:${pct}%"></div>
+          <div class="quiz-fail-pin" style="left:${pct}%">${avatar(me,42)}<span class="quiz-fail-x">×</span></div>
+        </div>
+        <div class="quiz-fail-count">${at} / ${total}</div>
+        <div class="quiz-fail-actions">
+          <button class="btn primary" onclick="openQuizRankings(${pid})">See Results</button>
+          <button class="btn" onclick="replayQuiz(${pid},this)">Replay</button>
+        </div>
+      </div>`;
+    return;
+  }
+  if(d&&d.done){
+    if(d.post&&window._postCache)window._postCache[pid]=d.post;
+    const pct=d.total?Math.round(d.correctCount/d.total*100):0;
+    const el=document.getElementById('quizOverlay');if(!el)return;
+    el.innerHTML=`<button class="quiz-close" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',22)}</button>
+      <div class="quiz-finish">
+        <div class="quiz-finish-title">${L('انتهى الاختبار','Quiz finished')}</div>
+        <div class="quiz-progress-line"><div style="width:${pct}%"></div></div>
+        <div class="quiz-finish-score">${d.correctCount} / ${d.total}</div>
+        <div class="quiz-finish-points">${d.points} ${L('نقطة','points')}</div>
+        <div class="quiz-finish-actions">
+          <button class="btn primary" onclick="openQuizRankings(${pid})">${L('عرض النتائج','View results')}</button>
+          <button class="btn" onclick="startQuiz(${pid})">${L('إعادة اللعب','Play again')}</button>
+        </div>
+        <div class="quiz-play-foot">${L('آخر نتيجة هي المحسوبة','Your latest result counts')}</div>
+      </div>`;
+    return;
+  }
+  st.idx++;
+  if(st.idx<st.order.length)renderQuizPlay(pid);
+  else openQuizRankings(pid);
+}
 async function answerQuiz(pid,choice){
   const p=(window._postCache||{})[pid],st=quizPlay[pid];if(!p||!st||st.locked)return;
   st.locked=true;stopQuizTimer(st);
   const qi=st.order[st.idx];
   const elapsedMs=choice===-1?QUIZ_SECONDS*1000:Math.min(QUIZ_SECONDS*1000,Date.now()-st.startedAt);
   document.querySelectorAll(`#quizOverlay .quiz-opt`).forEach(b=>{b.disabled=true;b.classList.add('dim');});
-  let d;
-  try{d=await post(`/api/posts/${pid}/quiz-answer`,{questionIndex:qi,choice,elapsedMs});}
-  catch(e){toast(e.message);closeQuizOverlay(pid);return;}
-  const good=document.getElementById(`quizOpt-${pid}-${d.correctIndex}`);
-  if(good){good.classList.remove('dim');good.classList.add('correct');}
-  if(choice>=0&&choice!==d.correctIndex){
-    const bad=document.getElementById(`quizOpt-${pid}-${choice}`);
-    if(bad){bad.classList.remove('dim');bad.classList.add('wrong');}
-  }
-  st.points+=(+d.earned||0);st.answered++;
-  const foot=document.getElementById('quizFoot-'+pid);
-  if(foot)foot.textContent=choice===-1?L('انتهى الوقت — صفر نقطة','Time up — 0 points'):(d.earned?`+${d.earned} ${L('نقطة','points')}`:L('إجابة خاطئة — صفر نقطة','Wrong answer — 0 points'));
-  setTimeout(()=>{
+  let d=null;
+  try{
+    d=await Promise.race([
+      post(`/api/posts/${pid}/quiz-answer`,{questionIndex:qi,choice,elapsedMs}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error(L('تأخر الرد، حاول مرة ثانية','Response timed out, try again'))),8000))
+    ]);
+  }catch(e){
     if(quizPlay[pid]!==st)return;
-    if(d.done){
-      if(d.post&&window._postCache)window._postCache[pid]=d.post;
-      const pct=d.total?Math.round(d.correctCount/d.total*100):0;
-      const el=document.getElementById('quizOverlay');if(!el)return;
-      el.innerHTML=`<button class="quiz-close" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',22)}</button>
-        <div class="quiz-finish">
-          <div class="quiz-finish-title">${L('انتهى الاختبار','Quiz finished')}</div>
-          <div class="quiz-progress-line"><div style="width:${pct}%"></div></div>
-          <div class="quiz-finish-score">${d.correctCount} / ${d.total}</div>
-          <div class="quiz-finish-points">${d.points} ${L('نقطة','points')}</div>
-          <div class="quiz-finish-actions">
-            <button class="btn primary" onclick="openQuizRankings(${pid})">${L('عرض النتائج','View results')}</button>
-            <button class="btn" onclick="startQuiz(${pid})">${L('إعادة اللعب','Play again')}</button>
-          </div>
-          <div class="quiz-play-foot">${L('آخر نتيجة هي المحسوبة','Your latest result counts')}</div>
-        </div>`;
+    /* The answer may already be recorded (lost response / timer race):
+       never strand the player on a wrong answer — move on. */
+    if(/جاوبت على هذا السؤال/.test(e&&e.message||'')){
+      try{const fresh=await api('/api/posts/'+pid);
+        if(fresh.post){window._postCache[pid]=fresh.post;
+          if(fresh.post.quizResult&&!fresh.post.quizProgress){
+            const r=fresh.post.quizResult;
+            d={done:true,post:fresh.post,correctCount:r.correctCount,total:r.total,points:r.points,earned:0,correctIndex:-1};
+          }
+        }
+      }catch(_){}
+      if(!d)d={done:false,earned:0,correctIndex:-1};
+    }else{
+      toast(e.message);
+      st.locked=false;
+      renderQuizPlay(pid);
       return;
     }
-    st.idx++;
-    if(st.idx<st.order.length)renderQuizPlay(pid);
-  },1400);
+  }
+  try{
+    const good=document.getElementById(`quizOpt-${pid}-${d.correctIndex}`);
+    if(good){good.classList.remove('dim');good.classList.add('correct');}
+    if(choice>=0&&choice!==d.correctIndex){
+      const bad=document.getElementById(`quizOpt-${pid}-${choice}`);
+      if(bad){bad.classList.remove('dim');bad.classList.add('wrong');}
+    }
+    st.points+=(+d.earned||0);st.answered++;
+    const foot=document.getElementById('quizFoot-'+pid);
+    if(foot)foot.textContent=choice===-1?L('انتهى الوقت — صفر نقطة','Time up — 0 points'):(d.earned?`+${d.earned} ${L('نقطة','points')}`:L('إجابة خاطئة — صفر نقطة','Wrong answer — 0 points'));
+  }finally{
+    /* A wrong answer or timeout ends the run at this question (Amino rule). */
+    if(st.advanceTimer)clearTimeout(st.advanceTimer);
+    st.advanceTimer=setTimeout(()=>advanceQuiz(pid,st,d,choice),1200);
+  }
 }
 function wikiCatalogStatusHtml(p){
   const cat=p.wikiCatalog||{status:'none'};
