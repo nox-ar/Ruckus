@@ -7094,16 +7094,17 @@ body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="co
 body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#c9c4e8"],
 body.studio-open :is(.card,.mrow,.studio-row,.studio-sec) :is(b,span)[style*="color:#d8d2ff"]{color:#23233a!important}
 body.studio-open .theme-dark :is(b,span)[style*="color:#fff"]{color:#fff!important}
-/* 3: chat header is opaque (near-solid + blur) so messages scrolling
-   underneath no longer show through the title and buttons. */
+/* 3: chat header — very light blur only (owner: «بلور خفيف جدًا خفيف»).
+   Semi-transparent so the chat shows through softly, blurred just enough
+   that messages underneath are not readable behind title/buttons. */
 .chat-screen>.chat-head-wrap,.chat-screen>.dm-head{
-  background:color-mix(in srgb,var(--at-bg,#120d2e) 96%,transparent);
-  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
-  border-bottom:1px solid color-mix(in srgb,var(--at-border,#ffffff2a) 70%,transparent);
-  box-shadow:0 12px 24px -18px rgba(0,0,0,.65)}
+  background:color-mix(in srgb,var(--at-bg,#120d2e) 58%,transparent);
+  backdrop-filter:blur(6px) saturate(1.15);-webkit-backdrop-filter:blur(6px) saturate(1.15);
+  border-bottom:1px solid color-mix(in srgb,var(--at-border,#ffffff2a) 45%,transparent);
+  box-shadow:0 10px 22px -18px rgba(0,0,0,.5)}
 html[data-appearance="light"] .chat-screen>.chat-head-wrap,
 html[data-appearance="light"] .chat-screen>.dm-head{
-  background:rgba(255,255,255,.96);border-bottom-color:#e3e5f2;box-shadow:0 12px 24px -20px rgba(35,35,58,.35)}
+  background:rgba(255,255,255,.58);border-bottom-color:rgba(227,229,242,.6);box-shadow:0 10px 22px -20px rgba(35,35,58,.28)}
 /* 4: cards inside white sheets — the theme card colour (near-white text)
    was winning over the sheet's light card background (chat rules). */
 html[data-app-theme] .sheet:not(.cw-sheet):not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.frame-preview-sheet) .card{color:#1b1830}
