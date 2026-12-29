@@ -21643,7 +21643,7 @@ async function startStoryCamera(facing){
   const video=document.getElementById('storyCamVideo');
   const fallback=document.getElementById('storyCamFallback');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    if(fallback)fallback.hidden=false;return;
+    if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
     const stream=await navigator.mediaDevices.getUserMedia({
@@ -21655,9 +21655,9 @@ async function startStoryCamera(facing){
     if(video){video.srcObject=stream;
       video.classList.toggle('mirror',storyCam.facing==='user');
       video.style.filter=storyFilterCss(storyDraft.filter);}
-    if(fallback)fallback.hidden=true;
+    if(fallback){fallback.hidden=true;fallback.style.display='none';}
   }catch(e){
-    if(fallback)fallback.hidden=false;
+    if(fallback){fallback.hidden=false;fallback.style.display='';}
   }
 }
 function flipStoryCamera(){
