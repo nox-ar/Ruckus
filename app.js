@@ -21909,7 +21909,7 @@ function renderStoryCamera(){
      <button class="story-tool" onclick="storyTextPrompt()"><span class="story-tool-ic text">Aa</span><small>Create</small></button>
      <button class="story-tool${d.mode==='boomerang'?' on':''}" onclick="setStoryMode('boomerang')"><span class="story-tool-ic">∞</span><small>Boomerang</small></button>
      <button class="story-tool" onclick="setStoryLayout('grid4')"><span class="story-tool-ic">${storyLayoutGlyph()}</span><small>Layout</small></button>
-     <button class="story-tool${d.filter!=='none'?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${icon('sparkles',24)}</span><small>Effects</small></button>
+     <button class="story-tool${d.filter!=='none'?' on':''}" onclick="openStoryEffects()"><span class="story-tool-ic">${storySparklesSvg}</span><small>Effects</small></button>
      <button class="story-tool arrow" onclick="storyDraft.toolsOpen=!storyDraft.toolsOpen;renderStoryCamera()" aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${d.toolsOpen?'⌄':'⌃'}</span></button>
    </div>`}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
@@ -22557,14 +22557,14 @@ function renderStoryText(){
    </div>
    <div class="story-side-tools text-tools">
      ${tool('<span class="story-tool-ic text">Aa</span>',L('نص','Text','Texto','Texto','Текст'),"document.getElementById('storyTextArea').focus()")}
-     ${tool(icon('sticker',26),L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),'openStoryStickers()',t.stickers.length)}
-     ${tool(icon('music',26),L('موسيقى','Music','Música','Música','Музыка'),'openStoryMusic()',!!storyDraft.music)}
-     ${tool(icon('palette',26),L('تغيير الخلفية','Background','Fondo','Fundo','Фон'),'cycleStoryBg()')}
+     ${tool(storyStickerSvg,L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),'openStoryStickers()',t.stickers.length)}
+     ${tool(storyMusicSvg,L('موسيقى','Music','Música','Música','Музыка'),'openStoryMusic()',!!storyDraft.music)}
+     ${tool('<span class="story-bg-ic"></span>',L('تغيير الخلفية','Background','Fondo','Fundo','Фон'),'cycleStoryBg()')}
      <button class="story-tool arrow" onclick="storyTextState().toolsOpen=!storyTextState().toolsOpen;renderStoryText()"
        aria-label="${L('المزيد','More')}"><span class="story-tool-ic">${t.toolsOpen?'⌃':'⌄'}</span></button>
      ${t.toolsOpen?`
      ${tool('<b style="font-size:24px">@</b>',L('منشن','Mention','Mención','Menção','Упоминание'),'openStoryMention()',t.mentions.length)}
-     ${tool(icon('pencil',26),L('رسم','Draw','Dibujar','Desenhar','Рисовать'),'toggleStoryDraw()',t.drawing)}
+     ${tool(storyDrawSvg,L('رسم','Draw','Dibujar','Desenhar','Рисовать'),'toggleStoryDraw()',t.drawing)}
      ${tool(icon('download',26),L('تحميل','Download','Descargar','Baixar','Скачать'),'downloadStoryText()')}`:''}
    </div>
    <div class="story-text-bottom">
@@ -23846,6 +23846,22 @@ function saveStoryLayout(){
   storyDraft.layoutSaved=true;
   renderStoryEditor();
 }
+
+/* Instagram-style story icons: white outline, name beside the circle. */
+const storyStickerSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M16 3v5h5"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/></svg>';
+const storyMusicSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+const storySparklesSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 3l1.7 5.3L17 10l-5.3 1.7L10 17l-1.7-5.3L3 10l5.3-1.7L10 3Z"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6Z"/></svg>';
+const storyDrawSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 17c3-7 6-10 8-10 3 0 2 5 5 5 2 0 3.5-2.5 5-6"/><path d="M4 21h16"/></svg>';
+const storyLayoutSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/></svg>';
+const storySoundSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
+const storyMuteSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4Z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>';
+const storyTrimSvg='<svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg>';
+const storyChevronDownSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>';
+const storyChevronUpSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg>';
+function storyEditorTool(ic,label,fn,on){
+  return `<button class="story-editor-tool${on?' on':''}" onclick="${fn}" aria-label="${label}">
+    <span class="story-editor-ic">${ic}</span><small>${label}</small></button>`;
+}
 function renderStoryEditor(focusText){
   storyCreatorOpen=true;storyDraft.screen='editor';
   stopStoryCamera();
@@ -23870,16 +23886,16 @@ function renderStoryEditor(focusText){
        <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
      </div>
      ${adjusting?'':`<div class="story-editor-tools">
-       <button onclick="openStoryTextEditor()" aria-label="${L('نص','Text')}">Aa</button>
-       <button onclick="openStoryStickerTray()" aria-label="${L('ملصقات','Stickers')}">${icon('sticker',24)}</button>
-       <button onclick="storyPickContext='editor';openStoryMusic()" aria-label="${L('موسيقى','Music')}">${icon('music',24)}</button>
-       <button class="${d.filter!=='none'?'on':''}" onclick="openStoryFiltersPanel()" aria-label="${L('تأثيرات','Effects')}">${icon('sparkles',24)}</button>
+       ${storyEditorTool('<span class="story-tool-ic text">Aa</span>',L('نص','Text','Texto','Texto','Текст'),'openStoryTextEditor()')}
+       ${storyEditorTool(storyStickerSvg,L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),'openStoryStickerTray()')}
+       ${storyEditorTool(storyMusicSvg,L('موسيقى','Music','Música','Música','Музыка'),"storyPickContext='editor';openStoryMusic()")}
+       ${storyEditorTool(storySparklesSvg,L('تأثيرات','Effects','Efectos','Efeitos','Эффекты'),'openStoryFiltersPanel()',d.filter!=='none')}
        ${d.editorMore?`
-       <button onclick="openStoryDrawEditor()" aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
-       <button class="${storyCells()>1?'on':''}" onclick="openStoryLayoutPanel()" aria-label="${L('لاي آوت','Layout')}">▦</button>
-       ${isVideo?`<button class="${d.muted?'on':''}" onclick="toggleStoryMute()" aria-label="${L('كتم الصوت','Mute')}">${d.muted?'🔇':'🔊'}</button>
-       <button onclick="reopenStoryTrimmer()" aria-label="${L('قص','Trim')}">✂</button>`:''}`:''}
-       <button onclick="storyDraft.editorMore=!storyDraft.editorMore;renderStoryEditor()" aria-label="${L('المزيد','More')}">${d.editorMore?'⌃':'⌄'}</button>
+       ${storyEditorTool(storyDrawSvg,L('رسم','Draw','Dibujar','Desenhar','Рисовать'),'openStoryDrawEditor()')}
+       ${storyEditorTool(storyLayoutSvg,L('لاي آوت','Layout','Diseño','Layout','Макет'),'openStoryLayoutPanel()',storyCells()>1)}
+       ${isVideo?`${storyEditorTool(d.muted?storyMuteSvg:storySoundSvg,L('كتم الصوت','Mute','Silenciar','Silenciar','Без звука'),'toggleStoryMute()',d.muted)}
+       ${storyEditorTool(storyTrimSvg,L('قص','Trim','Recortar','Cortar','Обрезать'),'reopenStoryTrimmer()')}`:''}`:''}
+       <button class="story-editor-arrow" onclick="storyDraft.editorMore=!storyDraft.editorMore;renderStoryEditor()" aria-label="${L('المزيد','More','Más','Mais','Ещё')}"><span class="story-editor-ic">${d.editorMore?storyChevronUpSvg:storyChevronDownSvg}</span></button>
      </div>`}
      <div class="story-editor-bottom">
        ${adjusting?`<p class="story-layout-save-hint">${L('اسحب كل صورة لضبطها، وانقرها لحذفها','Drag each photo to adjust it, tap it to remove it','Arrastra cada foto para ajustarla, tócala para quitarla')}</p>
