@@ -4484,6 +4484,7 @@ function guestMsgRow(m,cid,room){
   }
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?(m.image?stickerArt({custom:true,image:m.image,label:m.body},110):stickerObj?stickerArt(stickerObj,88):esc(m.body))
+    :m.type==='video'&&m.video?`<div class="chat-clip">${mediaHtml(m.video.url,'chat-video',m.video.poster,m.video.duration)}</div>`
     :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${esc(m.image)}" alt="">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?`<span class="msg-text">${L('📷 صورة عرض مرة واحدة — سجّل عشان تشوفها','📷 View-once photo — register to see it','📷 Foto de una vista: regístrate para verla')}</span>`
     :m.type==='poll'&&m.poll?`<span class="msg-text">📊 <b dir="auto">${esc(m.poll.question||m.body)}</b></span>`
@@ -6761,18 +6762,113 @@ function closeQuizRankings(pid){
   const st=quizPlay[pid];if(st){stopQuizTimer(st);if(st.countTimer)clearInterval(st.countTimer);delete quizPlay[pid];}
   const el=document.getElementById('quizOverlay');if(el)el.remove();
 }
-async function shareQuizResult(pid,btn){
-  const p=(window._postCache||{})[pid];
-  if(!p||!p.quizResult){toast(L('العب الاختبار أولًا عشان تشارك نتيجتك','Play the quiz first to share your result','Juega primero para compartir tu resultado','Jogue primeiro para compartilhar seu resultado','Сначала пройдите викторину'));return;}
-  if(previewGate(p.communityId))return;
-  if(btn.disabled)return;btn.disabled=true;
+let quizShareCard=null;
+function quizShareWrapText(ctx,text,maxWidth,maxLines){
+  const words=String(text||'').split(/\s+/).filter(Boolean);const lines=[];let line='';
+  for(const w of words){const t=line?line+' '+w:w;
+    if(ctx.measureText(t).width<=maxWidth||!line)line=t;
+    else{lines.push(line);line=w;if(lines.length===maxLines)break;}}
+  if(line&&lines.length<maxLines)lines.push(line);
+  if(lines.length===maxLines&&words.join(' ').length>lines.join(' ').length)
+    lines[maxLines-1]=lines[maxLines-1].replace(/\s+\S*$/,'')+'…';
+  return lines;
+}
+function loadQuizShareAvatar(src){
+  return new Promise(resolve=>{
+    if(!src)return resolve(null);
+    const img=new Image();
+    if(/^https?:\/\//.test(src)&&!src.startsWith(location.origin))img.crossOrigin='anonymous';
+    img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;
+    setTimeout(()=>resolve(img.complete&&img.naturalWidth?img:null),4000);
+  });
+}
+async function makeQuizShareImage(p,result,beaten,mine){
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#17102e');g.addColorStop(.55,'#0b0b12');g.addColorStop(1,'#241047');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  const cols=['#2dd4bf','#f472b6','#a3e635','#38bdf8','#facc15','#a78bfa'];
+  let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let i=0;i<130;i++){x.globalAlpha=.35+rnd()*.6;x.fillStyle=cols[i%cols.length];
+    x.beginPath();x.arc(rnd()*W,rnd()*H,4+rnd()*9,0,7);x.fill();}
+  x.globalAlpha=1;x.textAlign='center';x.direction='rtl';
+  x.fillStyle='#a78bfa';x.font='900 54px system-ui, Arial';x.fillText('Ruckus',W/2,104);
+  x.fillStyle='#ffffff';x.font='800 40px system-ui, Arial';
+  x.fillText(L('نتيجتي في الاختبار','My quiz result','Mi resultado','Meu resultado','Мой результат'),W/2,176);
+  const name=(mine&&mine.user&&(mine.user.localName||mine.user.name))||(me&&(me.name))||'';
+  const avatarSrc=(mine&&mine.user&&mine.user.avatar)||(me&&me.avatar)||'';
+  const img=await loadQuizShareAvatar(avatarSrc);
+  const cx=W/2,cy=380,r=118;
+  x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+  if(img){const sc=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
+    x.drawImage(img,cx-img.naturalWidth*sc/2,cy-img.naturalHeight*sc/2,img.naturalWidth*sc,img.naturalHeight*sc);}
+  else{x.fillStyle='#7c5cff';x.fillRect(cx-r,cy-r,r*2,r*2);
+    x.fillStyle='#fff';x.font='900 110px system-ui, Arial';x.textBaseline='middle';
+    x.fillText((name||'R').trim().slice(0,1).toUpperCase(),cx,cy+6);x.textBaseline='alphabetic';}
+  x.restore();
+  x.lineWidth=10;x.strokeStyle='#00c853';x.beginPath();x.arc(cx,cy,r+5,0,7);x.stroke();
+  x.fillStyle='#fff';x.font='900 58px system-ui, Arial';
+  x.fillText(quizShareWrapText(x,name,900,1)[0]||'',W/2,592);
+  x.fillStyle='#d6d6e8';x.font='700 44px system-ui, Arial';
+  quizShareWrapText(x,p.title||L('اختبار','Quiz'),880,2).forEach((ln,i)=>x.fillText(ln,W/2,672+i*58));
+  x.fillStyle='#ffffff';x.font='900 190px system-ui, Arial';
+  x.fillText(String(+result.points||0),W/2,960);
+  x.fillStyle='#a7f3c9';x.font='800 42px system-ui, Arial';
+  x.fillText(L('نقطة','points','puntos','pontos','очков'),W/2,1024);
+  x.fillStyle='#ffffff';x.font='800 46px system-ui, Arial';
+  x.fillText(`${+result.correctCount||0}/${+result.total||0} • ${L(`هزمت ${beaten}% من اللاعبين`,`Beat ${beaten}% of players`,`Superó al ${beaten}%`,`Venceu ${beaten}%`,`Опередил ${beaten}%`)}`,W/2,1136);
+  x.fillStyle='#8a8798';x.font='700 34px system-ui, Arial';
+  x.fillText('ruckusar.site',W/2,1268);
+  let url=c.toDataURL('image/jpeg',.88);
+  for(const q of [.8,.72,.62,.52]){if(url.length<400000)break;url=c.toDataURL('image/jpeg',q);}
+  return url;
+}
+function closeQuizSharePreview(){const el=document.getElementById('quizSharePreview');if(el)el.remove();quizShareCard=null;}
+async function publishQuizShareImage(btn){
+  if(!quizShareCard||btn.disabled)return;btn.disabled=true;
+  const {pid,image}=quizShareCard;
   try{
-    const d=await post(`/api/posts/${pid}/quiz-share`,{});
+    const d=await post(`/api/posts/${pid}/quiz-share`,{image});
     if(d.post&&window._postCache)window._postCache[d.post.id]=d.post;
+    closeQuizSharePreview();
     toast(d.alreadyShared?L('نتيجتك منشورة خلاص','Your result is already shared','Tu resultado ya está compartido','Seu resultado já foi compartilhado','Ваш результат уже опубликован')
-      :L('نُشرت نتيجتك في المجتمع','Your result was posted to the community','Tu resultado se publicó en la comunidad','Seu resultado foi publicado na comunidade','Ваш результат опубликован в сообществе'));
+      :L('نُشرت صورة نتيجتك في المجتمع','Your result image was posted to the community','Tu imagen se publicó en la comunidad','Sua imagem foi publicada na comunidade','Картинка опубликована в сообществе'));
+  }catch(e){btn.disabled=false;toast(e.message);}
+}
+async function nativeShareQuizImage(){
+  if(!quizShareCard)return;
+  try{
+    const blob=await(await fetch(quizShareCard.image)).blob();
+    const file=new File([blob],'ruckus-quiz-result.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Ruckus'});return;}
+    const a=document.createElement('a');a.href=quizShareCard.image;a.download='ruckus-quiz-result.jpg';a.click();
+  }catch(e){if(e&&e.name!=='AbortError')toast(e.message);}
+}
+async function shareQuizResult(pid,btn){
+  if(btn&&btn.disabled)return;if(btn)btn.disabled=true;
+  try{
+    let p=(window._postCache||{})[pid];
+    try{const d=await api('/api/posts/'+pid);if(d.post){p=d.post;window._postCache=window._postCache||{};window._postCache[pid]=p;}}catch(e){if(!p)throw e;}
+    if(!p||!p.quizResult){toast(L('العب الاختبار أولًا عشان تشارك نتيجتك','Play the quiz first to share your result','Juega primero para compartir tu resultado','Jogue primeiro para compartilhar seu resultado','Сначала пройдите викторину'));return;}
+    if(previewGate(p.communityId))return;
+    const top=(p.quizTopPlayers||[]).slice().sort((a,b)=>(b.points||0)-(a.points||0));
+    const mine=top.find(x=>me&&x.user&&x.user.id===me.id)||null;
+    const myScore=+p.quizResult.points||0;
+    const beaten=top.length>1?Math.round(top.filter(x=>(+x.points||0)<myScore).length/(top.length-1)*100):0;
+    const image=await makeQuizShareImage(p,p.quizResult,beaten,mine);
+    quizShareCard={pid,image};
+    closeQuizSharePreview();quizShareCard={pid,image};
+    const el=document.createElement('div');el.id='quizSharePreview';el.className='quiz-share-preview';
+    el.innerHTML=`<div class="quiz-share-card">
+      <img src="${image}" alt="">
+      <div class="quiz-share-actions">
+        <button type="button" class="primary" onclick="publishQuizShareImage(this)">${L('نشر في المجتمع','Post to community','Publicar','Publicar','Опубликовать')}</button>
+        <button type="button" onclick="nativeShareQuizImage()">${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</button>
+        <button type="button" onclick="closeQuizSharePreview()">${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</button>
+      </div></div>`;
+    document.body.appendChild(el);
   }catch(e){toast(e.message);}
-  btn.disabled=false;
+  finally{if(btn)btn.disabled=false;}
 }
 async function openQuizRankings(pid){
   let p=(window._postCache||{})[pid];
@@ -7503,7 +7599,7 @@ function postHtml(p,opts={}){
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
    ${p.officialCard==='uptodown'?officialUptodownPostHtml(p):`
    ${p.type==='quiz'?'':`${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
-   ${mediaHtml(p.coverMedia)}
+   ${mediaHtml(p.coverMedia,'cover-media',p.coverPoster,p.coverDuration)}
    ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
    ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}`}
    ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
@@ -7544,7 +7640,7 @@ function trendPostMedia(p){
     (p.optionImages||[]).find(Boolean),
     /^(data:image\/|\/img\/)/.test(String(p.background||''))?p.background:''];
   const src=cands.find(Boolean)||'';
-  return src?{src,video:String(src).startsWith('data:video/')}:null;
+  return src?{src,video:String(src).startsWith('data:video/')||String(src).startsWith('/vid/'),poster:p.coverPoster||'',duration:p.coverDuration||0}:null;
 }
 const trendTypeIcon=t=>({blog:'note',poll:'chart',quiz:'note',wiki:'book',question:'help',link:'link',story:'film',image:'image',announcement:'announce'}[t]||'note');
 function trendBadges(p){
@@ -7553,7 +7649,7 @@ function trendBadges(p){
 function trendSquareInner(p,c,hero){
   const m=trendPostMedia(p);
   if(m)return m.video
-    ?`<video src="${esc(m.src)}" muted playsinline preload="metadata"></video>${trendBadges(p)}`
+    ?`<video src="${esc(m.src)}" ${m.poster?`poster="${esc(m.poster)}"`:''} muted playsinline preload="metadata"></video>${m.duration?`<span class="clip-dur">${fmtClipDur(m.duration)}</span>`:''}${trendBadges(p)}`
     :`<img src="${esc(m.src)}" alt="" loading="lazy">${trendBadges(p)}`;
   const col=(p.author&&(p.author.accentLocal||p.author.accent))||commThemeColor(c);
   return `<span class="trend-noimg" style="background:linear-gradient(150deg,${esc(col)},#241a52)">${icon(trendTypeIcon(p.type),hero?44:34)}<span class="trend-noimg-title">${esc(p.title||p.body||'')}</span></span>${trendBadges(p)}`;
@@ -8107,7 +8203,7 @@ function openEditPost(pid,cid){
   if(['blog','poll','quiz','wiki'].includes(p.type))return openRichEditor(cid,p.type,p,{postId:pid});
   openCreatePost(cid,p.type,{id:null,postId:pid,type:p.type,title:p.title,body:p.body,
     options:p.rawOptions||(p.options||[]).map(o=>o.text),correct:p.correctIndex??0,
-    image:p.image||'',link:p.link||''});
+    image:p.image||'',coverMedia:p.coverMedia||'',coverPoster:p.coverPoster||'',coverDuration:p.coverDuration||0,link:p.link||''});
 }
 function openCreatePost(cid,preset='blog',draft=null){
   const typeLabels={blog:'Blog',poll:'Poll',quiz:'Quiz',wiki:'Wiki Entry',story:'Story',character:'Character',rpg:'RPG',question:'Question',image:'Image',link:'Link'};
@@ -8123,7 +8219,7 @@ function openCreatePost(cid,preset='blog',draft=null){
   // RPG/Character: no new creation anywhere for now; editing an already
   // published post of those types (draft.postId set) stays allowed.
   if(!editing&&['character','rpg'].includes(type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
-  let image=draft?draft.image||'':'',draftId=draft?draft.id:null,saveTimer=null,saving=false;
+  let image=draft?draft.image||'':'',coverMedia=draft?draft.coverMedia||'':'',coverPoster=draft?draft.coverPoster||'':'',coverDuration=draft?draft.coverDuration||0:0,draftId=draft?draft.id:null,saveTimer=null,saving=false;
   openSheet(`<h3>${editing?'Edit — تعديل ':''}${typeLabels[type]||'منشور جديد'}</h3><div class="err" id="err"></div>
   <div class="row" style="margin-bottom:9px;flex-wrap:wrap" id="ptypes">
     ${[['blog','note','Blog'],['poll','chart','Poll'],['quiz','help','Quiz'],['wiki','book','Wiki Entry']].map(([t,ic,l])=>`<button class="chip ${t===type?'on':''}" data-t="${t}">${icon(ic,16)} ${l}</button>`).join('')}
@@ -8137,13 +8233,14 @@ function openCreatePost(cid,preset='blog',draft=null){
     <label class="muted">رقم الإجابة الصحيحة للاختبار (1-3)</label><input id="pcorrect" type="number" min="1" max="3" value="${draft?(+draft.correct||0)+1:1}">
   </div>
   <label class="btn" style="display:inline-block;margin-bottom:9px">${icon('image',18)} صورة<input type="file" accept="image/*" id="pimg" class="hidden"></label>
-  <span class="muted" id="pimgName">${image?'فيه صورة محفوظة ':''}</span>
+  <button type="button" class="btn" style="display:inline-block;margin-bottom:9px" id="pclip">${icon('film',18)} مقطع (30 ثانية)</button>
+  <span class="muted" id="pimgName">${coverMedia?'فيه مقطع محفوظ ':image?'فيه صورة محفوظة ':''}</span>
   <div class="row" style="margin-top:6px">${editing?'':`<button class="btn grow" id="saveDraft">${icon('pencil',16)} حفظ مسودة</button>`}
   <button class="btn primary grow" id="go">${editing?'حفظ التعديل':'نشر'}</button></div>
   <p class="muted" id="draftStatus" style="margin-top:7px">${draft?'مسودة مستأنفة — التعديلات تنحفظ تلقائيًا':''}</p>`,'create-post-sheet');
   const collect=()=>({id:draftId,communityId:cid,type,title:$('#pt').value,body:$('#pb').value,
     options:[...document.querySelectorAll('.popt')].map(i=>i.value.trim()),
-    correct:(+$('#pcorrect').value||1)-1,image,link:$('#plink').value.trim()});
+    correct:(+$('#pcorrect').value||1)-1,image,coverMedia,coverPoster,coverDuration,link:$('#plink').value.trim()});
   const saveDraft=async(manual)=>{
     const data=collect();
     if(!data.title.trim()&&!data.body.trim()&&!data.image&&!data.link){if(manual)$('#err').textContent='اكتب شيئًا أولًا عشان تنحفظ مسودة';return;}
@@ -8165,18 +8262,19 @@ function openCreatePost(cid,preset='blog',draft=null){
     $('#opts').classList.toggle('hidden',!(type==='poll'||type==='quiz'));
     $('#plink').classList.toggle('hidden',type!=='link');queueSave();});
   $('#pimg').onchange=async e=>{const f=e.target.files[0];if(f){image=await fileToDataUrl(f,1600);$('#pimgName').textContent='تم اختيار صورة ';queueSave();}};
+  $('#pclip').onclick=()=>pickVideo(d=>{coverMedia=d.url;coverPoster=d.poster;coverDuration=d.duration;$('#pimgName').textContent='تم رفع المقطع ';queueSave();});
   const sdBtn=$('#saveDraft');if(sdBtn)sdBtn.onclick=()=>saveDraft(true);
   $('#go').onclick=async()=>{try{
     clearTimeout(saveTimer);
     const data=collect();
     if(editing){
       const d=await post(`/api/posts/${draft.postId}/edit`,{title:data.title,body:data.body,
-        options:data.options.filter(Boolean),correct:data.correct,image,link:data.link});
+        options:data.options.filter(Boolean),correct:data.correct,image,coverMedia,coverPoster,coverDuration,link:data.link});
       if(window._postCache)window._postCache[d.post.id]=d.post;
       closeSheet();toast('انحفظ التعديل ✓');
     }else{
       const r=await post(`/api/communities/${cid}/posts`,{type,title:data.title,body:data.body,
-        options:data.options.filter(Boolean),correct:data.correct,image,link:data.link,draftId});
+        options:data.options.filter(Boolean),correct:data.correct,image,coverMedia,coverPoster,coverDuration,link:data.link,draftId});
       applyRepUpdate(cid,me.id,r.myRep,r.myLevel);
       closeSheet();toast('نُشر بنجاح'+(r.repAwarded?' • +'+r.repAwarded+' شعبية':''));
     }
@@ -8368,16 +8466,160 @@ function pickImages(cb,max=900){
   };
   inp.click();
 }
+/* Member clips: auto-compressed on-device before upload to ~720p
+   with a quality-first bitrate (about 4-6Mbps, sized to land near
+   6-8MB for a full 30s clip — clear, not pixelated), poster frame
+   captured, progress shown, then raw-binary upload to R2 via the
+   server. If compression is unavailable on the device the original
+   is never uploaded silently: the member is warned with its size
+   first, and anything over 10MB / 30s is refused. */
+const VIDEO_MAX_BYTES=10*1024*1024,VIDEO_MAX_SECONDS=30;
+function videoProgressSheet(pct,label){
+  let el=document.getElementById('videoProgress');
+  if(!el){el=document.createElement('div');el.id='videoProgress';el.className='video-progress';
+    el.innerHTML=`<div class="vp-card"><b id="vpLabel"></b><div class="vp-bar"><i id="vpFill"></i></div><span id="vpPct"></span></div>`;
+    document.body.appendChild(el);}
+  el.querySelector('#vpLabel').textContent=label;
+  el.querySelector('#vpFill').style.width=Math.round(pct)+'%';
+  el.querySelector('#vpPct').textContent=Math.round(pct)+'%';
+}
+function closeVideoProgress(){const el=document.getElementById('videoProgress');if(el)el.remove();}
+function loadVideoMeta(file){
+  return new Promise((resolve,reject)=>{
+    const v=document.createElement('video'),url=URL.createObjectURL(file);
+    v.preload='metadata';v.muted=true;v.playsInline=true;
+    v.onloadedmetadata=()=>resolve({video:v,url,duration:v.duration,width:v.videoWidth,height:v.videoHeight});
+    v.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(L('تعذر قراءة المقطع','Could not read the clip')));};
+    v.src=url;
+  });
+}
+async function captureVideoPoster(file){
+  try{
+    const {video:v,url}=await loadVideoMeta(file);
+    await new Promise(r=>{v.onseeked=r;v.onerror=r;try{v.currentTime=Math.min(0.5,(v.duration||1)/4);}catch(e){r();}});
+    const scale=Math.min(1,640/Math.max(v.videoWidth||640,v.videoHeight||360));
+    const cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round((v.videoWidth||640)*scale));cv.height=Math.max(1,Math.round((v.videoHeight||360)*scale));
+    cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    let out=cv.toDataURL('image/jpeg',.82);
+    if(out.length>300000)out=cv.toDataURL('image/jpeg',.65);
+    return out;
+  }catch(e){return '';}
+}
+async function compressVideo(file,duration,onProgress){
+  const {video:v,url,width,height}=await loadVideoMeta(file);
+  if(!v.captureStream&&!v.mozCaptureStream)throw new Error('no-capture');
+  if(typeof MediaRecorder==='undefined')throw new Error('no-recorder');
+  const scale=Math.min(1,1280/Math.max(width||1280,height||720),720/Math.min(width||1280,height||720));
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(2,Math.round((width||1280)*scale/2)*2);cv.height=Math.max(2,Math.round((height||720)*scale/2)*2);
+  const cx=cv.getContext('2d');
+  const stream=cv.captureStream(30);
+  let audioCtx=null;
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=audioCtx.createMediaElementSource(v);
+    const dest=audioCtx.createMediaStreamDestination();
+    src.connect(dest);
+    dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  }catch(e){/* silent clip still compresses */}
+  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
+    .find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  if(!mime)throw new Error('no-mime');
+  // Quality first: ~6Mbps for short clips, easing down only so a
+  // full 30s clip lands near 8MB (well under the 10MB cap).
+  const targetBytes=8*1024*1024;
+  const bitrate=Math.round(Math.min(6000000,Math.max(2500000,(targetBytes*8)/Math.max(1,duration))));
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate,audioBitsPerSecond:128000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=()=>reject(new Error('record'));});
+  v.muted=false;v.volume=0;
+  rec.start(250);
+  let raf=0;
+  const draw=()=>{cx.drawImage(v,0,0,cv.width,cv.height);
+    if(onProgress)onProgress(Math.min(1,(v.currentTime||0)/Math.max(0.1,duration)));
+    if(!v.ended)raf=requestAnimationFrame(draw);};
+  draw();
+  try{await v.play();}catch(e){cancelAnimationFrame(raf);try{rec.stop();}catch(_){}URL.revokeObjectURL(url);throw e;}
+  await new Promise(r=>{v.onended=r;setTimeout(r,(duration+2)*1000);});
+  cancelAnimationFrame(raf);
+  try{rec.stop();}catch(e){}
+  await done;
+  URL.revokeObjectURL(url);
+  if(audioCtx)audioCtx.close().catch(()=>{});
+  const type=mime.split(';')[0];
+  const blob=new Blob(chunks,{type});
+  if(!blob.size)throw new Error('empty');
+  return new File([blob],'clip.'+(type==='video/mp4'?'mp4':'webm'),{type});
+}
+function uploadVideoBlob(blob,duration,onProgress){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/video-media');
+    xhr.setRequestHeader('Content-Type',blob.type||'video/mp4');
+    xhr.setRequestHeader('X-Video-Duration',String(duration));
+    xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(e.loaded/e.total);};
+    xhr.onload=()=>{
+      let d={};try{d=JSON.parse(xhr.responseText||'{}');}catch(e){}
+      if(xhr.status>=200&&xhr.status<300)resolve(d);
+      else reject(new Error(d.error||L('تعذر رفع المقطع','Could not upload the clip')));
+    };
+    xhr.onerror=()=>reject(new Error(L('تعذر رفع المقطع — شيّك اتصالك','Upload failed — check your connection')));
+    xhr.send(blob);
+  });
+}
+async function processAndUploadVideo(file){
+  const meta=await loadVideoMeta(file);
+  URL.revokeObjectURL(meta.url);
+  const duration=meta.duration;
+  if(!isFinite(duration)||duration<=0)throw new Error(L('تعذر قراءة مدة المقطع','Could not read clip duration'));
+  if(duration>VIDEO_MAX_SECONDS+0.5)
+    throw new Error(L('المقطع أطول من 30 ثانية — قصّه أولًا','Clip is longer than 30 seconds — trim it first'));
+  const poster=await captureVideoPoster(file);
+  let blob=null;
+  videoProgressSheet(2,L('جارٍ ضغط المقطع بجودة عالية…','Compressing clip in high quality…'));
+  try{
+    blob=await compressVideo(file,duration,p=>videoProgressSheet(2+p*68,L('جارٍ ضغط المقطع بجودة عالية…','Compressing clip in high quality…')));
+    // Never ship a bigger file than the original when the original
+    // already fits: keep the better quality of the two.
+    if(blob.size>file.size&&file.size<=VIDEO_MAX_BYTES)blob=file;
+  }catch(e){
+    closeVideoProgress();
+    if(file.size>VIDEO_MAX_BYTES)
+      throw new Error(L('جهازك ما يقدر يضغط المقطع وحجمه أكبر من 10MB — اختر مقطعًا أصغر','This device cannot compress the clip and it is over 10MB — pick a smaller clip'));
+    const mb=(file.size/1048576).toFixed(1);
+    if(!confirm(L(`الضغط التلقائي غير متاح على جهازك. بينرفع المقطع الأصلي بحجمه ${mb}MB كما هو، تمام؟`,
+      `Auto-compression is unavailable on this device. The original ${mb}MB clip will be uploaded as-is, OK?`)))
+      throw new Error(L('أُلغي الرفع','Upload cancelled'));
+    blob=file;
+  }
+  if(blob.size>VIDEO_MAX_BYTES){closeVideoProgress();
+    throw new Error(L('المقطع بعد الضغط أكبر من 10MB — اختر مقطعًا أقصر','Clip is over 10MB after compression — pick a shorter clip'));}
+  videoProgressSheet(72,L('جارٍ رفع المقطع…','Uploading clip…'));
+  try{
+    const d=await uploadVideoBlob(blob,duration,p=>videoProgressSheet(72+p*28,L('جارٍ رفع المقطع…','Uploading clip…')));
+    videoProgressSheet(100,L('تم','Done'));
+    return {...d,poster,duration:d.duration||Math.round(duration*10)/10};
+  }finally{setTimeout(closeVideoProgress,350);}
+}
+function pickVideo(cb){
+  pickFile('video/mp4,video/webm,video/quicktime',async f=>{
+    try{cb(await processAndUploadVideo(f));}
+    catch(e){closeVideoProgress();toast(e.message||L('تعذر رفع المقطع','Could not upload the clip'));}
+  });
+}
 function pickMedia(cb){
-  pickFile('image/*,video/mp4,video/webm',async f=>{
+  pickFile('image/*,video/mp4,video/webm,video/quicktime',async f=>{
     if(f.type.startsWith('video/')){
-      if(f.size>1000000){toast(L('الفيديو كبير — الحد ~1MB، اختر مقطعًا أقصر','Video too large — about 1MB max'));return;}
-      const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);
+      try{const d=await processAndUploadVideo(f);cb(d.url,{poster:d.poster,duration:d.duration,videoHash:d.videoHash});}
+      catch(e){closeVideoProgress();toast(e.message||L('تعذر رفع المقطع','Could not upload the clip'));}
     }else{try{cb(await fileToDataUrl(f,1600));}catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}}
   });
 }
-const mediaHtml=(m,cls='cover-media')=>!m?'':String(m).startsWith('data:video/')
-  ?`<video class="${cls}" src="${m}" controls playsinline preload="metadata"></video>`
+const fmtClipDur=s=>{s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const mediaHtml=(m,cls='cover-media',poster='',duration=0)=>!m?'':(String(m).startsWith('data:video/')||String(m).startsWith('/vid/'))
+  ?`<span class="clip-wrap"><video class="${cls}" src="${esc(m)}" ${poster?`poster="${esc(poster)}"`:''} controls playsinline preload="metadata"></video>${duration?`<span class="clip-dur">${fmtClipDur(duration)}</span>`:''}</span>`
   :`<img class="${cls}" src="${m}" alt="">`;
 function bgPickerHtml(current,onPick){
   const sw=(val,cls,style,label)=>`<button type="button" class="bg-swatch ${cls||''} ${current===val?'on':''}"
@@ -8404,9 +8646,9 @@ function edPickBg(val){
 }
 function coverMediaHtml(){
   const d=ED.data;
-  if(d.coverMedia)return `<div class="ed-card">${mediaHtml(d.coverMedia)}
-    <button class="btn red" style="margin-top:8px" onclick="ED.data.coverMedia='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الوسائط','Remove media')}</button></div>`;
-  return `<button type="button" class="ed-dashed gray" onclick="pickMedia(m=>{ED.data.coverMedia=m;edQueueSave();renderRichEditor();})">
+  if(d.coverMedia)return `<div class="ed-card">${mediaHtml(d.coverMedia,'cover-media',d.coverPoster,d.coverDuration)}
+    <button class="btn red" style="margin-top:8px" onclick="ED.data.coverMedia='';ED.data.coverPoster='';ED.data.coverDuration=0;edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الوسائط','Remove media')}</button></div>`;
+  return `<button type="button" class="ed-dashed gray" onclick="pickMedia((m,meta)=>{ED.data.coverMedia=m;ED.data.coverPoster=(meta&&meta.poster)||'';ED.data.coverDuration=(meta&&meta.duration)||0;edQueueSave();renderRichEditor();})">
     ${icon('camera',22)} ${L('إضافة صور أو فيديو','Add Images or Videos')}</button>`;
 }
 function inlineImageHtml(){
@@ -8427,7 +8669,7 @@ const clone=x=>JSON.parse(JSON.stringify(x||null));
 function richDataFrom(kind,src){
   src=src||{};
   const d={title:src.title||'',body:src.body||'',category:src.category||'',background:src.background||'',
-    coverMedia:src.coverMedia||'',inlineImage:src.inlineImage||'',image:src.image||'',
+    coverMedia:src.coverMedia||'',coverPoster:src.coverPoster||'',coverDuration:src.coverDuration||0,inlineImage:src.inlineImage||'',image:src.image||'',
     quizQuestions:[],options:[],optionImages:(src.optionImages||[]).slice(),
     pollDurationDays:src.pollDurationDays||7,blogBlocks:[],visibility:src.visibility||'everyone',
     durationDays:src.durationDays!==undefined?src.durationDays:(src.expiresAt?7:0),
@@ -8465,7 +8707,7 @@ function edPayload(){
   const d=ED.data;
   const pairs=d.options.map((t,i)=>({t:t.trim(),img:d.optionImages[i]||''})).filter(x=>x.t);
   return {type:ED.kind,title:d.title.trim(),body:d.body,category:d.category,background:d.background,
-    coverMedia:d.coverMedia,inlineImage:d.inlineImage,image:d.image,
+    coverMedia:d.coverMedia,coverPoster:d.coverPoster,coverDuration:d.coverDuration,inlineImage:d.inlineImage,image:d.image,
     quizQuestions:d.quizQuestions.map(q=>({id:q.id,text:q.text.trim(),image:q.image,
       options:q.options.map(o=>o.trim()).filter(Boolean),correct:q.correct})),
     options:pairs.map(x=>x.t),optionImages:pairs.map(x=>x.img),
@@ -8522,7 +8764,7 @@ async function edPublish(publishNow=false,btn=null){
 function edPreview(){
   const p=edPayload();
   const fake={id:0,communityId:ED.cid,authorId:me.id,author:me,authorLevel:1,type:ED.kind,preview:true,
-    title:p.title,body:p.body,image:p.image,coverMedia:p.coverMedia,inlineImage:p.inlineImage,
+    title:p.title,body:p.body,image:p.image,coverMedia:p.coverMedia,coverPoster:p.coverPoster,coverDuration:p.coverDuration,inlineImage:p.inlineImage,
     background:p.background,category:p.category,blogBlocks:p.blogBlocks,gallery:p.gallery,
     keywords:p.keywords,infoFields:p.infoFields,visibility:p.visibility,
     quizQuestions:p.quizQuestions.filter(q=>q.text),quizResult:null,
@@ -12557,6 +12799,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='album'&&Array.isArray(m.images)&&m.images.length?`<div class="chat-album n${Math.min(m.images.length,4)}">${m.images.map(src=>`<img draggable="false" loading="lazy" decoding="async" src="${src}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`).join('')}</div>`
+    :m.type==='video'&&m.video?`<div class="chat-clip">${mediaHtml(m.video.url,'chat-video',m.video.poster,m.video.duration)}</div>`
     :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
@@ -12573,7 +12816,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   return `<div class="msg-row ${mine?'me':''} ${mentionedMe?'mentioned-me':''} ${opts.grouped?'grouped':''} ${opts.fresh?'fresh':''} ${m.pending?'pending':''} ${m.failed?'failed':''}" id="msg-${m.id}" data-msg-id="${m.id}" data-msg-body="${esc(String(m.body||'').slice(0,200))}" data-msg-author="${esc(authorName)}" data-msg-author-id="${m.authorId}" data-msg-type="${esc(m.type||'text')}" data-client-id="${esc(m.clientId||'')}">${avatarBtn}
    <div class="msg-main">
     <div class="msg-meta-top"><span class="who" dir="auto" title="${L('عرض البروفايل','View profile')}" onclick="event.stopPropagation();openChatProfile(${m.authorId},${cid||'null'},${profileCtx})" style="color:${esc(chatNameColor(author))}">${nameTextHtml(author,authorName)}</span>${isRoomHost?`<span class="host-pill">${L('الهوست','Host')}</span>`:''}${cid&&author&&author.level?lvBadge(author.level,18):''}${chatNameBadge(author)}${leftCommunityHtml(author)}</div>
-    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
+    <div class="bubble ${(m.type==='sticker'||m.type==='image'||m.type==='album'||m.type==='video')?'sticker-bubble':''} ${m.type==='audio'?'voice-bubble':''} ${m.type==='poll'?'poll-bubble':''} ${m.type==='game'?'game-bubble':''} ${!bub&&m.type!=='sticker'&&m.type!=='poll'&&m.type!=='game'&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'?'basic-bubble':''}" style="${m.type==='sticker'||m.type==='poll'||m.type==='game'||m.type==='image'||m.type==='album'||m.type==='audio'?'':bubbleCss(bub)}${mine&&!bub&&m.type!=='image'&&m.type!=='album'&&m.type!=='audio'&&m.authorBubbleColor?';background:'+m.authorBubbleColor+'!important;color:#fff!important':''}">
      ${m.quote?`<div class="quote" dir="auto"><b>${esc(resetNameLabel(m.quote.authorName))}:</b> <span class="quote-text" dir="auto">${esc(m.quote.body)}</span></div>`:''}${content}${linkPreviewHtml(m)}
     </div>
     ${msgReactionsHtml(m)}
@@ -13057,6 +13300,7 @@ function openComposerPlus(target,id,cid){
   ${item(L('ستايل فقاعة الشات','Chat Bubble Style','Estilo de burbuja'),`openComposerBubble('${target}',${id},${cid||'null'})`)}
   ${item(L('كاميرا','Camera','Cámara'),`closeSheet();composerCamera('${target}',${id},${cid||'null'})`)}
   ${item(L('المعرض','Gallery','Galería'),`attachComposerImage('${target}',${id},${cid||'null'});closeSheet()`)}
+  ${item(L('مقطع (30 ثانية)','Clip (30s)','Clip (30s)'),`closeSheet();attachComposerVideo('${target}',${id},${cid||'null'})`)}
   ${item('① '+L('صورة أو فيديو عرض مرة واحدة','View once photo or video','Foto o video de una vista'),`closeSheet();composerViewOnce('${target}',${id},${cid||'null'})`)}
   ${target==='room'?item(L('إنشاء تصويت','Create poll','Crear encuesta'),`openChatPollCreate('${target}',${id},${cid||'null'})`):''}
   ${item(L('ألعاب مصغرة','Mini-games','Minijuegos'),`openChatMiniGames('${target}',${id},${cid||'null'})`)}
@@ -13539,6 +13783,21 @@ async function sendChatImages(imgs,ctx){
   }
   try{await sendChatPayload(payload,optimistic);}
   catch(e){/* failed bubble stays with retry */}
+}
+function attachComposerVideo(target,id,cid){
+  pickVideo(async d=>{
+    const ctx={target,id,cid:cid||null};
+    const payload={type:'video',videoHash:d.videoHash,poster:d.poster,quoteId:quoteMsg?quoteMsg.id:null};
+    const optimistic={type:'video',body:'مقطع',image:d.poster,video:{hash:d.videoHash,url:d.url,poster:d.poster,duration:d.duration,size:d.size,mime:d.mime}};
+    clearQuote();closeStickerPanel();
+    if(!chatState||chatState.target!==target||chatState.id!==id){
+      try{await post(chatEndpoint(target,id),{...payload,communityId:cid||undefined});await reopenChat(ctx);}
+      catch(e){toast(e.message);}
+      return;
+    }
+    try{await sendChatPayload(payload,optimistic);}
+    catch(e){/* failed bubble stays with retry */}
+  });
 }
 async function sendChatImage(image,ctx){
   const st=ctx||stickerPanelState; if(!st||!image)return;
