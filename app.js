@@ -23434,13 +23434,15 @@ function closeStoryTextEditor(){
   const ed=document.getElementById('storyTextEditor');if(ed)ed.remove();
   renderStoryEditor();
 }
-/* ✕ inside the text editor: the editor's own ✕ sits under this overlay
-   and never receives the tap, so exit from here back to the camera,
-   exactly where the editor ✕ goes. */
+/* ✕ inside the text editor (owner 2026-12-29): delete the text only
+   and return to the story editor — the base photo/video stays. It used
+   to jump back to the camera, which threw the whole story away. */
 function exitStoryTextEditor(){
   if(window.__storyTeCleanup)window.__storyTeCleanup();
   const ed=document.getElementById('storyTextEditor');if(ed)ed.remove();
-  renderStoryCamera();
+  storyDraft.text=storyTextDefaults();
+  if((storyDraft.items||[]).some(Boolean))renderStoryEditor();
+  else renderStoryCamera();
 }
 function openStoryLocationForm(ctx){
   const panel=storyPanel('storyLocationPanel',L('الموقع','Location','Ubicación','Local','Место'),`
