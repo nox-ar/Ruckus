@@ -17406,8 +17406,8 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
     ${isMe?profileVisitorsBtn(visitorsToday||0,'',visitorsCid||null):''}
     ${inviteCountVisible===true?`<div style="position:absolute;top:calc(54px + var(--sat,0px));inset-inline-end:56px;z-index:2"><span class="profile2-status" style="height:34px;box-sizing:border-box;padding:0 10px;margin:0" title="${L('عدد من دعوتهم','People you invited')}">${icon('users',13)} ${inviteCount||0} ${L('دعوة','invites')}</span></div>`:''}
     <div class="profile2-center">${center}</div>
-    <div class="profile2-ribbons">${ribbons}</div>
-    <div class="profile2-stats">${stats}</div>
+    ${ribbons?`<div class="profile2-ribbons">${ribbons}</div>`:''}
+    ${stats?`<div class="profile2-stats">${stats}</div>`:''}
   </div>`;
 }
 function profileTitlesHtml(titles,featured){
@@ -17533,7 +17533,8 @@ function scheduleMemberSinceRefresh(){
     scheduleMemberSinceRefresh();
   },Math.max(1000,next-now));
 }
-function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content,wiki,font,bioImages,gallery}){
+function profile2Lower({music,song,isMe,cid,title,badges,bio,joinedAt,fab,tabs,content,wiki,font,bioImages,gallery,officialOnly}){
+  if(officialOnly)return `<div class="profile2-lower">${tabs||''}${content||''}</div>`;
   if(joinedAt)scheduleMemberSinceRefresh();
   return `<div class="profile2-lower">
     <h3>Music</h3>
@@ -19651,12 +19652,13 @@ async function openGlobalProfile(uid,opts={}){
   if(isMe){me.coins=u.coins;me.visibility=u.visibility;me.plus=!!u.plus;me.plusLogoVisible=u.plusLogoVisible!==false;me.plusUntil=+u.plusUntil||0;}
   const plusPlan=(boot&&boot.plusPlan)||{price:500,days:30};
   donateProfileCache[u.id]={id:u.id,name:gu.name,username:u.username||'',avatar:gu.avatar,color:u.color,accent:gu.accent,frame:u.frame,plus:!!u.plus,plusLogoVisible:u.plusLogoVisible!==false,online:!!u.online};
+  const official=isRuckusOfficialUser(u);
   const byType=t=>d.posts.filter(p=>t.includes(p.type));
   if(!['wall','stories'].includes(globalProfileTab))globalProfileTab='wall';
-  const tabs=[['wall',L('الحائط','Wall','Muro')],['stories',L('القصص','Stories','Historias')]];
+  const tabs=official?[['posts',L('المنشورات','Posts')]]:[['wall',L('الحائط','Wall','Muro')],['stories',L('القصص','Stories','Historias')]];
   const postList=list=>list.length?list.map(p=>postHtml(p)).join(''):`<p class="gp-empty">${L('لا محتوى بعد','Nothing here yet')}</p>`;
-  const content=
-    globalProfileTab==='stories'?postList(byType(['story']))
+  const content=official?postList(d.posts.filter(p=>p.type!=='wiki'))
+    :globalProfileTab==='stories'?postList(byType(['story']))
     :`${d.wall.map(w=>`<div class="gp-wall-comment">${avatar(w.author,30)}<span><b>${nameTextHtml(w.author,w.author?w.author.name:L('عضو','Member'))}:</b> ${esc(w.body)}</span></div>`).join('')||`<p class="gp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</p>`}
       ${!isMe?`<div class="row" style="margin-top:9px"><input id="wallBody" placeholder="${L('اكتب على الحائط…','Write on the wall…')}" style="margin:0;background:#ffffff14;color:#fff"><button class="btn primary" onclick="postWall(${u.id})">${L('نشر','Post')}</button></div>`:''}`;
   const coverStyle=gp.cover?(gp.cover.startsWith('#')?`background:${esc(gp.cover)}`:`background-image:url(${gp.cover});background-size:cover;background-position:center`):'';
@@ -19674,25 +19676,25 @@ async function openGlobalProfile(uid,opts={}){
         <div class="gp-avatar"><span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92)}</button>`}</span></div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(gu.name)}</span>`:esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
         <div class="gp-username" dir="ltr">${esc(u.username||'')}</div>
-        ${gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
-        <div class="gp-follows">
+        ${!official&&gp.title?`<div><span class="gp-title-chip">${esc(gp.title)}</span></div>`:''}
+        ${official?'':`<div class="gp-follows">
           <button type="button" data-follow-stat="followers" data-profile-uid="${uid}" onclick="openFollowList(${uid},'followers',null)"><b>${u.followers||0}</b>${followerLabel(u.followers||0)}</button>
           <button type="button" data-follow-stat="following" data-profile-uid="${uid}" onclick="openFollowList(${uid},'following',null)"><b>${u.following||0}</b>${followingLabel(u.following||0)}</button>
-        </div>
+        </div>`}
         ${isMe
           ?`<button type="button" class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)}<span>${L('تعديل البروفايل','Edit Profile','Editar perfil','Editar perfil','Изменить профиль')}</span></button>`
           :`<div class="gp-actions">
               ${profileFollowBtn(u,`openGlobalProfile(${u.id},{keepScroll:true})`)}
               ${isRuckusOfficialUser(u)?'':`<button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>`}
             </div>
-            ${gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
-        ${gp.inviteCountVisible===true?`<div style="margin-top:10px"><span class="badge-chip">${icon('users',16)} ${gp.inviteCount||0} ${L('دعوة','invites','invitaciones')}</span></div>`:''}
-        <div class="gp-bio"><h3>${L('النبذة','BIO','BIO','BIO','О СЕБЕ')}</h3>
+            ${!official&&gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
+        ${!official&&gp.inviteCountVisible===true?`<div style="margin-top:10px"><span class="badge-chip">${icon('users',16)} ${gp.inviteCount||0} ${L('دعوة','invites','invitaciones')}</span></div>`:''}
+        ${official?'':`<div class="gp-bio"><h3>${L('النبذة','BIO','BIO','BIO','О СЕБЕ')}</h3>
           ${isMe?`<button type="button" class="bio-tap" style="${profileFontCss(gp.font)}" onclick="openGlobalProfileEditor('gpe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${gp.bio?esc(gp.bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button>`
             :gp.bio?`<p style="${profileFontCss(gp.font)}">${esc(gp.bio)}</p>`:`<p class="gp-bio-empty">${L('لا نبذة بعد','No bio yet')}</p>`}
           ${profileBioImagesHtml(gp.bioImages)}${profileGalleryHtml(gp.gallery)}
         </div>
-        <div class="gp-music"><h3>${L('الموسيقى','Music','Música','Música','Музыка')}</h3>${profileMusicCard({music:gp.music,song:gp.profileSong||null,isMe,cid:'global'})}</div>
+        <div class="gp-music"><h3>${L('الموسيقى','Music','Música','Música','Музыка')}</h3>${profileMusicCard({music:gp.music,song:gp.profileSong||null,isMe,cid:'global'})}</div>`}
       </div>
     </div>
     <div class="gp-tabs-card">
@@ -20362,7 +20364,7 @@ async function openMemberProfile(cid,uid,opts={}){
   curComm=c;recordCommunityScreen({type:'member',cid,uid});syncGlobalNav();
   const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid)||(d.bannedMembers||[]).find(x=>x.id===uid);
   if(!m){toast(L('هذا العضو مو في المجتمع','This member is not in the community','Este miembro no está en la comunidad','Este membro não está na comunidade','Этот участник не в сообществе'));return openCommunity(cid);}
-  const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
+  const isMe=uid===me.id,official=isRuckusOfficialUser(m),note=official?{text:'',color:'#ffffff'}:(m.noteLocal||{text:'',color:'#ffffff'}),bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
   const pct=m.level>=20?100:Math.min(100,Math.max(8,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
   const viewerIsMod=['agent','leader','curator'].includes(c.role);
@@ -20390,8 +20392,8 @@ async function openMemberProfile(cid,uid,opts={}){
   let extra=null;
   try{extra=await api(`/api/communities/${cid}/profile-tabs?userId=${uid}`);}catch(e){extra={reposts:[],wall:[],wallCount:0,wallPolicy:m.wallCommentPolicy||'all',canComment:false,isOwner:isMe,blocked:false,previewing:isPreviewing(cid)};}
   memberProfileExtra={cid,uid,...extra};
-  if(!['posts','reposts','wall','saved'].includes(memberProfileTab)||(memberProfileTab==='saved'&&!isMe))memberProfileTab='posts';
-  const tabs=[['posts',L('المنشورات','Posts')+' '+myPosts.length],['reposts',L('إعادة النشر','Reposts')],['wall',L('الحائط','Wall')+' '+(extra.wallCount||0)],...(isMe?[['saved',L('المحفوظة','Saved')]]:[])];
+  if(official||!['posts','reposts','wall','saved'].includes(memberProfileTab)||(memberProfileTab==='saved'&&!isMe))memberProfileTab='posts';
+  const tabs=official?[['posts',L('المنشورات','Posts')+' '+myPosts.length]]:[['posts',L('المنشورات','Posts')+' '+myPosts.length],['reposts',L('إعادة النشر','Reposts')],['wall',L('الحائط','Wall')+' '+(extra.wallCount||0)],...(isMe?[['saved',L('المحفوظة','Saved')]]:[])];
   const pinnedPosts=(extra.pinnedPosts||[]);
   const pinnedIds=new Set(pinnedPosts.map(p=>p.id));
   const content=memberProfileTab==='posts'
@@ -20410,14 +20412,15 @@ async function openMemberProfile(cid,uid,opts={}){
   if(!isMe)recordProfileVisit(uid,cid);
   view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
     profile2Top({
-      back:`navBack()`,isMe,visibility:m.visibility,online:m.online,lastSeenAt:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:m.inviteCountVisible,
-      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:m.visitorsToday||0,visitorsCid:cid,
+      back:`navBack()`,isMe,visibility:m.visibility,online:official?false:m.online,lastSeenAt:official?null:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:official?false:m.inviteCountVisible,
+      menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:official?0:(m.visitorsToday||0),visitorsCid:cid,
       coverStyle:profileCoverStyle(bg,m.cover),
-      center:profile2Center(m,{note,noteClick:isMe?`openProfileEditor('community',${cid},'note')`:'',
-        level:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:m.titles,featured:m.featuredMember,avatarClick:isMe?'':`openOtherProfilePhoto('member',${cid},${uid})`,actions:profileActions(m,isMe,cid)}),
-      ribbons:profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null,(!isMe&&m.donationCoinVisible!==false)?(isPreviewing(cid)?`showPreviewJoinPrompt(${cid})`:`openDonate(${uid},${cid})`):null),
-      stats:profile2Stats(m.rep,m.following,m.followers,uid,cid)
+      center:profile2Center(m,{note,noteClick:official?'':(isMe?`openProfileEditor('community',${cid},'note')`:''),
+        level:official?null:{value:m.level,onclick:`openAchievements(${cid},${uid})`},pct,role:m.role,titles:official?[]:m.titles,featured:m.featuredMember,avatarClick:isMe?'':`openOtherProfilePhoto('member',${cid},${uid})`,actions:profileActions(m,isMe,cid)}),
+      ribbons:official?'':profile2Ribbons(m.streak,isMe?m.coins:null,isMe?'member:'+cid+':'+uid:null,(!isMe&&m.donationCoinVisible!==false)?(isPreviewing(cid)?`showPreviewJoinPrompt(${cid})`:`openDonate(${uid},${cid})`):null),
+      stats:official?'':profile2Stats(m.rep,m.following,m.followers,uid,cid)
     })+profile2Lower({
+      officialOnly:official,
       music:m.musicLocal||'',song:m.profileSong||null,isMe,cid,
       title:(m.titles&&m.titles.length)?'':m.titleLocal||(m.roleBadgeVisible===false?'':m.role==='agent'?'وكيل مجتمع '+c.name:m.role==='leader'?'القائد في '+c.name:m.role==='curator'?'منسق في '+c.name:''),
       badges:((m.badgesLocal&&m.badgesLocal.length)?`<div style="margin-top:14px">${m.badgesLocal.map(b=>`<span class="badge-chip" style="background:#f3f4f6;color:#333">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}</div>`:'')+peakBadgesHtml(m.peakBadges),
