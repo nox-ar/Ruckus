@@ -5184,6 +5184,7 @@ function postView(p,meId,opts={}){
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
   const quizAttempt=p.type==='quiz'&&meId?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
+  const quizTopPlayers=p.type==='quiz'?(p.votes||[]).filter(v=>v.answers||v.points!==undefined).slice().sort((a,b)=>(b.points||0)-(a.points||0)).slice(0,10).map(v=>{const vm=memberOf(v.userId,p.communityId);const vu=vm?memberView(vm,meId):publicUser(userById(v.userId),meId);return {user:slimUserView(vu),points:+v.points||0,correctCount:+v.correctCount||0,total:+v.total||quizQuestions.length};}).filter(x=>x.user):[];
   const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
     total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null,
     attempts:Math.max(1,+myVote.attempts||1),lastPoints:myVote.lastPoints===undefined?(myVote.points||0):+myVote.lastPoints||0,
@@ -5196,7 +5197,7 @@ function postView(p,meId,opts={}){
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);const v=cm?memberView(cm,meId):publicUser(userById(uid),meId);return opts.list?slimUserView(v):v;}).filter(Boolean),
     canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),...(opts.list?{}:(()=>{const seen=new Set(),givers=[];for(const x of state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent'&&x.userId)){if(seen.has(x.userId))continue;seen.add(x.userId);if(givers.length<3){const gm=memberOf(x.userId,p.communityId);const gv=slimUserView(gm?memberView(gm,meId):publicUser(userById(x.userId),meId));if(gv)givers.push(gv);}}return {propsGiverCount:seen.size,propsGivers:givers};})()),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),profilePinnedByMe:!!(myMembership&&(myMembership.profilePostPins||[]).includes(p.id)),savedByMe:!!(myMembership&&(myMembership.savedPosts||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
-    quizQuestions,quizResult,quizProgress:quizAttempt?quizAttempt.answers:null,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
+    quizQuestions,quizResult,quizTopPlayers,quizProgress:quizAttempt?quizAttempt.answers:null,rawQuizQuestions:canEdit?(p.quizQuestions||[]):undefined,
     pollClosed:p.type==='poll'&&!!p.pollEndsAt&&p.pollEndsAt<=now(),
     scheduled:!!(p.scheduledAt&&p.scheduledAt>now()&&!p.publishedAt),
     canEdit,rawOptions:canEdit?(p.options||[]):undefined,correctIndex:canEdit?p.correct:undefined,editedAt:+p.editedAt||0,
@@ -12496,18 +12497,21 @@ async function redisCmd(cmd){
         return send(res,400,{error:'إجابة غير صحيحة'});
       if(!Array.isArray(p.quizAttempts))p.quizAttempts=[];
       let att=p.quizAttempts.find(a=>a.userId===me.id);
-      if(!att){att={userId:me.id,answers:Array(questions.length).fill(null),createdAt:now()};p.quizAttempts.push(att);}
-      if(att.answers.length!==questions.length)att.answers=Array(questions.length).fill(null);
+      if(!att){att={userId:me.id,answers:Array(questions.length).fill(null),answerPoints:Array(questions.length).fill(0),createdAt:now()};p.quizAttempts.push(att);}
+      if(att.answers.length!==questions.length){att.answers=Array(questions.length).fill(null);att.answerPoints=Array(questions.length).fill(0);} if(!Array.isArray(att.answerPoints)||att.answerPoints.length!==questions.length)att.answerPoints=Array(questions.length).fill(0);
       if(att.answers[qi]!==null&&att.answers[qi]!==undefined)
         return send(res,400,{error:'جاوبت على هذا السؤال خلاص'});
       att.answers[qi]=choice;
       const correct=choice===questions[qi].correct;
+      const elapsedMs=Math.max(0,Math.min(10000,body.elapsedMs===undefined?10000:+body.elapsedMs||0));
+      const earned=correct?Math.round(200-(elapsedMs/10000)*100):0;
+      att.answerPoints[qi]=earned;
       const done=att.answers.every(a=>a!==null&&a!==undefined);
       if(!done){save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:false,
-        answered:att.answers.filter(a=>a!==null&&a!==undefined).length,total:questions.length});}
+        answered:att.answers.filter(a=>a!==null&&a!==undefined).length,total:questions.length,earned});}
       const answers=att.answers.slice();
       const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
-      const points=correctCount*100+(questions.length-correctCount)*10;
+      const points=att.answerPoints.reduce((sum,x)=>sum+(+x||0),0);
       p.quizAttempts=p.quizAttempts.filter(a=>a!==att);
       if(!Array.isArray(p.votes))p.votes=[];
       let result=p.votes.find(v=>v.userId===me.id);
@@ -12518,7 +12522,7 @@ async function redisCmd(cmd){
       Object.assign(result,{choice:answers[0],answers,correctCount,total:questions.length,points,
         attempts:Math.max(0,+result.attempts||0)+1,lastPoints:points,lastCorrectCount:correctCount,updatedAt:now()});
       save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
-        post:postView(p,me.id),correctCount,total:questions.length,points,attempts:result.attempts});
+        post:postView(p,me.id),correctCount,total:questions.length,points,earned,attempts:result.attempts});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
@@ -12533,7 +12537,7 @@ async function redisCmd(cmd){
         if(answers.length!==questions.length||answers.some((a,i)=>!(a>=0&&a<questions[i].options.length)))
           return send(res,400,{error:'إجابات غير مكتملة أو غير صحيحة'});
         const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
-        const points=correctCount*100+(questions.length-correctCount)*10;
+        const points=correctCount*100;
         if(!Array.isArray(p.votes))p.votes=[];
         let result=existing;
         if(!result){result={userId:me.id,createdAt:now(),attempts:0};p.votes.push(result);
