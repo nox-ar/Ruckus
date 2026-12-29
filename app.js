@@ -19678,7 +19678,7 @@ async function openGlobalProfile(uid,opts={}){
           <button type="button" data-follow-stat="following" data-profile-uid="${uid}" onclick="openFollowList(${uid},'following',null)"><b>${u.following||0}</b>${followingLabel(u.following||0)}</button>
         </div>
         ${isMe
-          ?`<button class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)} ${L('تعديل البروفايل','Edit Profile')}</button>`
+          ?`<button type="button" class="gp-edit" onclick="openGlobalProfileEditor()">${icon('pencil',19)}<span>${L('تعديل البروفايل','Edit Profile','Editar perfil','Editar perfil','Изменить профиль')}</span></button>`
           :`<div class="gp-actions">
               ${profileFollowBtn(u,`openGlobalProfile(${u.id},{keepScroll:true})`)}
               ${isRuckusOfficialUser(u)?'':`<button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>`}
