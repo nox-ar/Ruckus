@@ -85,7 +85,7 @@ const PHRASE_TO_EN={},PHRASE_TO_AR={};
 PHRASES.forEach(([ar,en])=>{if(!(ar in PHRASE_TO_EN))PHRASE_TO_EN[ar]=en;
   if(!(en in PHRASE_TO_AR))PHRASE_TO_AR[en]=ar;});
 const PHRASE_PATTERNS=[
- [/^نشط الآن (\d+)$/,'Active now $1',/^Active now (\d+)$/,'نشط الآن $1'],
+ [/^متصل (\d+)$/,'Online $1',/^Online (\d+)$/,'متصل $1'],
  [/^(\d+) عضو$/,'$1 members',/^(\d+) members$/,'$1 عضو'],
  [/^(\d+) عملة$/,'$1 coins',/^(\d+) coins$/,'$1 عملة'],
  [/^حد يومي (\d+)$/,'Daily cap $1',/^Daily cap (\d+)$/,'حد يومي $1'],
@@ -6202,7 +6202,7 @@ function commCardHtml(c,extra=''){
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(c.name)}">
     <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
     <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
-    <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('نشط الآن','Active now')} ${active}</div>`:''}</div>
+    <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(c.name)}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('متصل','Online','En línea','Online','Онлайн')} ${active}</div>`:''}</div>
   </div>`;
 }
 function bannerScene(c,opts){
