@@ -5163,6 +5163,18 @@ function internalLinkPreview(target, me) {
       comments:state.comments.filter(cm => cm.postId === p.id).length,
       updatedAt:+p.editedAt || +p.createdAt || 0};
   }
+  if ((m = hash.match(/^story\/(\d+)\/(\d+)$/))) {
+    const st = (state.stories || []).find(x => x.id === +m[2] && x.userId === +m[1]);
+    if (!st || !me || !storyVisibleTo(st, me)) return {internal:true, unavailable:true};
+    const author = userById(st.userId);
+    const first = (st.items || [])[0] || {};
+    const image = first.type === 'video' ? (first.poster || '') : (first.src || '');
+    return {internal:true, kind:'story', userId:st.userId, storyId:st.id,
+      title:(author && author.name) || '',
+      image:(image && !String(image).startsWith('data:video/') ? image : '') || (author && author.avatar) || '',
+      authorName:(author && author.name) || '', authorAvatar:(author && author.avatar) || '',
+      username:(author && author.username) || '', expiresAt:+st.expiresAt || 0};
+  }
   if ((m = hash.match(/^member\/(\d+)\/(\d+)$/))) {
     const cid = +m[1], comm = state.communities.find(c => c.id === cid);
     const mem = memberOf(+m[2], cid);
