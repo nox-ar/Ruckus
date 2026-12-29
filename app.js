@@ -21568,8 +21568,55 @@ bootApp().catch(()=>{if(!me)renderGuestExplore().catch(()=>renderAuth('signup'))
    24h expiry (server), gradient ring on the profile picture. */
 window.__storyRingIds=window.__storyRingIds||new Set();
 let storyGroups=[],storyLoadedAt=0;
+/* Instagram filters from the instagram.css library (picturepan2,
+   MIT — vendored namespaced in app.css as .story-igf-*): the class
+   on the media cell does filter + colour overlay, exactly like the
+   library's <figure class="filter-…">. Legacy keys stay renderable
+   for old stories but are no longer offered. */
+const STORY_IG_FILTERS=["1977", "aden", "amaro", "ashby", "brannan", "brooklyn", "charmes", "clarendon", "crema", "dogpatch", "earlybird", "gingham", "ginza", "hefe", "helena", "hudson", "inkwell", "juno", "kelvin", "lark", "lofi", "ludwig", "maven", "mayfair", "moon", "nashville", "perpetua", "poprocket", "reyes", "rise", "sierra", "skyline", "slumber", "stinson", "sutro", "toaster", "valencia", "vesper", "walden", "willow", "xpro-ii"];
 const STORY_FILTER_DEFS=[
  ['none',L('طبيعي','Normal','Normal','Normal','Обычный'),'none'],
+ ['1977','1977','none',1],
+ ['aden','Aden','none',1],
+ ['amaro','Amaro','none',1],
+ ['ashby','Ashby','none',1],
+ ['brannan','Brannan','none',1],
+ ['brooklyn','Brooklyn','none',1],
+ ['charmes','Charmes','none',1],
+ ['clarendon','Clarendon','none',1],
+ ['crema','Crema','none',1],
+ ['dogpatch','Dogpatch','none',1],
+ ['earlybird','Earlybird','none',1],
+ ['gingham','Gingham','none',1],
+ ['ginza','Ginza','none',1],
+ ['hefe','Hefe','none',1],
+ ['helena','Helena','none',1],
+ ['hudson','Hudson','none',1],
+ ['inkwell','Inkwell','none',1],
+ ['juno','Juno','none',1],
+ ['kelvin','Kelvin','none',1],
+ ['lark','Lark','none',1],
+ ['lofi','Lo-Fi','none',1],
+ ['ludwig','Ludwig','none',1],
+ ['maven','Maven','none',1],
+ ['mayfair','Mayfair','none',1],
+ ['moon','Moon','none',1],
+ ['nashville','Nashville','none',1],
+ ['perpetua','Perpetua','none',1],
+ ['poprocket','Poprocket','none',1],
+ ['reyes','Reyes','none',1],
+ ['rise','Rise','none',1],
+ ['sierra','Sierra','none',1],
+ ['skyline','Skyline','none',1],
+ ['slumber','Slumber','none',1],
+ ['stinson','Stinson','none',1],
+ ['sutro','Sutro','none',1],
+ ['toaster','Toaster','none',1],
+ ['valencia','Valencia','none',1],
+ ['vesper','Vesper','none',1],
+ ['walden','Walden','none',1],
+ ['willow','Willow','none',1],
+ ['xpro-ii','X-Pro II','none',1],
  ['warm',L('دافئ','Warm','Cálido','Quente','Тёплый'),'sepia(.35) saturate(1.3) hue-rotate(-8deg) brightness(1.05)'],
  ['cool',L('بارد','Cool','Frío','Frio','Холодный'),'saturate(1.1) hue-rotate(12deg) brightness(1.03) contrast(1.05)'],
  ['mono',L('أبيض وأسود','B&W','B/N','P&B','Ч/Б'),'grayscale(1) contrast(1.08)'],
@@ -21577,6 +21624,27 @@ const STORY_FILTER_DEFS=[
  ['fade',L('باهت','Fade','Suave','Suave','Блёклый'),'contrast(.85) brightness(1.12) saturate(.75)'],
  ['noir',L('ليلي','Noir','Noir','Noir','Нуар'),'grayscale(.6) contrast(1.35) brightness(.88)']];
 const storyFilterCss=k=>(STORY_FILTER_DEFS.find(f=>f[0]===k)||STORY_FILTER_DEFS[0])[2];
+const storyFilterClass=k=>STORY_IG_FILTERS.includes(k)?' story-igf story-igf-'+k:'';
+function storyFilterPickerHtml(fn){
+  const it=(storyDraft.items||[]).find(i=>i&&(i.src||i.poster));
+  const sample=it?`<img src="${esc(it.type==='video'?(it.poster||''):it.src)}" alt="">`
+    :'<span class="story-filter-sample"></span>';
+  return `<div class="story-filter-strip">${STORY_FILTER_DEFS
+    .filter(f=>f[0]==='none'||f[3]).map(f=>
+    `<button class="story-filter-item${storyDraft.filter===f[0]?' on':''}"
+      onclick="${fn}('${f[0]}')">
+      <span class="story-filter-thumb${storyFilterClass(f[0])}">${sample}</span>
+      <small>${f[1]}</small></button>`).join('')}</div>`;
+}
+function applyStoryFilterClasses(root,k){
+  if(!root)return;
+  root.querySelectorAll('.story-grid-cell,.story-cam-cell.filled,.story-cam-cell.current,.story-cam-wrap')
+    .forEach(c=>{
+      c.className=c.className.replace(/\s*story-igf(-[a-z0-9-]+)?/g,'');
+      if(storyFilterClass(k))c.className+=storyFilterClass(k);});
+  root.querySelectorAll('#storyStage .story-grid-cell img,#storyStage .story-grid-cell video,.story-cam-cell img,.story-cam-cell video')
+    .forEach(m=>m.style.filter=storyFilterCss(k));
+}
 /* Instagram text fonts (owner screenshot 2026-12-29): the carousel
    names stay English like Instagram's — Modern, Classic, Signature… */
 const STORY_FONT_DEFS=[
@@ -21937,7 +22005,7 @@ function renderStoryCamera(){
   storyCreatorOpen=true;storyDraft.screen='camera';
   const d=storyDraft;
   const el=storyOverlayShell(`
-   ${storyCells()>1?'':`<video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video>`}
+   ${storyCells()>1?'':`<div class="story-cam-wrap${storyFilterClass(d.filter)}"><video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video></div>`}
    <div class="story-cam-fallback" id="storyCamFallback" hidden>
      <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
    </div>
@@ -21990,16 +22058,17 @@ function openStoryEffects(){
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyEffectsPanel">
     <div class="story-layout-picker-head"><b>Effects</b>
     <button class="story-round-btn" onclick="document.getElementById('storyEffectsPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    <div class="story-chip-row">${STORY_FILTER_DEFS.map(f=>
-      `<button class="story-chip${storyDraft.filter===f[0]?' on':''}" onclick="setStoryCamFilter('${f[0]}')">${f[1]}</button>`).join('')}</div></div>`);
+    ${storyFilterPickerHtml('setStoryCamFilter')}</div>`);
 }
 function setStoryCamFilter(k){
   storyDraft.filter=k;
   const video=document.getElementById('storyCamVideo');
   if(video)video.style.filter=storyFilterCss(k);
+  applyStoryFilterClasses(storyEl(),k);
   const panel=document.getElementById('storyEffectsPanel');
-  if(panel)panel.querySelectorAll('.story-chip').forEach((c,i)=>
-    c.classList.toggle('on',STORY_FILTER_DEFS[i][0]===k));
+  if(panel)panel.querySelectorAll('.story-filter-item').forEach((c,i)=>
+    c.classList.toggle('on',
+      STORY_FILTER_DEFS.filter(f=>f[0]==='none'||f[3])[i][0]===k));
 }
 function openStorySettings(){
   const old=document.getElementById('storySettingsPanel');if(old){old.remove();return;}
@@ -22173,7 +22242,7 @@ function storyCamGridHtml(){
      const inner=it?storyMediaHtml(it,storyDraft.filter)
        :i===next?`<video id="storyCamVideo" class="story-cam-video in-cell" autoplay playsinline muted></video>`
        :`<span class="story-cell-plus">+</span>`;
-     return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}"
+     return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}${it||i===next?storyFilterClass(storyDraft.filter):''}"
        style="grid-area:${a}" onclick="storyCellTap(${i})"
        aria-label="${L('خانة','Cell')} ${i+1}">${inner}</button>`;}).join('')}
   </div>`;
@@ -22241,10 +22310,11 @@ function storyCellGallery(i){
   storyPickGallery(i);
 }
 function cycleStoryFilter(){
-  const keys=STORY_FILTER_DEFS.map(f=>f[0]);
+  const keys=STORY_FILTER_DEFS.filter(f=>f[0]==='none'||f[3]).map(f=>f[0]);
   storyDraft.filter=keys[(keys.indexOf(storyDraft.filter)+1)%keys.length];
   const video=document.getElementById('storyCamVideo');
   if(video)video.style.filter=storyFilterCss(storyDraft.filter);
+  applyStoryFilterClasses(storyEl(),storyDraft.filter);
   const def=STORY_FILTER_DEFS.find(f=>f[0]===storyDraft.filter);
   toast(def?def[1]:storyDraft.filter);
 }
@@ -22435,7 +22505,7 @@ function storyGridHtml(items,layout,filter){
   return `<div class="story-grid" style="${storyAreasStyle(def)}">
    ${areas.map((a,i)=>{
      const it=(items||[])[i];
-     return it?`<div class="story-grid-cell" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`
+     return it?`<div class="story-grid-cell${storyFilterClass(filter)}" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`
        :`<button class="story-grid-cell empty" style="grid-area:${a}" onclick="storyDraft.target=${i};storyPickGallery(${i})">+</button>`;}).join('')}
   </div>`;
 }
@@ -23283,7 +23353,7 @@ function openStoryTextEditor(){
   ta.addEventListener('input',apply);
   /* Pinch anywhere on the editor (not the tools) resizes the text,
      same as pinching it placed on the story. */
-  bindStoryTextPinch(document.getElementById('storyTextEditor'),t,apply);
+  bindStoryTextPinch(document.getElementById('storyTextEditor'),t,apply,ta);
   document.getElementById('storyTeColorInput').addEventListener('input',e=>storyTextSetColor(e.target.value));
   const sel=document.querySelector('#storyTeFonts .on');
   if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
@@ -23905,8 +23975,7 @@ function openStoryFiltersPanel(){
   el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyFiltersPanel">
     <div class="story-layout-picker-head"><b>${L('الفلاتر','Filters')}</b>
     <button class="story-round-btn" onclick="document.getElementById('storyFiltersPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    <div class="story-chip-row">${STORY_FILTER_DEFS.map(f=>
-      `<button class="story-chip${storyDraft.filter===f[0]?' on':''}" onclick="setStoryFilter('${f[0]}')">${f[1]}</button>`).join('')}</div></div>`);
+    ${storyFilterPickerHtml('setStoryFilter')}</div>`);
 }
 function openStoryLayoutPanel(){
   const old=document.getElementById('storyLayoutPanel');if(old){old.remove();return;}
@@ -24007,34 +24076,72 @@ function toggleStoryMute(){
   storyDraft.muted=!storyDraft.muted;
   renderStoryEditor();
 }
-/* Pinch helper: two pointers on el scale obj.size (14–100px),
-   midpoint stays the anchor; one pointer is left to the caller. */
-function bindStoryTextPinch(el,obj,onChange){
+/* Pinch helper: two fingers resize obj.size (14–100px) like
+   Instagram. Touch events on the CONTAINER (stage/editor), not just
+   the small text box: one finger on the text and the other anywhere
+   else still counts — binding to the box alone meant the second
+   finger usually landed outside it and nothing happened on iOS.
+   Pointer events are the desktop fallback; touch wins when present
+   so Android does not double-fire. */
+function bindStoryTextPinch(el,obj,onChange,hit){
   if(!el||!obj)return;
-  const pts=new Map();let startDist=0,startSize=0;
+  const pts=new Map();let startDist=0,startSize=0,pinching=false,lastTouch=0;
+  const flagEl=hit||el;
+  const dist=()=>{const [a,b]=[...pts.values()];
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));};
+  const begin=()=>{
+    if(hit&&![...pts.values()].some(p=>p.onHit))return false;
+    if(!hit&&[...pts.values()].every(p=>p.inTools))return false;
+    startDist=dist();startSize=obj.size||34;pinching=true;
+    flagEl.dataset.pinched='1';return true;
+  };
+  const move=()=>{
+    if(!pinching||pts.size!==2||!startDist)return;
+    obj.size=Math.round(Math.min(100,Math.max(14,startSize*dist()/startDist)));
+    if(onChange)onChange();
+  };
+  const end=()=>{
+    if(pts.size<2){pinching=false;startDist=0;
+      setTimeout(()=>{delete flagEl.dataset.pinched;},400);}
+  };
+  const onHit=t=>!!(hit&&t.target&&hit.contains(t.target));
+  const inTools=t=>!!(t.target&&t.target.closest&&
+    t.target.closest('button,input,.story-te-bottom'));
+  el.addEventListener('touchstart',e=>{
+    lastTouch=Date.now();
+    for(const t of e.changedTouches)
+      pts.set('t'+t.identifier,{x:t.clientX,y:t.clientY,
+        onHit:onHit(t),inTools:inTools(t)});
+    if(pts.size===2&&begin())e.preventDefault();
+  },{passive:false});
+  el.addEventListener('touchmove',e=>{
+    lastTouch=Date.now();
+    for(const t of e.changedTouches){
+      const p=pts.get('t'+t.identifier);
+      if(p){p.x=t.clientX;p.y=t.clientY;}}
+    if(pinching){e.preventDefault();e.stopPropagation();move();}
+  },{passive:false});
+  const tEnd=e=>{
+    lastTouch=Date.now();
+    for(const t of e.changedTouches)pts.delete('t'+t.identifier);
+    end();
+  };
+  el.addEventListener('touchend',tEnd);
+  el.addEventListener('touchcancel',tEnd);
   el.addEventListener('pointerdown',e=>{
-    if(e.target.closest&&e.target.closest('button,input,.story-te-bottom'))return;
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size===2){
-      const [a,b]=[...pts.values()];
-      startDist=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
-      startSize=obj.size||34;
-      el.dataset.pinched='1';
-    }
+    if(Date.now()-lastTouch<800)return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY,
+      onHit:onHit(e),inTools:inTools(e)});
+    if(pts.size===2)begin();
   });
   el.addEventListener('pointermove',e=>{
-    if(!pts.has(e.pointerId))return;
-    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size!==2||!startDist)return;
-    e.preventDefault();
-    const [a,b]=[...pts.values()];
-    const d=Math.hypot(a.x-b.x,a.y-b.y);
-    obj.size=Math.round(Math.min(100,Math.max(14,startSize*d/startDist)));
-    if(onChange)onChange();
+    if(Date.now()-lastTouch<800||!pts.has(e.pointerId))return;
+    const p=pts.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;
+    if(pinching){e.preventDefault();move();}
   });
-  const end=e=>{pts.delete(e.pointerId);if(pts.size<2)startDist=0;};
-  el.addEventListener('pointerup',end);
-  el.addEventListener('pointercancel',end);
+  const pEnd=e=>{pts.delete(e.pointerId);end();};
+  el.addEventListener('pointerup',pEnd);
+  el.addEventListener('pointercancel',pEnd);
 }
 function bindStoryTextDrag(){
   const stage=document.getElementById('storyStage');
@@ -24043,8 +24150,8 @@ function bindStoryTextDrag(){
   /* Drag with one finger, pinch with two to resize like Instagram;
      a clean tap opens the text editor. The box is width:max-content
      so sliding it under the side icons never re-wraps its shape. */
-  bindStoryTextPinch(txt,storyDraft.text,()=>{
-    txt.style.fontSize=(storyDraft.text.size||34)+'px';});
+  bindStoryTextPinch(stage,storyDraft.text,()=>{
+    txt.style.fontSize=(storyDraft.text.size||34)+'px';},txt);
   txt.addEventListener('pointerdown',e=>{
     e.preventDefault();txt.setPointerCapture(e.pointerId);
     const sx=e.clientX,sy=e.clientY;let moved=false;
@@ -24066,11 +24173,11 @@ function bindStoryTextDrag(){
 }
 function setStoryFilter(k){
   storyDraft.filter=k;
-  document.querySelectorAll('#storyStage .story-media,#storyStage img,#storyStage video')
-    .forEach(m=>m.style.filter=storyFilterCss(k));
+  applyStoryFilterClasses(storyEl(),k);
   const panel=document.getElementById('storyFiltersPanel');
-  if(panel)panel.querySelectorAll('.story-chip').forEach((c,i)=>
-    c.classList.toggle('on',STORY_FILTER_DEFS[i][0]===k));
+  if(panel)panel.querySelectorAll('.story-filter-item').forEach((c,i)=>
+    c.classList.toggle('on',
+      STORY_FILTER_DEFS.filter(f=>f[0]==='none'||f[3])[i][0]===k));
   else renderStoryEditor();
 }
 function setStoryFont(k){storyDraft.text.font=k;renderStoryEditor();}
