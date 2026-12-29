@@ -7323,7 +7323,7 @@ function postDonate(pid){
 function openWikiDescription(pid,cid){
   const p=(window._postCache||{})[pid];if(!p)return;
   openSheet(`<h3>${L('وصف المدخل','Entry description')}</h3>
-   <textarea id="wikiDesc" rows="5" maxlength="4000" placeholder="${L('اكتب وصف المدخل…','Write the entry description…')}">${esc(p.body||'')}</textarea>
+   <textarea id="wikiDesc" rows="5" maxlength="1000" placeholder="${L('اكتب وصف المدخل…','Write the entry description…')}">${esc(p.body||'')}</textarea>
    <div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>
    <button class="btn primary grow" onclick="saveWikiDescription(${pid},${cid})">${L('حفظ الوصف','Save description')}</button></div>`);
   const t=$('#wikiDesc');if(t)t.focus();
@@ -9163,7 +9163,7 @@ function renderRoomCreate(){
       <span class="rc-change">${icon('camera',17)} ${RC.cover?L('تغيير الغلاف','Change the cover'):L('أضف غلافًا (مطلوب)','Add a cover (required)')}</span></div>
     <div class="rc-field"><input placeholder="${L('العنوان','Title')}" value="${esc(RC.name)}" maxlength="40"
       oninput="RC.name=this.value"></div>
-    <div class="rc-field"><textarea rows="5" style="margin:0" maxlength="4000"
+    <div class="rc-field"><textarea rows="5" style="margin:0" maxlength="1000"
       placeholder="${L('اكتب رسالة الترحيب، وصِف موضوع الدردشة أو قوانينها…','Write a welcome message, describe the chat topic or its rules…')}"
       oninput="RC.desc=this.value">${esc(RC.desc)}</textarea></div>
     <div style="padding:2px 18px 0;font-weight:700;font-size:calc(13px*var(--fs,1))">${L('خلفية الغرفة','Chat background')}</div>
@@ -12146,7 +12146,7 @@ async function pollChat(){
   if(d.editedUpdates&&d.editedUpdates.length){
     for(const u of d.editedUpdates){
       const m=st.messages.find(x=>x.id===u.id);
-      if(m&&m.body!==u.body){m.body=u.body;m.edited=true;m.editedAt=u.editedAt;
+      if(m&&(m.body!==u.body||u.type==='album')){m.body=u.body;if(u.type){m.type=u.type;m.images=u.images;m.image=u.image;}m.edited=!!u.edited;m.editedAt=u.editedAt;
         const el=document.getElementById('msg-'+m.id);
         if(el)el.outerHTML=msgRow(m,st.target==='room'?st.id:null,st.cid,{dm:st.target==='dm',dmUserId:st.target==='dm'?st.id:null});}
     }
@@ -14022,7 +14022,7 @@ function openPendingMessageMenu(clientId){
 function editChatMessage(mId){
   const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;if(!m)return;
   openSheet(`<h3>${L('تعديل الرسالة','Edit message')}</h3>
-   <textarea id="editMsgText" rows="4" maxlength="4000" style="width:100%;box-sizing:border-box">${esc(m.body||'')}</textarea>
+   <textarea id="editMsgText" rows="4" maxlength="1000" style="width:100%;box-sizing:border-box">${esc(m.body||'')}</textarea>
    <button class="btn primary block" style="margin-top:12px" onclick="saveEditMessage(${mId})">${L('حفظ','Save')}</button>
    <button class="btn block" style="margin-top:9px" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`);
   setTimeout(()=>{const t=$('#editMsgText');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},60);
@@ -18310,7 +18310,7 @@ function renderSupportPage(){
       <label for="supCommunityLang">${L('لغة المجتمع','Community language','Idioma de la comunidad','Idioma da comunidade','Язык сообщества')}</label>
       <select id="supCommunityLang" data-no-i18n style="width:100%;max-width:100%;box-sizing:border-box;background:#f8fafc;border:1px solid #dbe3f0;border-radius:8px;color:#101828;padding:12px 13px;font-family:inherit;font-size:max(16px,calc(16px*var(--fs,1)));line-height:1.45">${[['ar','العربية'],['en','English'],['es','Español'],['pt','Português'],['ru','Русский']].map(([code,name])=>`<option value="${code}" ${(st.communityLang||section)===code?'selected':''}>${name}</option>`).join('')}</select>
       <label for="supDetails">${L('نص الطلب','Your request','Tu solicitud','Seu pedido','Ваш запрос')}</label>
-      <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample('banner','details')}">${esc(st.details)}</textarea>
+      <textarea id="supDetails" maxlength="1000" data-no-i18n placeholder="${supportExample('banner','details')}">${esc(st.details)}</textarea>
       <label for="supEmail">${L('الإيميل','Email','Correo','E-mail','Почта')}</label>
       <input id="supEmail" type="email" dir="ltr" style="text-align:left" data-no-i18n placeholder="your@gmail.com" value="${esc(st.email)}">
       ${st.error?`<div class="support-err">${esc(st.error)}</div>`:''}
@@ -18321,7 +18321,7 @@ function renderSupportPage(){
       <label for="supTitle">${L('العنوان','Title','Título')}</label>
       <input id="supTitle" maxlength="120" data-no-i18n placeholder="${supportExample(st.type,'title')}" value="${esc(st.title)}">
       <label for="supDetails">${L('التفاصيل','Details','Detalles')}</label>
-      <textarea id="supDetails" maxlength="4000" data-no-i18n placeholder="${supportExample(st.type,'details')}">${esc(st.details)}</textarea>
+      <textarea id="supDetails" maxlength="1000" data-no-i18n placeholder="${supportExample(st.type,'details')}">${esc(st.details)}</textarea>
       <label>${L('صورة (اختياري)','Screenshot (optional)','Captura (opcional)')}</label>
       ${st.image?`<div class="support-attach"><img src="${esc(st.image)}" alt="">
           <span class="grow"><b>${L('انرفقت الصورة','Screenshot attached','Captura adjunta')}</b><br>
