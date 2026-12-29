@@ -8735,6 +8735,11 @@ function storyVisibleTo(st,me){
   if(!author||author.deletedAt||author.banned||author.isTestBot)return false;
   if(st.userId===me.id)return true;
   if(eitherBlocked(me.id,st.userId))return false;
+  /* Each community has its own story (owner 2026-12-29): a story
+     posted inside a community is visible to that community's
+     members only, never across communities. Global stories
+     (no community) stay section-wide. */
+  if(st.communityId&&!activeMember(me.id,+st.communityId))return false;
   return (st.section||'ar')===userSection(me);
 }
 /* Full story canvas for chat previews (owner 2026-12-29: «خلي معاينة
@@ -8766,7 +8771,7 @@ function storyReplyView(m,meId){
     image:image&&!String(image).startsWith('data:video/')?image:''};
 }
 function storyView(st,me){
-  return {id:st.id,userId:st.userId,author:storyAuthorView(userById(st.userId),me&&me.id),
+  return {id:st.id,userId:st.userId,communityId:+st.communityId||null,author:storyAuthorView(userById(st.userId),me&&me.id),
     items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
     caption:st.caption||'',muted:!!st.muted,
     music:st.music||null,mentions:st.mentions||[],
@@ -10710,7 +10715,7 @@ async function redisCmd(cmd){
       ...stickers.filter(x=>x.type==='mention').map(x=>x.userId)]
       .map(x=>+x).filter(id=>id&&id!==me.id&&userById(id)&&!eitherBlocked(me.id,id)))].slice(0,10);
     const st={id:nextId('story'),userId:me.id,section:userSection(me),
-      communityId:+body.communityId||null,items,layout,filter,text,music,
+      communityId:(+body.communityId&&activeMember(me.id,+body.communityId))?+body.communityId:null,items,layout,filter,text,music,
       caption:clean(body.caption,220),muted:!!body.muted,
       mentions:mentionIds,stickers,drawStrokes,
       likes:[],views:[],createdAt:now(),expiresAt:now()+STORY_TTL_MS};
@@ -14936,12 +14941,20 @@ async function redisCmd(cmd){
         const usable=d=>d.inviteStatus!=='declined'&&!dmAnyLeft(d);
         const pending=pair.filter(d=>d.inviteStatus==='pending'&&usable(d))
           .sort((a,b)=>lastAt(b)-lastAt(a));
-        const pick=accepted[0]
-          ||(storyScopeOk?pair.find(d=>(+d.communityId||null)===storyCid&&usable(d)):null)
-          ||pending[0]||null;
-        if(pick){conv=pick;scopeCid=+pick.communityId||null;}
-        else if(storyScopeOk&&!pair.some(d=>(+d.communityId||null)===storyCid)){
-          conv=null;scopeCid=storyCid;}
+        if(storyScopeOk){
+          /* The reply arrives in the story's own community, even if
+             a newer accepted DM exists elsewhere (owner 2026-12-29:
+             «الستوري لكل مجتمع ستوري، والرد يوصل بالمجتمع نفسه»). */
+          const inScope=pair.filter(d=>(+d.communityId||null)===storyCid);
+          const pick=inScope.find(d=>dmAccepted(d)&&!dmAnyLeft(d))
+            ||inScope.find(usable)||null;
+          if(pick){conv=pick;scopeCid=storyCid;}
+          else if(!inScope.length){conv=null;scopeCid=storyCid;}
+          else{conv=inScope[0];scopeCid=storyCid;}
+        }else{
+          const pick=accepted[0]||pending[0]||null;
+          if(pick){conv=pick;scopeCid=+pick.communityId||null;}
+        }
       }
     }
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
