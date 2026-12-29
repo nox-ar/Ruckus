@@ -21939,11 +21939,22 @@ function storyCellTap(i){
     /* Tapping an empty cell adds a photo to it from the gallery.
        It also becomes the target, so cancelling leaves the live
        camera framed in this cell for the shutter. */
-    document.querySelectorAll('.story-cam-cell').forEach((c,j)=>{
+    /* Move the live camera into the tapped cell itself, so if the
+       gallery is cancelled the shutter shoots into THIS cell —
+       any cell, in any order, not just the next sequential one. */
+    const cells=[...document.querySelectorAll('.story-cam-cell')];
+    const video=document.getElementById('storyCamVideo');
+    if(video&&cells[i]&&video.parentElement!==cells[i]){
+      const prev=video.parentElement;
+      cells[i].innerHTML='';cells[i].appendChild(video);
+      if(prev)prev.innerHTML='<span class="story-cell-plus">+</span>';
+      applyStoryZoom();
+    }
+    cells.forEach((c,j)=>{
       c.classList.toggle('current',j===i);
       c.classList.toggle('waiting',j!==i&&!storyDraft.items[j]);});
     const old=document.getElementById('storyCellPanel');if(old)old.remove();
-    storyPickGallery();
+    storyPickGallery(i);
     return;
   }
   const old=document.getElementById('storyCellPanel');if(old)old.remove();
@@ -21963,7 +21974,7 @@ function storyCellShoot(i){
 function storyCellGallery(i){
   storyDraft.target=i;
   const panel=document.getElementById('storyCellPanel');if(panel)panel.remove();
-  storyPickGallery();
+  storyPickGallery(i);
 }
 function cycleStoryFilter(){
   const keys=STORY_FILTER_DEFS.map(f=>f[0]);
@@ -22020,7 +22031,7 @@ function captureStoryPhoto(){
     cx2.drawImage(video,sx,sy,sw,sh,0,0,cv.width,cv.height);
     let src2=cv.toDataURL('image/jpeg',.88);
     if(src2.length>1100000)src2=cv.toDataURL('image/jpeg',.72);
-    addStoryItem({type:'image',src:src2});
+    addStoryItem({type:'image',src:src2},false,storyNextSlot());
     return;
   }
   const cap=1080;
@@ -22088,13 +22099,22 @@ function stopStoryRecording(){
     try{storyCam.rec.stop();}catch(e){}
   }
 }
-function storyPickGallery(){
+function storyPickGallery(slot){
+  /* The tapped cell is captured up front and passed explicitly:
+     the first picked photo lands in exactly that cell (replacing
+     it if filled), never in the first empty cell by order. Extra
+     picks fill the remaining empty cells. */
+  const firstSlot=(slot!=null&&slot>=0&&slot<storyCells())?slot
+    :(storyDraft.target!=null?storyDraft.target:storyNextSlot());
   const inp=document.createElement('input');
   inp.type='file';
   inp.accept='image/*,video/mp4,video/webm,video/quicktime';
   inp.multiple=storyCells()>1;
   inp.onchange=async()=>{
-    const files=[...(inp.files||[])].slice(0,Math.max(1,storyCells()-storyFilled()));
+    const capacity=Math.max(1,storyCells()-storyFilled()
+      +((firstSlot>=0&&storyDraft.items[firstSlot])?1:0));
+    const files=[...(inp.files||[])].slice(0,capacity);
+    let nextSlot=firstSlot;
     for(const f of files){
       if(f.type.startsWith('video/')){
         if(storyCells()>1){toast(L('اللاي آوت للصور بس','Layout is for photos only'));continue;}
@@ -22104,7 +22124,9 @@ function storyPickGallery(){
           return;
         }catch(e){toast(L('تعذر قراءة المقطع','Could not read the clip'));}
       }else{
-        try{addStoryItem({type:'image',src:await fileToDataUrl(f,storyCells()>1?720:1080)},true);}
+        try{const at=nextSlot;
+          const src=await fileToDataUrl(f,storyCells()>1?720:1080);
+          addStoryItem({type:'image',src},true,at);nextSlot=-1;}
         catch(e){toast(L('تعذر قراءة الصورة','Could not read the image'));}
       }
     }
@@ -22113,10 +22135,11 @@ function storyPickGallery(){
   };
   inp.click();
 }
-function addStoryItem(item,fromGallery){
+function addStoryItem(item,fromGallery,slot){
   if(item.type==='video'){storyDraft.layout='single';storyDraft.items=[item];storyDraft.target=null;}
   else{
-    let slot=storyNextSlot();if(slot<0)slot=0;
+    if(slot==null||slot<0||slot>=storyCells())slot=storyNextSlot();
+    if(slot<0)slot=0;
     storyDraft.items[slot]=item;storyDraft.target=null;
   }
   if(storyFilled()>=storyCells())renderStoryEditor();
@@ -22149,7 +22172,7 @@ function storyGridHtml(items,layout,filter){
    ${areas.map((a,i)=>{
      const it=(items||[])[i];
      return it?`<div class="story-grid-cell" style="grid-area:${a}">${storyMediaHtml(it,filter)}</div>`
-       :`<button class="story-grid-cell empty" style="grid-area:${a}" onclick="storyDraft.target=${i};storyPickGallery()">+</button>`;}).join('')}
+       :`<button class="story-grid-cell empty" style="grid-area:${a}" onclick="storyDraft.target=${i};storyPickGallery(${i})">+</button>`;}).join('')}
   </div>`;
 }
 /* Layout cell adjust (owner 2026-12-29: «لما اسحب الصورة اللي مو
