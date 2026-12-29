@@ -23222,7 +23222,7 @@ function publishStoryText(){
 
 /* ===== Story text editor (Instagram screenshot): Done, font carousel
    Modern/Classic/Signature…, toolbar Aa/color/italic/outline/align/
-   text-background/glow, Mention + Location above the keyboard. ===== */
+   text-background/glow above the keyboard. ===== */
 const STORY_TEXT_COLORS=['#ffffff','#111111','#ffd60a','#f97316','#ec2d6b','#a855f7','#2563eb','#22d3ee','#22c55e','#fda4af'];
 function storyTextEditStyle(t){
   return storyTextStyle(t)+';background:'+((t.bgMode===2)?esc(t.color):(t.bgMode===1?'rgba(0,0,0,.45)':'transparent'))+';';
@@ -23260,11 +23260,6 @@ function openStoryTextEditor(){
         ${tool('glow','<span>A✦</span>',L('توهج','Glow','Brillo','Brilho','Свечение'),t.glow)}
         ${tool('anim','<span class="story-te-animic">A≋</span>',L('أنيميشن','Animation','Animación','Animação','Анимация'),storyTextAnim(t.anim)!=='none')}
       </div>
-      <div class="story-te-mentionrow">
-        <button onclick="storyPickContext='textEditor';openStoryMention()">@ ${L('منشن','Mention')}</button>
-        <span class="story-te-sep"></span>
-        <button onclick="openStoryLocationForm('text')">⌖ ${t.location?esc(t.location):L('الموقع','Location')}</button>
-      </div>
     </div>
   </div>`);
   const ta=document.getElementById('storyTextEditArea');
@@ -23292,7 +23287,7 @@ function openStoryTextEditor(){
   document.getElementById('storyTeColorInput').addEventListener('input',e=>storyTextSetColor(e.target.value));
   const sel=document.querySelector('#storyTeFonts .on');
   if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
-  /* keep Mention/Location + toolbar above the keyboard */
+  /* keep the toolbar above the keyboard */
   const vv=window.visualViewport;
   const place=()=>{
     const bottom=document.getElementById('storyTeBottom');if(!bottom)return;
@@ -23363,10 +23358,7 @@ function pickStoryLocation(ctx){
   const panel=document.getElementById('storyLocationPanel');if(panel)panel.remove();
   if(ctx==='text'){
     storyDraft.text.location=label;
-    const ed=document.getElementById('storyTextEditor');
-    if(ed){const btns=ed.querySelectorAll('.story-te-mentionrow button');
-      if(btns[1])btns[1].textContent='⌖ '+label;
-      const ta=document.getElementById('storyTextEditArea');if(ta)ta.focus();}
+    const ta=document.getElementById('storyTextEditArea');if(ta)ta.focus();
     return;
   }
   addStorySticker({type:'location',label});
