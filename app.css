@@ -7884,3 +7884,7 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 /* No automatic shadow behind story text while writing (owner
    2026-12-29); the background tool can still add one manually. */
 .story-text-area,.story-te-area{text-shadow:none}
+
+/* Music sheet drag-to-dismiss: head zone grabs without scrolling */
+.story-music-handle,.story-music-search,.story-music-tabs{touch-action:none;cursor:grab}
+.story-music-handle{padding:6px 0}
