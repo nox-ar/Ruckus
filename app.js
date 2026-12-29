@@ -23173,6 +23173,27 @@ function closeStoryTrimmer(done){
   renderStoryEditor();
 }
 
+
+/* Filters and layout stay hidden until their icon is tapped. */
+function openStoryFiltersPanel(){
+  const old=document.getElementById('storyFiltersPanel');if(old){old.remove();return;}
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyFiltersPanel">
+    <div class="story-layout-picker-head"><b>${L('الفلاتر','Filters')}</b>
+    <button class="story-round-btn" onclick="document.getElementById('storyFiltersPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-chip-row">${STORY_FILTER_DEFS.map(f=>
+      `<button class="story-chip${storyDraft.filter===f[0]?' on':''}" onclick="setStoryFilter('${f[0]}')">${f[1]}</button>`).join('')}</div></div>`);
+}
+function openStoryLayoutPanel(){
+  const old=document.getElementById('storyLayoutPanel');if(old){old.remove();return;}
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyLayoutPanel">
+    <div class="story-layout-picker-head"><b>${L('لاي آوت','Layout')}</b>
+    <button class="story-round-btn" onclick="document.getElementById('storyLayoutPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-chip-row">${STORY_LAYOUT_DEFS.map(def=>
+      storyLayoutThumb(def,storyLayoutDef(storyDraft.layout)[0]===def[0])).join('')}</div></div>`);
+}
+
 function renderStoryEditor(focusText){
   stopStoryCamera();
   const d=storyDraft;
@@ -23209,12 +23230,11 @@ function renderStoryEditor(focusText){
          aria-label="${L('رسم','Draw')}">${icon('pencil',24)}</button>
        ${(d.items[0]&&d.items[0].type==='video')?`<button class="story-chip" onclick="reopenStoryTrimmer()">✂ ${L('قص','Trim')}</button>`:''}
      </div>
-     <div class="story-chip-row" role="group" aria-label="${L('الفلاتر','Filters')}">
-       ${STORY_FILTER_DEFS.map(f=>`<button class="story-chip${d.filter===f[0]?' on':''}" onclick="setStoryFilter('${f[0]}')">${f[1]}</button>`).join('')}
-     </div>
-     <div class="story-chip-row">
-       <span class="story-panel-label">${L('لاي آوت','Layout')}</span>
-       ${STORY_LAYOUT_DEFS.map(def=>storyLayoutThumb(def,storyLayoutDef(d.layout)[0]===def[0])).join('')}
+     <div class="story-chip-row story-editor-actions">
+       <button class="story-editor-aa${d.filter!=='none'?' on':''}" onclick="openStoryFiltersPanel()"
+         aria-label="${L('الفلاتر','Filters')}">${icon('sparkles',24)}</button>
+       <button class="story-editor-aa${storyCells()>1?' on':''}" onclick="openStoryLayoutPanel()"
+         aria-label="${L('لاي آوت','Layout')}">▦</button>
        <button class="story-publish" id="storyPublishBtn" onclick="publishStory()">${L('نشر الستوري','Publish story','Publicar historia')}</button>
      </div>
    </div>`);
@@ -23250,7 +23270,15 @@ function bindStoryTextDrag(){
     txt.addEventListener('pointerup',up);
   });
 }
-function setStoryFilter(k){storyDraft.filter=k;renderStoryEditor();}
+function setStoryFilter(k){
+  storyDraft.filter=k;
+  document.querySelectorAll('#storyStage .story-media,#storyStage img,#storyStage video')
+    .forEach(m=>m.style.filter=storyFilterCss(k));
+  const panel=document.getElementById('storyFiltersPanel');
+  if(panel)panel.querySelectorAll('.story-chip').forEach((c,i)=>
+    c.classList.toggle('on',STORY_FILTER_DEFS[i][0]===k));
+  else renderStoryEditor();
+}
 function setStoryFont(k){storyDraft.text.font=k;renderStoryEditor();}
 function setStoryTextColor(c){storyDraft.text.color=c;renderStoryEditor();}
 function setStoryLayout(id){
