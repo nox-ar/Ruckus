@@ -7618,7 +7618,7 @@ function wikiEntryHtml(p,cid){
       </div>`:''}
     </div>
     <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
-    ${hidden?`<div class="give-props-wrap wiki-props-hidden">
+    ${isRuckusOfficialUser(p.author)?'':hidden?`<div class="give-props-wrap wiki-props-hidden">
      <button class="wiki-props-capsule" onclick="wikiEntryDonate(${p.id},${cid})"><span class="coins-top"><img src="${RIYAL_COIN}" alt=""><img src="${RIYAL_COIN}" alt=""></span><img src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button>
      ${(p.propsGiverCount||0)?`<div class="wiki-props-givers"><span class="avatars-over">${(p.propsGivers||[]).map(u=>avatar(u,46)).join('')}</span>${mine?L(p.propsGiverCount+' تبرعوا لك',p.propsGiverCount+(p.propsGiverCount===1?' user gave props to you':' users gave props to you'),p.propsGiverCount+(p.propsGiverCount===1?' usuario te dio props':' usuarios te dieron props')):L(p.propsGiverCount+' تبرعوا للكاتب',p.propsGiverCount+(p.propsGiverCount===1?' user gave props':' users gave props'),p.propsGiverCount+(p.propsGiverCount===1?' usuario dio props':' usuarios dieron props'))}</div>`:''}
     </div>`:`<div class="give-props-wrap">
@@ -8068,7 +8068,7 @@ function postHtml(p,opts={}){
    <div class="actions">
      <button class="btn like">${p.liked?nativeEmoji('2764',18,'❤️'):icon('heart-o',18)} ${p.likes}</button>
      <button class="btn toggleC">${icon('chat',18)} ${p.commentsCount??p.comments.length}</button>
-     ${!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
+     ${!isRuckusOfficialUser(p.author)&&(!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false)?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments ${full?'':'hidden'}">
      ${commentsThreadHtml(p,p.communityId)}
@@ -8302,7 +8302,7 @@ async function openPostPage(pid,cid){
   closeSheet();
   recordCommunityScreen({type:'postPage',cid,pid});syncGlobalNav();
   const photos=p.type==='quiz'?[]:postPhotos(p);
-  const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
+  const canDonate=!isRuckusOfficialUser(p.author)&&(!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false);
   view.innerHTML=`<div class="post-page" data-post="${p.id}" data-comm="${cid}">
    <div class="post-page-top">
     <button title="${L('رجوع','Back')}" aria-label="${L('رجوع','Back')}" onclick="postPageBack(${cid})">${lang==='ar'?'›':'‹'}</button>
@@ -20393,9 +20393,14 @@ async function openMemberProfile(cid,uid,opts={}){
     profileScrollTop(opts);
     return;
   }
-  const myPosts=(d.posts||[]).filter(p=>p.authorId===uid&&p.type!=='wiki').slice().sort((a,b)=>b.createdAt-a.createdAt);
   let extra=null;
   try{extra=await api(`/api/communities/${cid}/profile-tabs?userId=${uid}`);}catch(e){extra={reposts:[],wall:[],wallCount:0,wallPolicy:m.wallCommentPolicy||'all',canComment:false,isOwner:isMe,blocked:false,previewing:isPreviewing(cid)};}
+  /* Official account: posts from all communities (server-filtered by
+     visibility), so its profile never reads 0 outside the forum it
+     posted in. Everyone else: this community's posts only. */
+  const myPosts=(official&&Array.isArray(extra.officialPosts))
+    ?extra.officialPosts.slice().sort((a,b)=>b.createdAt-a.createdAt)
+    :(d.posts||[]).filter(p=>p.authorId===uid&&p.type!=='wiki').slice().sort((a,b)=>b.createdAt-a.createdAt);
   memberProfileExtra={cid,uid,...extra};
   if(official||!['posts','reposts','wall','saved'].includes(memberProfileTab)||(memberProfileTab==='saved'&&!isMe))memberProfileTab='posts';
   const tabs=official?[['posts',L('المنشورات','Posts')+' '+myPosts.length]]:[['posts',L('المنشورات','Posts')+' '+myPosts.length],['reposts',L('إعادة النشر','Reposts')],['wall',L('الحائط','Wall')+' '+(extra.wallCount||0)],...(isMe?[['saved',L('المحفوظة','Saved')]]:[])];
@@ -20403,10 +20408,10 @@ async function openMemberProfile(cid,uid,opts={}){
   const pinnedIds=new Set(pinnedPosts.map(p=>p.id));
   const content=memberProfileTab==='posts'
     ?((pinnedPosts.length||myPosts.length)
-      ?pinnedPosts.map(p=>profilePostCard(p,cid,{pinned:true})).join('')
-        +myPosts.filter(p=>!pinnedIds.has(p.id)).map(p=>profilePostCard(p,cid)).join('')
+      ?pinnedPosts.map(p=>profilePostCard(p,p.communityId||cid,{pinned:true})).join('')
+        +myPosts.filter(p=>!pinnedIds.has(p.id)).map(p=>profilePostCard(p,p.communityId||cid)).join('')
         +`<div class="pp-foot">${myPosts.length} ${myPosts.length===1?L('منشور','post'):L('منشورات','posts')}</div>`
-      :`<div class="pp-empty">${L('لا منشورات في هذا المجتمع بعد','No posts in this community yet')}</div>`)
+      :`<div class="pp-empty">${official?L('لا منشورات بعد','No posts yet'):L('لا منشورات في هذا المجتمع بعد','No posts in this community yet')}</div>`)
     :memberProfileTab==='saved'
     ?((extra.savedPosts||[]).length?extra.savedPosts.map(p=>profilePostCard(p,cid)).join('')+`<div class="pp-foot">${extra.savedPosts.length} ${L('محفوظة','saved')}</div>`
       :`<div class="pp-empty">${L('لا منشورات محفوظة بعد — احفظ من قائمة ⋯ في أي منشور','No saved posts yet — save from the ⋯ menu on any post')}</div>`)
