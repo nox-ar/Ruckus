@@ -6752,7 +6752,7 @@ function quizSectionHtml(p){
   if(p.quizResult){
     const r=p.quizResult;
     const replaying=(p.quizProgress||[]).some(a=>a!==null&&a!==undefined);
-    return `<div class="quiz-result"><b>${L('أفضل نتيجتك','Your best result')}: ${r.correctCount}/${r.total}</b>
+    return `<div class="quiz-result"><b>${L('نتيجتك','Your result')}: ${r.correctCount}/${r.total}</b>
       <span class="muted"> • ${r.points} ${L('نقطة','points')}${r.attempts>1?` • ${r.attempts} ${L('محاولات','attempts')}`:''}</span>
       ${qs.map((q,i)=>{
         const mine=r.answers?r.answers[i]:null;
@@ -6765,7 +6765,7 @@ function quizSectionHtml(p){
       <div id="quizPlay-${p.id}" style="margin-top:9px">
         <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
           ${replaying?L('أكمل إعادة اللعب','Continue replay'):L('إعادة اللعب','Play again')}</button>
-        <div class="muted" style="margin-top:6px;text-align:center">${L('تُحفظ أفضل نتيجة فقط في المتصدرين','Only your best result counts on the leaderboard')}</div>
+        <div class="muted" style="margin-top:6px;text-align:center">${L('آخر نتيجة هي المحسوبة في المتصدرين','Your latest result counts on the leaderboard')}</div>
       </div></div>`;
   }
   return `<div id="quizPlay-${p.id}" style="margin-top:9px">
@@ -6836,10 +6836,7 @@ async function answerQuiz(pid,choice){
     if(quizPlay[pid]!==st)return;
     if(d.done){
       delete quizPlay[pid];
-      toast(d.improved||d.bestPoints===undefined
-        ?L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`)
-        :L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة، وأفضل نتيجتك ${d.bestPoints} محفوظة`,
-           `You scored ${d.correctCount}/${d.total} — ${d.points} points; your best ${d.bestPoints} is kept`));
+      toast(L(`نتيجتك ${d.correctCount}/${d.total} — ${d.points} نقطة`,`You scored ${d.correctCount}/${d.total} — ${d.points} points`));
       if(isCommunityLocked())openCommunity(lockedCommunityId,commTab,true);else render();
       return;
     }
