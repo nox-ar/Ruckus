@@ -8514,3 +8514,7 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-music-play.on{background:linear-gradient(135deg,#ff2e7e,#ff73ad);border-color:transparent;color:#fff;
   box-shadow:0 8px 20px rgba(255,46,126,.35)}
 .story-music-note{color:#a99bcb}
+.story-stk.loc{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1}
+.story-stk.loc svg{flex:none;display:block}
+.story-text-loc{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1}
+.story-text-loc svg{flex:none;display:block}

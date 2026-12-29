@@ -22624,7 +22624,7 @@ function storyTextHtml(text){
   if(!text||(!text.value&&!text.location))return '';
   return `<div class="story-text story-anim-${storyTextAnim(text.anim)}" style="left:${text.x}%;top:${text.y}%;
     ${storyTextStyle(text)}">${storyTextAnimInner(text)}${
-    text.location?`<span class="story-text-loc">⌖ ${esc(text.location)}</span>`:''}</div>`;
+    text.location?`<span class="story-text-loc">${storySheetIcon('pin',17)}<span>${esc(text.location)}</span></span>`:''}</div>`;
 }
 /* ---------- Text story (Create) — Instagram-style ----------
    Gradient background changed from circles at the bottom; right-side
@@ -23610,7 +23610,7 @@ function storyStickerInner(st,i,opts){
   const mine=opts.mine,editor=opts.editor,sid=opts.storyId;
   const act=(fn)=>editor?'':`onclick="event.stopPropagation();${fn}"`;
   switch(st.type){
-    case 'location':return `<button class="story-stk pill loc" ${act(`storyStickerTap(${i})`)}>⌖ ${esc(st.label)}</button>`;
+    case 'location':return `<button class="story-stk pill loc" ${act(`storyStickerTap(${i})`)}>${storySheetIcon('pin',19)}<span>${esc(st.label)}</span></button>`;
     case 'mention':return `<button class="story-stk pill mention" ${act(`storyStickerTap(${i})`)}>@${esc(st.username)}</button>`;
     case 'hashtag':return `<button class="story-stk pill hashtag" ${act(`storyStickerTap(${i})`)}>#${esc(st.tag)}</button>`;
     case 'link':return `<button class="story-stk pill link" ${act(`storyStickerTap(${i})`)}>🔗 ${esc(st.label||st.url)}</button>`;
