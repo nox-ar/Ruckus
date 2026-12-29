@@ -7877,10 +7877,12 @@ textarea.story-anim-wave{animation:storyAnimBounce .8s ease both}
 .story-reply-preview.expired{display:flex;align-items:center;justify-content:center;
   color:rgba(255,255,255,.65);font-size:13px;font-weight:700;cursor:default}
 .story-reply-msg{display:flex;flex-direction:column;gap:2px;
-  width:min(196px,60vw);box-sizing:border-box;color:#fff;
+  width:fit-content;max-width:min(260px,72vw);align-self:flex-start;
+  box-sizing:border-box;color:#fff;
   background:linear-gradient(100deg,#ec4899,#a855f7 55%,#7c3aed);
-  border-radius:20px;padding:10px 14px 8px;overflow-wrap:anywhere;
+  border-radius:20px;padding:8px 12px 6px;overflow-wrap:anywhere;
   font-weight:600;box-shadow:0 8px 22px rgba(168,85,247,.35)}
+.msg-row.me .story-reply-msg{align-self:flex-end}
 .story-reply-time{align-self:flex-end;font-size:11px;font-weight:500;
   color:rgba(255,255,255,.85);line-height:1.2}
 .link-card.lc-story{flex-direction:column;align-items:stretch;gap:0;
