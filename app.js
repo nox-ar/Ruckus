@@ -21576,7 +21576,7 @@ function storyLayoutThumb(def,sel){
     <small>${def[1]}</small></button>`;}
 function storyLayoutPickerHtml(){
   return `<div class="story-layout-picker" id="storyLayoutPicker">
-    <div class="story-layout-picker-head"><b>${L('لاي آوت','Layout','Diseño','Layout','Коллаж')}</b>
+    <div class="story-layout-picker-head"><b>${storyCells()>1?'Change grid':L('لاي آوت','Layout','Diseño','Layout','Коллаж')}</b>
     <button class="story-round-btn" onclick="document.getElementById('storyLayoutPicker').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
     <div class="story-layout-row">${STORY_LAYOUT_DEFS.map(d=>
       storyLayoutThumb(d,storyLayoutDef(storyDraft.layout)[0]===d[0])).join('')}</div>
@@ -21672,6 +21672,7 @@ function renderStoryCamera(){
    ${storyCells()>1?`<div class="story-layout-count">${storyFilled()}/${storyCells()}</div>`:''}
    <div class="story-rec-bar" id="storyRecBar" hidden><i id="storyRecFill"></i></div>
    <div class="story-zoom-badge" id="storyZoomBadge" hidden>×1.0</div>
+   ${storyCells()>1?`<button class="story-change-grid" onclick="openStoryLayoutPicker()">▦ Change grid</button>`:''}
    <div class="story-cam-bottom">
      <button class="story-gallery-btn" onclick="storyPickGallery()" aria-label="${L('المعرض','Gallery')}">${icon('image',26)}</button>
      <button class="story-shutter" id="storyShutter" aria-label="${L('تصوير','Capture')}"><span></span></button>
@@ -21824,15 +21825,32 @@ function storyCamGridHtml(){
      const it=storyDraft.items[i];
      return `<button class="story-cam-cell${it?' filled':i===next?' current':' waiting'}"
        style="grid-area:${a}" onclick="storyCellTap(${i})"
-       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter):i===next?'':`<span>${i+1}</span>`}</button>`;}).join('')}
+       aria-label="${L('خانة','Cell')} ${i+1}">${it?storyMediaHtml(it,storyDraft.filter)
+         :i===next?`<span class="story-cell-cam">${icon('camera',30)}</span>`
+         :`<span class="story-cell-plus">+</span>`}</button>`;}).join('')}
   </div>`;
 }
 function storyCellTap(i){
-  if(storyDraft.items[i]){ /* tap a filled cell to retake it */
-    storyDraft.items[i]=null;renderStoryCamera();return;}
-  /* move the target: fill earlier empty slots stay, shoot this one next
-     by temporarily marking order through a target override */
-  storyDraft.target=i;renderStoryCamera();
+  storyDraft.target=i;
+  const filled=!!storyDraft.items[i];
+  const old=document.getElementById('storyCellPanel');if(old)old.remove();
+  const el=storyEl();if(!el)return;
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyCellPanel">
+    <div class="story-layout-picker-head"><b>${L('خانة','Cell','Celda')} ${i+1}</b>
+    <button class="story-round-btn" onclick="document.getElementById('storyCellPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
+    <div class="story-cell-actions">
+      <button onclick="storyCellShoot(${i})">${icon('camera',22)}<span>${filled?L('إعادة التصوير هنا','Retake here','Repetir aquí'):L('تصوير مباشر هنا','Shoot live here','Fotografiar aquí')}</span></button>
+      <button onclick="storyCellGallery(${i})">${icon('image',22)}<span>${L('صورة من المعرض','Photo from gallery','Foto de la galería')}</span></button>
+      ${filled?`<button class="danger" onclick="storyDraft.items[${i}]=null;storyDraft.target=${i};renderStoryCamera()">${icon('trash',22)}<span>${L('حذف الصورة','Remove photo','Quitar foto')}</span></button>`:''}
+    </div></div>`);
+}
+function storyCellShoot(i){
+  storyDraft.items[i]=null;storyDraft.target=i;renderStoryCamera();
+}
+function storyCellGallery(i){
+  storyDraft.target=i;
+  const panel=document.getElementById('storyCellPanel');if(panel)panel.remove();
+  storyPickGallery();
 }
 function cycleStoryFilter(){
   const keys=STORY_FILTER_DEFS.map(f=>f[0]);
