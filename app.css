@@ -7133,15 +7133,18 @@ html[data-app-theme] .auth-wrap .forgot-row a{
   text-decoration:underline;text-underline-offset:3px}
 html[data-app-theme] .auth-wrap .muted{color:color-mix(in srgb,var(--at-muted) 65%,var(--at-text))}
 
-/* Official @ruckus profile: raised and exactly centered */
-.profile2-top.profile2-official .profile2-center{padding-top:2px;text-align:center}
+/* Official @ruckus profile: raised well clear of the white edge, centered.
+   No ribbons/stats follow the actions, so the top section needs its own
+   bottom padding or the follow button touches the white lower section. */
+.profile2-top.profile2-official{padding-bottom:30px}
+.profile2-top.profile2-official .profile2-center{padding-top:0;margin-top:-20px;text-align:center}
 .profile2-top.profile2-official .profile2-avatar{display:flex;justify-content:center}
 .profile2-top.profile2-official .profile2-name{justify-content:center;text-align:center;margin-top:6px}
 .profile2-top.profile2-official .profile2-username{text-align:center}
 .profile2-top.profile2-official .profile2-actions{justify-content:center;margin-top:8px}
 .profile2-top.profile2-official .profile2-actions .profile2-follow{flex:0 1 180px!important;width:180px;max-width:180px}
-.gp-card.gp-official .gp-body{text-align:center}
-.gp-card.gp-official .gp-avatar{margin-top:-58px}
+.gp-card.gp-official .gp-body{text-align:center;padding-bottom:28px}
+.gp-card.gp-official .gp-avatar{margin-top:-80px}
 .gp-card.gp-official .gp-name{justify-content:center;text-align:center;margin-top:6px}
 .gp-card.gp-official .gp-username{text-align:center}
 .gp-card.gp-official .gp-actions{justify-content:center;margin-top:12px}
