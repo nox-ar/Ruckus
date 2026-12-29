@@ -8744,7 +8744,7 @@ function storyReplyView(m,meId){
   const first=st&&!expired?(st.items||[])[0]||{}:{};
   const image=first.type==='video'?(first.poster||''):(first.src||'');
   return {storyId:+r.storyId,userId:+r.userId,expired,
-    authorName:author?author.name:'',
+    authorName:author?author.name:'',username:author?author.username||'':'',
     image:image&&!String(image).startsWith('data:video/')?image:''};
 }
 function storyView(st,me){
