@@ -2853,7 +2853,7 @@ function topbar(){
   <div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch(${lockedCommunityId})">${icon('search',20)}<span>بحث داخل المجتمع</span></button></div>
   <button class="icon-btn search-plain-btn" onclick="openNotifications(${lockedCommunityId})">${plainIcon('bell',26)}</button>
   <button class="icon-btn" onclick="openDrawer(${lockedCommunityId})">${icon('menu',18)}</button></div>`;
-  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>ابحث في Saudimino</span></button>${languageSwitcherHtml()}</div>
+  return `<div class="topbar"><button type="button" title="${L('بروفايلي','My profile','Mi perfil')}" aria-label="${L('بروفايلي','My profile','Mi perfil')}" onclick="openGlobalProfile(me.id)" style="background:none;border:0;padding:0;cursor:pointer;flex:none">${avatar(me,40,'',{frame:true})}</button><div class="uni-search"><button type="button" class="uni-search-main" onclick="openSearch()">${icon('search',20)}<span>${t('searchPh')}</span></button>${languageSwitcherHtml()}</div>
   ${globalRefreshBtn()}
   <button class="icon-btn search-plain-btn" title="${L('تغيير الثيم','Change theme')}" aria-label="${L('تغيير الثيم','Change theme')}" onclick="openThemePicker()" style="color:#ec4899">${plainIcon('palette',26)}</button>
   <button class="icon-btn search-plain-btn" onclick="openNotifications()">${plainIcon('bell',26)}${notifCountBadge(boot&&boot.unread)}</button></div>`;
@@ -5428,7 +5428,7 @@ function renderAuth(initialMode){
     if(wasSignup&&me&&me.emailVerified===false)
       openEmailVerifySheet({sent:!!(d.emailVerification&&d.emailVerification.sent),
         sendingEnabled:!(d.emailVerification&&d.emailVerification.sendingEnabled===false)});
- }catch(e){if(wasSignup)resetTurnstile();if(e.message==='حسابك محذوف'){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div style="position:relative;background:#1d1547;border:1px solid #ffffff2b;border-radius:8px;padding:28px 24px;text-align:center;width:min(430px,100%)"><button onclick="this.parentElement.parentElement.remove()" style="position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1">✕</button><div style="color:#ff8a8a;font-size:24px;font-weight:900">حسابك محذوف</div><div style="margin:12px 0 20px;font-size:17px">هل تريد استعادته؟</div><button style="width:100%;background:#22c55e;color:#fff;border:0;border-radius:8px;padding:14px;font-weight:900;font-size:16px;cursor:pointer" onclick="this.parentElement.parentElement.remove();restoreAccountPage()">اضغط هنا</button></div>';document.body.appendChild(d);}else $('#err').textContent=e.message;}};
+ }catch(e){if(wasSignup)resetTurnstile();if(e.message==='حسابك محذوف'){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div style="position:relative;background:#1d1547;border:1px solid #ffffff2b;border-radius:8px;padding:28px 24px;text-align:center;width:min(430px,100%)"><button onclick="this.parentElement.parentElement.remove()" style="position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1">✕</button><div style="color:#ff8a8a;font-size:24px;font-weight:900">'+L('حسابك محذوف','Your account is deleted','Tu cuenta está eliminada','Sua conta foi excluída','Ваш аккаунт удалён')+'</div><div style="margin:12px 0 20px;font-size:17px">'+L('هل تريد استعادته؟','Do you want to restore it?','¿Quieres restaurarla?','Quer restaurá-la?','Хотите восстановить его?')+'</div><button style="width:100%;background:#22c55e;color:#fff;border:0;border-radius:8px;padding:14px;font-weight:900;font-size:16px;cursor:pointer" onclick="this.parentElement.parentElement.remove();restoreAccountPage()">'+L('اضغط هنا','Tap here','Toca aquí','Toque aqui','Нажмите здесь')+'</button></div>';document.body.appendChild(d);}else $('#err').textContent=e.message;}};
  if(initialMode==='signup'){$('#sw').click();}
  renderGoogleButton();
 }
@@ -8270,7 +8270,7 @@ async function deletePost(pid,cid){
   }catch(e){toast(e.message);}}
 function openEditPost(pid,cid){
   const p=(window._postCache||{})[pid];
-  if(!p){toast('افتح المجتمع أولًا ثم عدّل المنشور');return;}
+  if(!p){toast(L('افتح المجتمع أولًا ثم عدّل المنشور','Open the community first, then edit the post','Abre primero la comunidad y luego edita la publicación','Abra a comunidade primeiro e depois edite a publicação','Сначала откройте сообщество, затем редактируйте пост'));return;}
   if(['blog','poll','quiz','wiki'].includes(p.type))return openRichEditor(cid,p.type,p,{postId:pid});
   openCreatePost(cid,p.type,{id:null,postId:pid,type:p.type,title:p.title,body:p.body,
     options:p.rawOptions||(p.options||[]).map(o=>o.text),correct:p.correctIndex??0,
@@ -8318,7 +8318,7 @@ function openCreatePost(cid,preset='blog',draft=null){
     if(saving)return;saving=true;
     try{const d=await post('/api/drafts',data);draftId=d.draft.id;
       const st=$('#draftStatus');if(st)st.textContent='انحفظت المسودة ✓ '+new Date().toLocaleTimeString(locale());
-      if(manual)toast('انحفظت في Drafts');
+      if(manual)toast(L('انحفظت في Drafts','Saved to Drafts','Guardado en Borradores','Salvo em Rascunhos','Сохранено в черновики'));
     }catch(e){if(manual)$('#err').textContent=e.message;}
     saving=false;
   };
@@ -8342,7 +8342,7 @@ function openCreatePost(cid,preset='blog',draft=null){
       const d=await post(`/api/posts/${draft.postId}/edit`,{title:data.title,body:data.body,
         options:data.options.filter(Boolean),correct:data.correct,image,coverMedia,coverPoster,coverDuration,link:data.link});
       if(window._postCache)window._postCache[d.post.id]=d.post;
-      closeSheet();toast('انحفظ التعديل ✓');
+      closeSheet();toast(L('انحفظ التعديل ✓','Edit saved ✓','Edición guardada ✓','Edição salva ✓','Изменение сохранено ✓'));
     }else{
       const r=await post(`/api/communities/${cid}/posts`,{type,title:data.title,body:data.body,
         options:data.options.filter(Boolean),correct:data.correct,image,coverMedia,coverPoster,coverDuration,link:data.link,draftId});
@@ -11464,13 +11464,13 @@ async function joinChat(roomId,cid){
     const chats=await refreshMyChats();
     if(!(chats.rooms||[]).some(r=>r.id===roomId))throw new Error('انضممت للشات لكن تعذر تحديث My Chats — حدّث الصفحة');
     if(commData&&Array.isArray(commData.rooms))commData.rooms.forEach(r=>{if(r.id===roomId)r.joined=true;});
-    joinPromptDismissed.delete(roomId);closeJoinConfirm();toast('انضممت للشات — صار في My Chats');
+    joinPromptDismissed.delete(roomId);closeJoinConfirm();toast(L('انضممت للشات — صار في My Chats','Joined the chat — it is now in My Chats','Te uniste al chat: ahora está en Mis chats','Você entrou no chat — agora está em Meus chats','Вы присоединились к чату — он теперь в «Мои чаты»'));
     openRoom(roomId,cid);
   }catch(e){closeJoinConfirm();toast(e.message);}
 }
 async function leaveChat(roomId,cid){
-  if(!confirm('مغادرة هذا الشات؟ بيختفي من My Chats.'))return;
-  try{await post(`/api/rooms/${roomId}/leave`,{});await refreshMyChats().catch(()=>{});if(commData&&Array.isArray(commData.rooms))commData.rooms.forEach(r=>{if(r.id===roomId){r.joined=false;r.pinned=false;}});closeSheet();toast('غادرت الشات');openCommunity(cid,'chats');}
+  if(!confirm(L('مغادرة هذا الشات؟ بيختفي من My Chats.','Leave this chat? It will disappear from My Chats.','¿Salir de este chat? Desaparecerá de Mis chats.','Sair deste chat? Ele sumirá de Meus chats.','Покинуть этот чат? Он исчезнет из «Мои чаты».')))return;
+  try{await post(`/api/rooms/${roomId}/leave`,{});await refreshMyChats().catch(()=>{});if(commData&&Array.isArray(commData.rooms))commData.rooms.forEach(r=>{if(r.id===roomId){r.joined=false;r.pinned=false;}});closeSheet();toast(L('غادرت الشات','You left the chat','Saliste del chat','Você saiu do chat','Вы покинули чат'));openCommunity(cid,'chats');}
   catch(e){toast(e.message);}
 }
 let quoteMsg=null;
@@ -13144,7 +13144,7 @@ function renderStickerPanel(){
     }
     else if(st.tab==='community')list=all.filter(x=>x.packId==='pack-saudi');
     body=`${st.tab==='faces'?`<input class="sticker-search" placeholder="${L('ابحث عن ملصق… مثال: ضحك','Search stickers…')}" value="${esc(st.query)}" oninput="stickerPanelState.query=this.value;renderStickerPanel();const i=document.querySelector('.sticker-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)">`:''}
-    <div class="sticker-grid">${list.map(stickerCell).join('')||'<p class="sticker-empty">لا ملصقات هنا بعد.</p>'}</div>`;
+    <div class="sticker-grid">${list.map(stickerCell).join('')||`<p class="sticker-empty">${L('لا ملصقات هنا بعد.','No stickers here yet.','Aún no hay stickers aquí.','Ainda sem figurinhas aqui.','Стикеров здесь пока нет.')}</p>`}</div>`;
   }
   const tab=(id,ic,label)=>`<button class="${st.tab===id?'on':''}" title="${label}" aria-label="${label}" onclick="stickerPanelState.tab='${id}';renderStickerPanel()">${icon(ic,28)}</button>`;
   const comm=st.cid?((boot.communities||[]).concat(boot.myCommunities||[]).find(c=>c.id===st.cid)):null;
@@ -13164,7 +13164,7 @@ async function buyStickerPack(packId){
   try{
     const d=await post('/api/store/buy',{itemId:packId});
     me=d.user; if(boot){boot.stickerPacks=d.stickerPacks;boot.stickers=d.stickers;}
-    toast('صارت حزمة الملصقات لك');
+    toast(L('صارت حزمة الملصقات لك','The sticker pack is yours','El paquete de stickers es tuyo','O pacote de figurinhas é seu','Пакет стикеров теперь ваш'));
     renderStickerPanel();
   }catch(e){toast(e.message);}
 }
@@ -14340,7 +14340,7 @@ async function applyVoiceEffect(blob,effect){
 }
 async function recordVoice(target,id){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){
-    toast('التسجيل الصوتي غير مدعوم في هذا المتصفح');return;}
+    toast(L('التسجيل الصوتي غير مدعوم في هذا المتصفح','Voice recording is not supported in this browser','La grabación de voz no es compatible con este navegador','A gravação de voz não é compatível com este navegador','Запись голоса не поддерживается в этом браузере'));return;}
   let stream,recorder,chunks=[],started=0,timer=null,cancelled=false,holding=false,startY=0;
   openSheet(`<div class="hold-panel"><div class="voice-record-bar">
     <button type="button" class="hold-mic" id="holdMic" aria-label="Hold to talk"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -14365,7 +14365,7 @@ async function recordVoice(target,id){
         const baseType=String(recorder.mimeType||mime||'').toLowerCase().split(';')[0].trim();
         const blobType={'audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','audio/mp3':'audio/mpeg'}[baseType]||baseType||'audio/mp4';
         const blob=new Blob(chunks,{type:blobType});
-        if(blob.size>512*1024){toast('الرسالة الصوتية كبيرة');closeSheet();return;}
+        if(blob.size>512*1024){toast(L('الرسالة الصوتية كبيرة','Voice message is too large','El mensaje de voz es demasiado grande','A mensagem de voz é muito grande','Голосовое сообщение слишком большое'));closeSheet();return;}
         const audio=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob);});
         const playSvg='<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l11-6.5z"/></svg>';
         const pauseSvg='<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
@@ -14420,7 +14420,7 @@ async function recordVoice(target,id){
       timer=setInterval(()=>{const sec=Math.floor((Date.now()-started)/1000);
         const el=$('#recTime');if(el)el.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
         if(sec>=60)stopRec();},200);
-    }catch(e){holding=false;cleanup();toast('اسمح بالميكروفون وحاول مرة ثانية');}
+    }catch(e){holding=false;cleanup();toast(L('اسمح بالميكروفون وحاول مرة ثانية','Allow microphone access and try again','Permite el micrófono e inténtalo de nuevo','Permita o microfone e tente de novo','Разрешите микрофон и попробуйте снова'));}
   };
   const hm=$('#holdMic');
   hm.addEventListener('pointerdown',e=>{e.preventDefault();startY=e.clientY;hm.setPointerCapture(e.pointerId);startRec();});
@@ -14704,7 +14704,7 @@ function openClearChat(roomId,cid){
     ${r&&r.canModerate?`<button class="sheet-item" style="text-align:center;color:#e5484d" onclick="clearChat(${roomId},${cid},'all')">Clear for everyone</button>`:''}</div>`);
 }
 async function clearChat(roomId,cid,scope){
-  if(scope==='all'&&!confirm('متأكد؟ سيُمسح الشات للجميع ولا يمكن التراجع.'))return;
+  if(scope==='all'&&!confirm(L('متأكد؟ سيُمسح الشات للجميع ولا يمكن التراجع.','Are you sure? The chat will be cleared for everyone and cannot be undone.','¿Seguro? El chat se borrará para todos y no se podrá deshacer.','Tem certeza? O chat será apagado para todos e não poderá ser desfeito.','Вы уверены? Чат будет очищен для всех, отменить нельзя.')))return;
   try{await post(`/api/rooms/${roomId}/clear`,{scope});closeSheet();
   toast(scope==='all'?'مُسح الشات للجميع':'مُسح الشات من عندك فقط');
     openRoom(roomId,cid);
@@ -14723,7 +14723,7 @@ function openRoomNotify(roomId,cid){
     <button class="sheet-item" onclick="closeSheet()">إلغاء</button>`,null,true);
 }
 async function setRoomNotify(roomId,cid,notify){
- try{await post(`/api/rooms/${roomId}/settings`,{notify});closeSheet();toast('انحفظ إعداد الإشعارات ');openRoomInfo(roomId,cid);}
+ try{await post(`/api/rooms/${roomId}/settings`,{notify});closeSheet();toast(L('انحفظ إعداد الإشعارات ','Notification setting saved ','Ajuste de notificaciones guardado ','Configuração de notificações salva ','Настройка уведомлений сохранена '));openRoomInfo(roomId,cid);}
  catch(e){toast(e.message);}
 }
 async function toggleRoomPin(roomId,cid,btn){
@@ -14868,13 +14868,13 @@ function openRoomRules(roomId,cid){
   const r=roomInfoData?roomInfoData.room:null;if(!r)return;
   openSheet(`<h3>${icon('scales',18)} Chat rules • قوانين الشات</h3>
     <div class="card" style="margin:0 0 12px;white-space:pre-wrap;line-height:1.9">${esc(r.rules||'احترام جميع الأعضاء، ممنوع الإساءة أو السبام، والالتزام بموضوع الغرفة وقوانين المجتمع.')}</div>
-    ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomRules" rows="6" placeholder="اكتب قوانين الشات">${esc(r.rules||'')}</textarea>
+    ${(r.canManageRoom||r.isHost||r.isCoHost)?`<textarea id="roomRules" rows="6" placeholder="${L('اكتب قوانين الشات','Write chat rules','Escribe las reglas del chat','Escreva as regras do chat','Напишите правила чата')}">${esc(r.rules||'')}</textarea>
     <button class="btn primary block" onclick="saveRoomField(${roomId},${cid},'rules','roomRules')">حفظ القوانين</button>`:''}
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إغلاق</button>`);
 }
 async function saveRoomField(roomId,cid,field,inputId){
   try{await post(`/api/rooms/${roomId}/update`,{[field]:document.getElementById(inputId).value});
-  closeSheet();toast('انحفظ ');openRoomInfo(roomId,cid);
+  closeSheet();toast(L('انحفظ ','Saved ','Guardado ','Salvo ','Сохранено '));openRoomInfo(roomId,cid);
  }catch(e){toast(e.message);}
 }
 function openEditRoom(roomId,cid){
@@ -14885,8 +14885,8 @@ function openEditRoom(roomId,cid){
     <label class="muted">اسم الغرفة</label><input id="erName" value="${esc(r.name)}">
     <label class="muted">وصف قصير يظهر تحت الاسم</label><input id="erDesc" value="${esc(r.description||'')}">
     <label class="muted">الوصف الطويل في صفحة المعلومات</label>
-    <textarea id="erLong" rows="7" placeholder="اكتب وصف الغرفة وقوانينها وروابطها المساعدة">${esc(r.longDescription||'')}</textarea>
-    <label class="muted">إعلانات الغرفة (كل سطر إعلان، حتى 10)</label>
+    <textarea id="erLong" rows="7" placeholder="${L('اكتب وصف الغرفة وقوانينها وروابطها المساعدة','Write the room description, rules and helpful links','Escribe la descripción, reglas y enlaces útiles','Escreva a descrição, regras e links úteis','Напишите описание комнаты, правила и полезные ссылки')}">${esc(r.longDescription||'')}</textarea>
+    <label class="muted">${L('إعلانات الغرفة (كل سطر إعلان، حتى 10)','Room announcements (one per line, up to 10)','Anuncios de la sala (uno por línea, hasta 10)','Anúncios da sala (um por linha, até 10)','Объявления комнаты (по одному в строке, до 10)')}</label>
     <textarea id="erAnn" rows="3" placeholder="Announcement">${esc(r.announcement||'')}</textarea>
     <label class="muted">قوانين الشات</label>
     <textarea id="erRules" rows="5" placeholder="Chat rules">${esc(r.rules||'')}</textarea>
@@ -14895,7 +14895,7 @@ function openEditRoom(roomId,cid){
       <label class="btn" style="cursor:pointer">${icon('camera',18)} كاميرا<input type="file" accept="image/*" capture="environment" id="erBannerCam" class="hidden"></label>
       <button class="btn red" id="erBannerDel">حذف البانر</button>
     </div>
-    <p class="muted" style="margin-top:8px;line-height:1.8">المعاينة أعلى النموذج تتحدث مع الاسم والوصف والبانر قبل الحفظ.</p>
+    <p class="muted" style="margin-top:8px;line-height:1.8">${L('المعاينة أعلى النموذج تتحدث مع الاسم والوصف والبانر قبل الحفظ.','The preview above updates with the name, description and banner before saving.','La vista previa se actualiza con el nombre, la descripción y el banner antes de guardar.','A prévia acima atualiza com nome, descrição e banner antes de salvar.','Предпросмотр выше обновляется с названием, описанием и баннером до сохранения.')}</p>
     <button class="btn primary block" id="erSave" style="margin-top:12px">حفظ تحرير الغرفة</button>
     <button class="btn block" style="margin-top:9px" onclick="closeSheet()">إلغاء</button>`);
   const preview=()=>{
@@ -14904,14 +14904,14 @@ function openEditRoom(roomId,cid){
   };
   $('#erName').oninput=preview;$('#erDesc').oninput=preview;
   const onFile=async e=>{const f=e.target.files[0];if(!f)return;
-  bannerData=await fileToDataUrl(f,1600);preview();toast('تم اختيار البانر، اضغط حفظ');};
+  bannerData=await fileToDataUrl(f,1600);preview();toast(L('تم اختيار البانر، اضغط حفظ','Banner selected — tap Save','Banner elegido: toca Guardar','Banner selecionado — toque em Salvar','Баннер выбран — нажмите «Сохранить»'));};
   $('#erBanner').onchange=onFile;$('#erBannerCam').onchange=onFile;
- $('#erBannerDel').onclick=()=>{bannerData='';preview();toast('سيُحذف البانر عند الحفظ');};
+ $('#erBannerDel').onclick=()=>{bannerData='';preview();toast(L('سيُحذف البانر عند الحفظ','The banner will be deleted when you save','El banner se eliminará al guardar','O banner será excluído ao salvar','Баннер будет удалён при сохранении'));};
   $('#erSave').onclick=async()=>{
     try{await post(`/api/rooms/${roomId}/update`,{
       name:$('#erName').value,description:$('#erDesc').value,longDescription:$('#erLong').value,
       announcement:$('#erAnn').value,rules:$('#erRules').value,banner:bannerData});
-   closeSheet();toast('انحفظ تحرير الغرفة ');openRoomInfo(roomId,cid);
+   closeSheet();toast(L('انحفظ تحرير الغرفة ','Room edits saved ','Edición de la sala guardada ','Edição da sala salva ','Изменения комнаты сохранены '));openRoomInfo(roomId,cid);
   }catch(e){toast(e.message);}
   };
 }
@@ -16654,27 +16654,27 @@ async function openLive(id){
     view.innerHTML=`
     <div style="padding:calc(12px + var(--sat)) 12px 12px">
      <div class="row"><span class="live-tag">LIVE</span><b class="grow" style="font-size:calc(15px*var(--fs,1))">${esc(l.title)}</b>
-     <button class="btn red" onclick="leaveLive(${l.id})">مغادرة</button></div>
+     <button class="btn red" onclick="leaveLive(${l.id})">${L('مغادرة','Leave','Salir','Sair','Покинуть')}</button></div>
      ${l.type==='video'?`<div style="margin:12px 0">
        <video id="remoteVideo" class="screen" autoplay playsinline controls></video>
-       <div class="muted" style="margin:6px 0">فيديو/شاشة المضيف تظهر هنا عند بدء البث.</div>
+       <div class="muted" style="margin:6px 0">${L('فيديو/شاشة المضيف تظهر هنا عند بدء البث.','The host video/screen appears here when the stream starts.','El video/pantalla del anfitrión aparece aquí al iniciar.','O vídeo/tela do anfitrião aparece aqui ao iniciar.','Видео/экран ведущего появится здесь при старте.')}</div>
        ${l.hostId===me.id?`<video id="localVideo" class="screen" autoplay muted playsinline style="max-height:190px"></video>
        <div class="row" style="flex-wrap:wrap;margin-top:9px">
-         <button class="btn primary" onclick="startHostVideo(${l.id},'camera')">${icon('video',18)} تشغيل الكاميرا</button>
-         <button class="btn" style="background:#7c3aed" onclick="startHostVideo(${l.id},'screen')">${icon('screen',18)} مشاركة الشاشة</button>
-         <button class="btn red" onclick="stopHostVideo(${l.id})">إيقاف الفيديو</button>
-       </div>`:'<p class="muted">المضيف فقط يقدر يشغّل الكاميرا أو يشارك الشاشة.</p>'}
+         <button class="btn primary" onclick="startHostVideo(${l.id},'camera')">${icon('video',18)} ${L('تشغيل الكاميرا','Start camera','Activar cámara','Ligar câmera','Включить камеру')}</button>
+         <button class="btn" style="background:#7c3aed" onclick="startHostVideo(${l.id},'screen')">${icon('screen',18)} ${L('مشاركة الشاشة','Share screen','Compartir pantalla','Compartilhar tela','Поделиться экраном')}</button>
+         <button class="btn red" onclick="stopHostVideo(${l.id})">${L('إيقاف الفيديو','Stop video','Detener video','Parar vídeo','Остановить видео')}</button>
+       </div>`:`<p class="muted">${L('المضيف فقط يقدر يشغّل الكاميرا أو يشارك الشاشة.','Only the host can start the camera or share the screen.','Solo el anfitrión puede activar la cámara o compartir pantalla.','Só o anfitrião pode ligar a câmera ou compartilhar a tela.','Только ведущий может включить камеру или поделиться экраном.')}</p>`}
      </div>`:''}
      ${partsHtml}
      <div class="row" style="justify-content:center;gap:10px;margin:18px 0">
-       <button class="btn ${rtc.muted?'red':'green'}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})">${rtc.muted?icon('mic-off',18)+' افتح الميكروفون':icon('mic',18)+' كتم'}</button>
-       <button class="btn" onclick="toggleHand(${l.id})">${icon('hand',18)} رفع يد</button>
-       <button class="btn primary" onclick="startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} تفعيل الصوت</button>
+       <button class="btn ${rtc.muted?'red':'green'}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})">${rtc.muted?icon('mic-off',18)+' '+L('افتح الميكروفون','Unmute','Activar micrófono','Ativar microfone','Включить микрофон'):icon('mic',18)+' '+L('كتم','Mute','Silenciar','Silenciar','Выключить микрофон')}</button>
+       <button class="btn" onclick="toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand','Levantar la mano','Levantar a mão','Поднять руку')}</button>
+       <button class="btn primary" onclick="startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} ${L('تفعيل الصوت','Enable audio','Activar audio','Ativar áudio','Включить звук')}</button>
      </div>
-     <h2 class="sec" style="margin-inline:0">دردشة الغرفة</h2>
+     <h2 class="sec" style="margin-inline:0">${L('دردشة الغرفة','Room chat','Chat de la sala','Chat da sala','Чат комнаты')}</h2>
      <div id="liveMsgs">${chatHtml}</div>
      <div style="height:70px"></div>
-     <div class="composer"><input id="lbody" placeholder="اكتب في الغرفة…">
+     <div class="composer"><input id="lbody" placeholder="${L('اكتب في الغرفة…','Write in the room…','Escribe en la sala…','Escreva na sala…','Напишите в комнате…')}">
        <button class="btn primary" id="lsend">إرسال</button></div>
     </div>`;
     if(draft){const input=$('#lbody');if(input)input.value=draft;}
@@ -16746,7 +16746,7 @@ async function startHostVideo(liveId,mode){
 async function stopHostVideo(liveId){
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   Object.values(rtc.pcs).forEach(pc=>pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(x=>x.replaceTrack(null).catch(()=>{})));
- toast('توقف الفيديو');
+ toast(L('توقف الفيديو','Video stopped','Video detenido','Vídeo parado','Видео остановлено'));
   if(liveId)openLive(liveId);
 }
 async function rtcIceServers(){
@@ -17014,12 +17014,12 @@ function profile2Stats(rep,following,followers,uid,cid){
     ${btn('following',following,L('المتابَعون','Following'))}
     ${btn('followers',followers,L('المتابِعون','Followers'))}`;
 }
-function songSourceLabel(song){return song?(song.source==='audius'?'Audius':song.source==='spotify'?'Spotify':song.source==='upload'?'My audio':'Profile song'):'';}
+function songSourceLabel(song){return song?(song.source==='audius'?'Audius':song.source==='spotify'?'Spotify':song.source==='upload'?L('صوتي','My audio','Mi audio','Meu áudio','Моё аудио'):L('أغنية البروفايل','Profile song','Canción del perfil','Música do perfil','Песня профиля')):'';}
 function fmtSongTime(sec){sec=Math.max(0,Math.round(+sec||0));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
 let currentProfileSong=null,currentProfileSongCid=null,profileAudio=null,profileAudioKey='';
 function stopProfileAudio(){
   if(profileAudio){try{profileAudio.pause();}catch(e){}profileAudio=null;profileAudioKey='';}
-  document.querySelectorAll('[data-song-play]').forEach(b=>{b.innerHTML=icon('play',20);b.setAttribute('aria-label','تشغيل الأغنية');});
+  document.querySelectorAll('[data-song-play]').forEach(b=>{b.innerHTML=icon('play',20);b.setAttribute('aria-label',L('تشغيل الأغنية','Play song','Reproducir canción','Tocar música','Воспроизвести песню'));});
 }
 function updateSongProgress(){
   const bar=document.querySelector('[data-song-progress]'),time=document.querySelector('[data-song-time]');
@@ -17034,9 +17034,9 @@ function playSongAudio(key,url,btn){
   profileAudio=new Audio(url);profileAudioKey=key;profileAudio.preload='metadata';
   profileAudio.ontimeupdate=updateSongProgress;profileAudio.onloadedmetadata=updateSongProgress;
   profileAudio.onended=()=>{stopProfileAudio();const bar=document.querySelector('[data-song-progress]');if(bar)bar.style.width='0';};
-  profileAudio.onerror=()=>{stopProfileAudio();toast('تعذر تشغيل الأغنية الآن');};
-  if(btn){btn.innerHTML=icon('pause',20);btn.setAttribute('aria-label','إيقاف الأغنية');}
-  profileAudio.play().catch(()=>{stopProfileAudio();toast('تعذر تشغيل الأغنية الآن');});
+  profileAudio.onerror=()=>{stopProfileAudio();toast(L('تعذر تشغيل الأغنية الآن','Could not play the song right now','No se pudo reproducir la canción ahora','Não foi possível tocar a música agora','Не удалось воспроизвести песню'));};
+  if(btn){btn.innerHTML=icon('pause',20);btn.setAttribute('aria-label',L('إيقاف الأغنية','Stop song','Detener canción','Parar música','Остановить песню'));}
+  profileAudio.play().catch(()=>{stopProfileAudio();toast(L('تعذر تشغيل الأغنية الآن','Could not play the song right now','No se pudo reproducir la canción ahora','Não foi possível tocar a música agora','Не удалось воспроизвести песню'));});
 }
 function toggleProfileSong(btn){
   const song=currentProfileSong;if(!song)return;
@@ -17055,20 +17055,20 @@ function profileMusicCard({music,song,isMe,cid}){
   if(!song){
     if(isMe&&(cid||globalSong))return `<button class="music-card" onclick="openProfileSong(${globalSong?'null':cid})">
       <span class="music-ic">${musicNoteIcon()}</span>
-      <span><b>Add music to your profile</b><span>Audius, Spotify or your own audio</span></span>
+      <span><b>${L('أضف موسيقى لبروفايلك','Add music to your profile','Añade música a tu perfil','Adicione música ao seu perfil','Добавьте музыку в профиль')}</b><span>${L('Audius أو Spotify أو صوتك الخاص','Audius, Spotify or your own audio','Audius, Spotify o tu propio audio','Audius, Spotify ou seu próprio áudio','Audius, Spotify или своё аудио')}</span></span>
       <span class="music-plus">+</span></button>`;
     return `<div class="music-card"><span class="music-ic">${musicNoteIcon()}</span>
-      <span><b>${music?esc(music):'No profile song yet'}</b><span>${music?'Music on this profile':'Audius, Spotify or your own audio'}</span></span></div>`;
+      <span><b>${music?esc(music):L('لا أغنية بروفايل بعد','No profile song yet','Aún no hay canción de perfil','Ainda sem música de perfil','Песни профиля пока нет')}</b><span>${music?L('موسيقى في هذا البروفايل','Music on this profile','Música en este perfil','Música neste perfil','Музыка в этом профиле'):L('Audius أو Spotify أو صوتك الخاص','Audius, Spotify or your own audio','Audius, Spotify o tu propio audio','Audius, Spotify ou seu próprio áudio','Audius, Spotify или своё аудио')}</span></span></div>`;
   }
   const playable=!!(song.streamUrl||song.source==='spotify');
   return `<div class="music-card has-song">
     ${song.artwork?`<img class="music-art" src="${esc(song.artwork)}" alt="">`:`<span class="music-ic">${musicNoteIcon()}</span>`}
     <span class="music-main"><b>${esc(song.title)}</b>
       <span>${esc([song.artist,songSourceLabel(song)].filter(Boolean).join(' • '))}</span>
-      ${song.source==='spotify'?'<span>اضغط تشغيل لفتح مشغّل Spotify الرسمي</span>':playable?`<span class="song-progress"><i data-song-progress></i></span><span class="song-time" data-song-time>0:00 / ${fmtSongTime(song.duration)}</span>`:''}
-      ${isMe&&(cid||globalSong)?`<span class="song-actions"><button onclick="openProfileSong(${globalSong?'null':cid})">استبدال</button><button onclick="removeProfileSong(${globalSong?'null':cid})">إزالة</button></span>`:''}
+      ${song.source==='spotify'?`<span>${L('اضغط تشغيل لفتح مشغّل Spotify الرسمي','Tap play to open the official Spotify player','Toca reproducir para abrir el reproductor oficial de Spotify','Toque em tocar para abrir o player oficial do Spotify','Нажмите воспроизведение, чтобы открыть официальный плеер Spotify')}</span>`:playable?`<span class="song-progress"><i data-song-progress></i></span><span class="song-time" data-song-time>0:00 / ${fmtSongTime(song.duration)}</span>`:''}
+      ${isMe&&(cid||globalSong)?`<span class="song-actions"><button onclick="openProfileSong(${globalSong?'null':cid})">${L('استبدال','Replace','Reemplazar','Substituir','Заменить')}</button><button onclick="removeProfileSong(${globalSong?'null':cid})">${L('إزالة','Remove','Quitar','Remover','Удалить')}</button></span>`:''}
     </span>
-    ${playable?`<button class="song-play" data-song-play aria-label="تشغيل الأغنية" onclick="toggleProfileSong(this)">${icon('play',20)}</button>`:''}
+    ${playable?`<button class="song-play" data-song-play aria-label="${L('تشغيل الأغنية','Play song','Reproducir canción','Tocar música','Воспроизвести песню')}" onclick="toggleProfileSong(this)">${icon('play',20)}</button>`:''}
   </div><div id="profile-spotify-embed"></div>`;
 }
 let memberSinceTimer=null;
@@ -18354,22 +18354,22 @@ function restoreAccountPage(){
   const ov=document.createElement('div');ov.id='restorePage';
   ov.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg,#111);color:var(--fg,#fff);padding:28px 22px;overflow:auto';
   ov.innerHTML=`<button onclick="document.getElementById('restorePage').remove()" style="background:none;border:0;color:inherit;font-size:22px">‹</button>
-  <h2 style="color:#22c55e;text-align:center">استعادة الحساب</h2>
-  <p style="text-align:center">اكتب الإيميل المرتبط بحسابك وبنرسل لك كود توثيق</p>
+  <h2 style="color:#22c55e;text-align:center">${L('استعادة الحساب','Restore account','Restaurar cuenta','Restaurar conta','Восстановление аккаунта')}</h2>
+  <p style="text-align:center">${L('اكتب الإيميل المرتبط بحسابك وبنرسل لك كود توثيق','Enter the email linked to your account and we will send you a verification code','Escribe el correo vinculado a tu cuenta y te enviaremos un código de verificación','Digite o e-mail vinculado à sua conta e enviaremos um código de verificação','Введите почту, привязанную к аккаунту, и мы отправим код подтверждения')}</p>
   <input id="restoreEmail" type="email" value="${email}" placeholder="${L('الإيميل','Email','Correo','E-mail','Эл. почта')}" style="width:100%;padding:15px;border-radius:8px;margin:14px 0">
-  <button style="width:100%;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="sendRestoreCode()">أرسل الكود</button>
+  <button style="width:100%;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="sendRestoreCode()">${L('أرسل الكود','Send code','Enviar código','Enviar código','Отправить код')}</button>
   <div id="restoreCodeBox" style="display:none;margin-top:18px">
     <input id="restoreCode" inputmode="numeric" maxlength="6" placeholder="${L('كود التوثيق','Verification code','Código de verificación','Código de verificação','Код подтверждения')}" style="width:100%;text-align:center;padding:15px;border-radius:8px">
-    <button style="width:100%;margin-top:12px;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="confirmRestoreAccount()">استعادة الحساب</button>
+    <button style="width:100%;margin-top:12px;padding:14px;border-radius:8px;background:#22c55e;color:#fff;border:0;font-weight:800" onclick="confirmRestoreAccount()">${L('استعادة الحساب','Restore account','Restaurar cuenta','Restaurar conta','Восстановить аккаунт')}</button>
   </div>`;
   document.body.appendChild(ov);
 }
 async function sendRestoreCode(){
-  try{await post('/api/account/restore/code',{email:document.getElementById('restoreEmail').value});document.getElementById('restoreCodeBox').style.display='block';toast('وصل الكود لإيميلك');}
+  try{await post('/api/account/restore/code',{email:document.getElementById('restoreEmail').value});document.getElementById('restoreCodeBox').style.display='block';toast(L('وصل الكود لإيميلك','The code was sent to your email','El código llegó a tu correo','O código foi enviado ao seu e-mail','Код отправлен на вашу почту'));}
   catch(e){toast(e.message||'صار خطأ');}
 }
 async function confirmRestoreAccount(){
-  try{const d=await post('/api/account/restore',{email:document.getElementById('restoreEmail').value,code:document.getElementById('restoreCode').value});me=d.user;document.getElementById('restorePage').remove();await bootApp();toast('رجع حسابك 🎉');}
+  try{const d=await post('/api/account/restore',{email:document.getElementById('restoreEmail').value,code:document.getElementById('restoreCode').value});me=d.user;document.getElementById('restorePage').remove();await bootApp();toast(L('رجع حسابك 🎉','Your account is back 🎉','Tu cuenta volvió 🎉','Sua conta voltou 🎉','Ваш аккаунт восстановлен 🎉'));}
   catch(e){toast(e.message||'صار خطأ');}
 }
 async function deleteMyAccount(){
@@ -19643,7 +19643,7 @@ function openFollowProfile(uid,isMember){
   if(cid)return openChatProfile(uid,cid);
   return openGlobalProfile(uid);
 }
-async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast('تم تحديث المفضلين');}
+async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast(L('تم تحديث المفضلين','Favorites updated','Favoritos actualizados','Favoritos atualizados','Избранное обновлено'));}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid,{keepScroll:true});}
 function doLogout(){
   openSheet(`<h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
@@ -19865,7 +19865,7 @@ async function openMemberProfile(cid,uid,opts={}){
   }
   curComm=c;recordCommunityScreen({type:'member',cid,uid});syncGlobalNav();
   const m=d.members.find(x=>x.id===uid)||(d.leftMembers||[]).find(x=>x.id===uid)||(d.bannedMembers||[]).find(x=>x.id===uid);
-  if(!m){toast('هذا العضو مو في المجتمع');return openCommunity(cid);}
+  if(!m){toast(L('هذا العضو مو في المجتمع','This member is not in the community','Este miembro no está en la comunidad','Este membro não está na comunidade','Этот участник не в сообществе'));return openCommunity(cid);}
   const isMe=uid===me.id,note=m.noteLocal||{text:'',color:'#ffffff'},bg=m.bgLocal||m.bg;
   const nextRep=REP_LEVELS[m.level]||200000,prevRep=REP_LEVELS[m.level-1]||0;
   const pct=m.level>=20?100:Math.min(100,Math.max(8,(m.rep-prevRep)/Math.max(1,nextRep-prevRep)*100));
@@ -19954,14 +19954,14 @@ function psTab(tab){if(!psState)return;stopSongPreview();psState.tab=tab;renderP
 function psCurrentHtml(){
   const c=psState.current;if(!c)return '';
   return `<div class="ps-current">${icon('music',18)}<span><b>${esc(c.title)}</b>${c.artist?' — '+esc(c.artist):''}<br><span style="color:#047857">${songSourceLabel(c)}</span></span>
-    <button onclick="removeProfileSong(${psState.cid},true)">Remove</button></div>`;
+    <button onclick="removeProfileSong(${psState.cid},true)">${L('إزالة','Remove','Quitar','Remover','Удалить')}</button></div>`;
 }
 function psResultHtml(t,i){
   return `<div class="ps-result">
     ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
     <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Audius')}${t.duration?' • '+fmtSongTime(t.duration):''}</span></span>
-    <button class="ps-mini-play" aria-label="معاينة" onclick="previewAudius(${i},this)">${icon('play',18)}</button>
-    <button class="ps-choose" onclick="chooseProfileSong(psState.results[${i}])" ${psState.saving?'disabled':''}>Choose</button>
+    <button class="ps-mini-play" aria-label="${L('معاينة','Preview','Vista previa','Pré-visualizar','Предпросмотр')}" onclick="previewAudius(${i},this)">${icon('play',18)}</button>
+    <button class="ps-choose" onclick="chooseProfileSong(psState.results[${i}])" ${psState.saving?'disabled':''}>${L('اختيار','Choose','Elegir','Escolher','Выбрать')}</button>
   </div>`;
 }
 function renderProfileSongSheet(){
@@ -19969,56 +19969,56 @@ function renderProfileSongSheet(){
   const st=psState;let body='';
   if(st.tab==='audius'){
     body=`<div class="ps-search">
-      <input id="ps-audius-q" placeholder="Search" value="${esc(st.query)}" maxlength="100"
+      <input id="ps-audius-q" placeholder="${L('بحث','Search','Buscar','Buscar','Поиск')}" value="${esc(st.query)}" maxlength="100"
         oninput="psState.query=this.value" onkeydown="if(event.key==='Enter')searchAudius()">
-      <button class="ps-search-btn" onclick="searchAudius()" ${st.loading?'disabled':''}>${st.loading?'…':'Search'}</button></div>
-      ${st.error?`<div class="ps-error"><span>${esc(st.error)}</span><button onclick="searchAudius()">Retry</button></div>`:''}
-      ${st.loading?'<p class="ps-note">جارٍ البحث في Audius…</p>':''}
-      ${!st.loading&&st.searched&&!st.error&&!st.results.length?'<p class="ps-note">لا نتائج — جرّب اسم أغنية أو فنان ثاني.</p>':''}
+      <button class="ps-search-btn" onclick="searchAudius()" ${st.loading?'disabled':''}>${st.loading?'…':L('بحث','Search','Buscar','Buscar','Поиск')}</button></div>
+      ${st.error?`<div class="ps-error"><span>${esc(st.error)}</span><button onclick="searchAudius()">${L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить')}</button></div>`:''}
+      ${st.loading?`<p class="ps-note">${L('جارٍ البحث في Audius…','Searching Audius…','Buscando en Audius…','Buscando no Audius…','Поиск в Audius…')}</p>`:''}
+      ${!st.loading&&st.searched&&!st.error&&!st.results.length?`<p class="ps-note">${L('لا نتائج — جرّب اسم أغنية أو فنان ثاني.','No results — try another song or artist.','Sin resultados: prueba otra canción o artista.','Sem resultados — tente outra música ou artista.','Нет результатов — попробуйте другую песню или исполнителя.')}</p>`:''}
       <div>${st.results.map(psResultHtml).join('')}</div>
-      ${!st.searched?'<p class="ps-note">ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.</p>':''}`;
+      ${!st.searched?`<p class="ps-note">${st.cid?L('ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك في هذا المجتمع.','Search the Audius catalog, preview the song, then choose it as your profile song in this community.','Busca en el catálogo de Audius, escucha la canción y elígela como canción de tu perfil en esta comunidad.','Busque no catálogo do Audius, ouça a música e escolha-a como música do seu perfil nesta comunidade.','Ищите в каталоге Audius, прослушайте песню и выберите её песней профиля в этом сообществе.'):L('ابحث في كتالوج Audius، عاين الأغنية، ثم اخترها أغنية لبروفايلك العالمي.','Search the Audius catalog, preview the song, then choose it as your global profile song.','Busca en el catálogo de Audius, escucha la canción y elígela como canción de tu perfil global.','Busque no catálogo do Audius, ouça a música e escolha-a como música do seu perfil global.','Ищите в каталоге Audius, прослушайте песню и выберите её песней глобального профиля.')}</p>`:''}`;
   }else if(st.tab==='upload'){
     const u=st.upload;
-    body=`<label class="ps-upload">${icon('upload',30)}<b>${u?esc(u.fileName):'Upload your audio'}</b>
-      <span>MP3, WAV, OGG, M4A, AAC or WebM — up to 1.25MB</span>
+    body=`<label class="ps-upload">${icon('upload',30)}<b>${u?esc(u.fileName):L('ارفع صوتك','Upload your audio','Sube tu audio','Envie seu áudio','Загрузите своё аудио')}</b>
+      <span>${L('MP3 أو WAV أو OGG أو M4A أو AAC أو WebM — حتى 1.25MB','MP3, WAV, OGG, M4A, AAC or WebM — up to 1.25MB','MP3, WAV, OGG, M4A, AAC o WebM, hasta 1.25MB','MP3, WAV, OGG, M4A, AAC ou WebM — até 1,25MB','MP3, WAV, OGG, M4A, AAC или WebM — до 1,25 МБ')}</span>
       <input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm" class="hidden" onchange="psPickAudio(this)"></label>
       ${st.uploadError?`<div class="ps-error"><span>${esc(st.uploadError)}</span></div>`:''}
-      ${u?`<input class="ps-field" id="ps-upload-title" maxlength="160" placeholder="Song title" value="${esc(u.title)}" oninput="psState.upload.title=this.value">
-      <input class="ps-field" id="ps-upload-artist" maxlength="120" placeholder="Artist (optional)" value="${esc(u.artist)}" oninput="psState.upload.artist=this.value">
+      ${u?`<input class="ps-field" id="ps-upload-title" maxlength="160" placeholder="${L('عنوان الأغنية','Song title','Título de la canción','Título da música','Название песни')}" value="${esc(u.title)}" oninput="psState.upload.title=this.value">
+      <input class="ps-field" id="ps-upload-artist" maxlength="120" placeholder="${L('الفنان (اختياري)','Artist (optional)','Artista (opcional)','Artista (opcional)','Исполнитель (необязательно)')}" value="${esc(u.artist)}" oninput="psState.upload.artist=this.value">
       <div class="ps-result">${icon('music',24)}<span class="grow"><b>${esc(u.title||u.fileName)}</b><span>${u.duration?fmtSongTime(u.duration)+' • ':''}${Math.round(u.size/1024)} KB</span></span>
-      <button class="ps-mini-play" aria-label="معاينة" onclick="previewUpload(this)">${icon('play',18)}</button></div>
-      <button class="ps-save" onclick="chooseUploadSong()" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
+      <button class="ps-mini-play" aria-label="${L('معاينة','Preview','Vista previa','Pré-visualizar','Предпросмотр')}" onclick="previewUpload(this)">${icon('play',18)}</button></div>
+      <button class="ps-save" onclick="chooseUploadSong()" ${st.saving?'disabled':''}>${L('استخدم هذه الأغنية','Use this song','Usar esta canción','Usar esta música','Использовать эту песню')}</button>`:''}`;
   }else{
     const t=st.spotifyTrack;
     body=`<div class="ps-search">
-      <input id="ps-spotify-url" placeholder="Paste Spotify track link" value="${esc(st.spotifyUrl)}" maxlength="500"
+      <input id="ps-spotify-url" placeholder="${L('الصق رابط أغنية Spotify','Paste Spotify track link','Pega el enlace de la canción de Spotify','Cole o link da música do Spotify','Вставьте ссылку на трек Spotify')}" value="${esc(st.spotifyUrl)}" maxlength="500"
         oninput="psState.spotifyUrl=this.value" onkeydown="if(event.key==='Enter')loadSpotifyTrack()">
-      <button class="ps-search-btn" onclick="loadSpotifyTrack()" ${st.loading?'disabled':''}>${st.loading?'…':'Search'}</button></div>
-      <p class="ps-note">الصق رابط أغنية من Spotify (Share ← Copy link). بحث كتالوج Spotify الكامل يحتاج حساب مطوّر، فهنا الاختيار بالرابط مع مشغّل Spotify الرسمي للمعاينة والتشغيل.</p>
-      ${st.spotifyError?`<div class="ps-error"><span>${esc(st.spotifyError)}</span><button onclick="loadSpotifyTrack()">Retry</button></div>`:''}
+      <button class="ps-search-btn" onclick="loadSpotifyTrack()" ${st.loading?'disabled':''}>${st.loading?'…':L('بحث','Search','Buscar','Buscar','Поиск')}</button></div>
+      <p class="ps-note">${L('الصق رابط أغنية من Spotify (Share ← Copy link). بحث كتالوج Spotify الكامل يحتاج حساب مطوّر، فهنا الاختيار بالرابط مع مشغّل Spotify الرسمي للمعاينة والتشغيل.','Paste a Spotify track link (Share ← Copy link). Full Spotify catalog search needs a developer account, so here you choose by link with the official Spotify player for preview and playback.','Pega el enlace de una canción de Spotify (Share ← Copy link). La búsqueda completa en Spotify requiere cuenta de desarrollador; aquí eliges por enlace con el reproductor oficial.','Cole o link de uma música do Spotify (Share ← Copy link). A busca completa no Spotify exige conta de desenvolvedor; aqui você escolhe pelo link com o player oficial.','Вставьте ссылку на трек Spotify (Share ← Copy link). Полный поиск по каталогу Spotify требует аккаунта разработчика, поэтому здесь выбор по ссылке с официальным плеером.')}</p>
+      ${st.spotifyError?`<div class="ps-error"><span>${esc(st.spotifyError)}</span><button onclick="loadSpotifyTrack()">${L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить')}</button></div>`:''}
       ${t?`<div class="ps-result">${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
         <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Spotify')}</span></span></div>
         <iframe class="spotify-embed" src="${esc(t.embedUrl)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
-        <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>Use this song</button>`:''}`;
+        <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>${L('استخدم هذه الأغنية','Use this song','Usar esta canción','Usar esta música','Использовать эту песню')}</button>`:''}`;
   }
   return openSheet(`<div class="ps-handle"></div>
-    <div class="ps-head"><h3>Profile song</h3><button class="ps-close" aria-label="إغلاق" onclick="closeSheet()">${icon('x',24)}</button></div>
+    <div class="ps-head"><h3>${L('أغنية البروفايل','Profile song','Canción del perfil','Música do perfil','Песня профиля')}</h3><button class="ps-close" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}" onclick="closeSheet()">${icon('x',24)}</button></div>
     ${psCurrentHtml()}
     <div class="ps-tabs">
       <button class="${st.tab==='audius'?'on':''}" onclick="psTab('audius')">Audius</button>
-      <button class="${st.tab==='upload'?'on':''}" onclick="psTab('upload')">My audio</button>
+      <button class="${st.tab==='upload'?'on':''}" onclick="psTab('upload')">${L('صوتي','My audio','Mi audio','Meu áudio','Моё аудио')}</button>
       <button class="${st.tab==='spotify'?'on':''}" onclick="psTab('spotify')">Spotify</button>
     </div>${body}`,'ps-sheet'+(st.returnEditor?' upe-sheet':''));
 }
 async function searchAudius(){
   if(!psState||psState.loading)return;
   const q=(psState.query||'').trim();
-  if(q.length<2){psState.error='اكتب كلمتين على الأقل للبحث';renderProfileSongSheet();return;}
+  if(q.length<2){psState.error=L('اكتب حرفين على الأقل للبحث','Type at least two characters to search','Escribe al menos dos caracteres para buscar','Digite pelo menos dois caracteres para buscar','Введите не менее двух символов для поиска');renderProfileSongSheet();return;}
   stopSongPreview();psState.loading=true;psState.error='';psState.searched=true;const gen=renderProfileSongSheet();
   try{
     const d=await api('/api/music/audius/search?q='+encodeURIComponent(q));
     psState.results=d.tracks||[];
-  }catch(e){psState.results=[];psState.error=e.message||'تعذر الاتصال بـAudius الآن';}
+  }catch(e){psState.results=[];psState.error=e.message||L('تعذر الاتصال بـAudius الآن','Could not connect to Audius right now','No se pudo conectar con Audius ahora','Não foi possível conectar ao Audius agora','Не удалось подключиться к Audius');}
   psState.loading=false;if(sheetGenAlive(gen))renderProfileSongSheet();
 }
 function previewAudius(i,btn){
@@ -20035,11 +20035,11 @@ function psPickAudio(input){
   const mimeByExt={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',aac:'audio/aac',webm:'audio/webm'};
   const type=f.type||mimeByExt[ext]||'';
   if(!/^audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm)$/.test(type)){
-    psState.upload=null;psState.uploadError='هذا الملف مو صوتي — اختر MP3 أو WAV أو OGG أو M4A أو AAC أو WebM';
+    psState.upload=null;psState.uploadError=L('هذا الملف مو صوتي — اختر MP3 أو WAV أو OGG أو M4A أو AAC أو WebM','This file is not audio — choose MP3, WAV, OGG, M4A, AAC or WebM','Este archivo no es audio: elige MP3, WAV, OGG, M4A, AAC o WebM','Este arquivo não é áudio — escolha MP3, WAV, OGG, M4A, AAC ou WebM','Этот файл не аудио — выберите MP3, WAV, OGG, M4A, AAC или WebM');
     renderProfileSongSheet();return;
   }
   if(f.size>1250000){
-    psState.upload=null;psState.uploadError='الملف كبير — الحد الأقصى 1.25MB';
+    psState.upload=null;psState.uploadError=L('الملف كبير — الحد الأقصى 1.25MB','File too large — maximum 1.25MB','Archivo demasiado grande: máximo 1.25MB','Arquivo muito grande — máximo 1,25MB','Файл слишком большой — максимум 1,25 МБ');
     renderProfileSongSheet();return;
   }
   const reader=new FileReader();
@@ -20053,18 +20053,18 @@ function psPickAudio(input){
     probe.onloadedmetadata=()=>{if(psState&&psState.upload){psState.upload.duration=Math.round(probe.duration||0);if(sheetGenAlive(gen))renderProfileSongSheet();}};
     if(sheetGenAlive(gen))renderProfileSongSheet();
   };
-  reader.onerror=()=>{psState.uploadError='تعذر قراءة الملف';if(sheetGenAlive(gen))renderProfileSongSheet();};
+  reader.onerror=()=>{psState.uploadError=L('تعذر قراءة الملف','Could not read the file','No se pudo leer el archivo','Não foi possível ler o arquivo','Не удалось прочитать файл');if(sheetGenAlive(gen))renderProfileSongSheet();};
   reader.readAsDataURL(f);
 }
 async function loadSpotifyTrack(){
   if(!psState||psState.loading)return;
   const url=(psState.spotifyUrl||'').trim();
-  if(!url){psState.spotifyError='الصق رابط أغنية Spotify أولًا';renderProfileSongSheet();return;}
+  if(!url){psState.spotifyError=L('الصق رابط أغنية Spotify أولًا','Paste a Spotify track link first','Pega primero el enlace de una canción de Spotify','Cole primeiro o link de uma música do Spotify','Сначала вставьте ссылку на трек Spotify');renderProfileSongSheet();return;}
   stopSongPreview();psState.loading=true;psState.spotifyError='';const gen=renderProfileSongSheet();
   try{
     const d=await api('/api/music/spotify?url='+encodeURIComponent(url));
     psState.spotifyTrack=d.track;
-  }catch(e){psState.spotifyTrack=null;psState.spotifyError=e.message||'تعذر جلب بيانات الأغنية';}
+  }catch(e){psState.spotifyTrack=null;psState.spotifyError=e.message||L('تعذر جلب بيانات الأغنية','Could not fetch song details','No se pudieron obtener los datos de la canción','Não foi possível obter os dados da música','Не удалось получить данные песни');}
   psState.loading=false;if(sheetGenAlive(gen))renderProfileSongSheet();
 }
 async function chooseProfileSong(track){
@@ -20075,7 +20075,7 @@ async function chooseProfileSong(track){
     const r=cid?await post(`/api/communities/${cid}/member-profile`,{profileSong:track})
                :await post('/api/profile',{profileSong:track});
     if(cid&&commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
-    stopSongPreview();toast(cid?'انحفظت أغنية بروفايلك في هذا المجتمع':'انحفظت أغنية بروفايلك العالمي');
+    stopSongPreview();toast(cid?L('انحفظت أغنية بروفايلك في هذا المجتمع','Your profile song was saved in this community','Tu canción de perfil se guardó en esta comunidad','Sua música de perfil foi salva nesta comunidade','Песня профиля сохранена в этом сообществе'):L('انحفظت أغنية بروفايلك العالمي','Your global profile song was saved','Tu canción de perfil global se guardó','Sua música de perfil global foi salva','Песня глобального профиля сохранена'));
     if(!sheetGenAlive(gen))return;
     closeSheet();
     if(returnEditor&&cid&&pe){pe.draft.music=track.title;if(pe.member&&r.member)Object.assign(pe.member,r.member);renderProfileEditor();}
@@ -20088,18 +20088,18 @@ async function chooseProfileSong(track){
 }
 function chooseUploadSong(){
   const u=psState&&psState.upload;if(!u)return;
-  if(!u.title.trim()){psState.uploadError='اكتب اسم الأغنية';renderProfileSongSheet();return;}
+  if(!u.title.trim()){psState.uploadError=L('اكتب اسم الأغنية','Enter the song title','Escribe el título de la canción','Digite o título da música','Введите название песни');renderProfileSongSheet();return;}
   chooseProfileSong({source:'upload',id:'upload',title:u.title.trim(),artist:(u.artist||'').trim(),
     artwork:'',duration:u.duration||0,audioData:u.audioData});
 }
 async function removeProfileSong(cid,fromSheet=false){
-  if(!confirm(cid?'إزالة أغنية البروفايل من هذا المجتمع؟':'إزالة أغنية البروفايل العالمي؟'))return;
+  if(!confirm(cid?L('إزالة أغنية البروفايل من هذا المجتمع؟','Remove your profile song from this community?','¿Quitar tu canción de perfil de esta comunidad?','Remover sua música de perfil desta comunidade?','Удалить песню профиля из этого сообщества?'):L('إزالة أغنية البروفايل العالمي؟','Remove your global profile song?','¿Quitar tu canción de perfil global?','Remover sua música de perfil global?','Удалить песню глобального профиля?')))return;
   const gen=sheetGen;
   try{
     const r=cid?await post(`/api/communities/${cid}/member-profile`,{profileSong:null})
                :await post('/api/profile',{profileSong:null});
     if(cid&&commData&&commData.members){const m=commData.members.find(x=>x.id===me.id);if(m&&r.member)Object.assign(m,r.member);}
-    stopProfileAudio();toast('أُزيلت أغنية البروفايل');
+    stopProfileAudio();toast(L('أُزيلت أغنية البروفايل','Profile song removed','Canción de perfil eliminada','Música de perfil removida','Песня профиля удалена'));
     if(!sheetGenSame(gen))return;
     if(fromSheet&&psState){psState.current=null;
       if(psState.returnEditor&&cid&&pe){pe.draft.music='';closeSheet();renderProfileEditor();return;}
@@ -20121,7 +20121,7 @@ function peField(label,input,hint,errId){
 async function chooseCommunityProfileToEdit(tabName='basics'){
   await refreshBoot();
   const joined=((boot.myCommunities&&boot.myCommunities.length)?boot.myCommunities:(boot.communities||[]).filter(c=>c.joined)).filter(c=>c.joined&&!c.archived);
-  if(!joined.length){toast('انضم لمجتمع أولًا — تحرير البروفايل داخل كل مجتمع فقط');return;}
+  if(!joined.length){toast(L('انضم لمجتمع أولًا — تحرير البروفايل داخل كل مجتمع فقط','Join a community first — profile editing is inside each community only','Únete primero a una comunidad: el perfil se edita dentro de cada comunidad','Entre em uma comunidade primeiro — o perfil é editado dentro de cada comunidade','Сначала вступите в сообщество — профиль редактируется внутри каждого сообщества'));return;}
   if(joined.length===1)return openProfileEditor('community',joined[0].id,tabName);
   openSheet(`<h3>اختر المجتمع</h3><p class="muted" style="margin-bottom:8px">تحرير البروفايل داخل كل مجتمع فقط، ولكل مجتمع بروفايله الخاص.</p>
     ${joined.map(c=>`<button class="sheet-item" onclick="closeSheet();openProfileEditor('community',${c.id},'${tabName}')">${esc(c.name)}</button>`).join('')}
@@ -20138,7 +20138,7 @@ async function openProfileEditor(scope,cid=null,tabName='basics',focusId=''){
   if(!validateCommunityAccess(community)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=community;syncGlobalNav();
   const member=d.members.find(x=>x.id===me.id);
-  if(!member){toast('انضم للمجتمع أولًا');return openCommunity(cid);}
+  if(!member){toast(L('انضم للمجتمع أولًا','Join the community first','Únete primero a la comunidad','Entre na comunidade primeiro','Сначала вступите в сообщество'));return openCommunity(cid);}
   let badgeOptions=[];
   try{const a=await api(`/api/communities/${cid}/achievements`);badgeOptions=a.badges.filter(b=>b.unlocked);}catch(e){}
   const draft={
@@ -20168,7 +20168,7 @@ function pePreview(){
     ${d.bio?`<p style="font-size:calc(12px*var(--fs,1));line-height:1.7;margin:7px 10px 0">${esc(d.bio)}</p>`:''}
     ${d.music?`<div class="muted" style="margin-top:5px">${icon('music',18)} ${esc(d.music)}</div>`:''}
     ${d.badges.length?`<div style="margin-top:7px">${d.badges.map(b=>`<span class="badge-chip">${icon('medal',18)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}</div>`:''}
-    <div class="muted" style="margin-top:7px">السمعة (الشعبية) REP: <b style="color:#fff">${pe.member.rep}</b></div>
+    <div class="muted" style="margin-top:7px">${L('السمعة (الشعبية) REP:','Reputation (popularity) REP:','Reputación (popularidad) REP:','Reputação (popularidade) REP:','Репутация (популярность) REP:')} <b style="color:#fff">${pe.member.rep}</b></div>
     <div style="margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px">${d.donationCoinVisible?`<img src="${RIYAL_COIN}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 6px 14px #ff9f1a66)"><span style="font-size:calc(12px*var(--fs,1));font-weight:800">${L('عملة التبرع ظاهرة في بروفايلك','Donation coin shown on your profile')}</span>`:`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('عملة التبرع مخفية في هذا المجتمع','Donation coin hidden in this community')}</span>`}</div>
   </div>`;
 }
@@ -20184,8 +20184,8 @@ function peItemPicker(field,kind,label){
 }
 async function pePickItem(field,id,owned){
   if(id&&!owned){
-    if(!confirm('هذا العنصر غير مملوك. تشتريه الحين؟ تغييراتك غير المحفوظة بتبقى، وتجهيزه هنا لهذا المجتمع.'))return;
-    try{const d=await post('/api/store/buy',{itemId:id});me=d.user;toast('تم الشراء');}
+    if(!confirm(L('هذا العنصر غير مملوك. تشتريه الحين؟ تغييراتك غير المحفوظة بتبقى، وتجهيزه هنا لهذا المجتمع.','You do not own this item. Buy it now? Your unsaved changes will stay, and equipping it here is for this community.','No tienes este artículo. ¿Comprarlo ahora? Tus cambios sin guardar se mantendrán y equiparlo aquí es para esta comunidad.','Você não tem este item. Comprar agora? Suas alterações não salvas ficarão, e equipá-lo aqui é para esta comunidade.','У вас нет этого предмета. Купить сейчас? Несохранённые изменения останутся, а экипировка здесь — для этого сообщества.')))return;
+    try{const d=await post('/api/store/buy',{itemId:id});me=d.user;toast(L('تم الشراء','Purchased','Comprado','Comprado','Куплено'));}
     catch(e){toast(e.message);return;}
   }
   pe.draft[field]=id;renderProfileEditor();if(field==='frame'&&$('#sheetWrap').classList.contains('open'))upeOpen('community','frame');
@@ -20251,7 +20251,7 @@ function peBindInputs(){
 function peSetTab(t){peSyncFromInputs();pe.tab=t;renderProfileEditor();}
 function peCancel(){
   peSyncFromInputs();
-  if(peDirty()&&!confirm('عندك تغييرات غير محفوظة. تلغي وترجع بدون حفظ؟'))return;
+  if(peDirty()&&!confirm(L('عندك تغييرات غير محفوظة. تلغي وترجع بدون حفظ؟','You have unsaved changes. Discard and go back without saving?','Tienes cambios sin guardar. ¿Descartar y volver sin guardar?','Você tem alterações não salvas. Descartar e voltar sem salvar?','Есть несохранённые изменения. Отбросить и вернуться без сохранения?')))return;
   const cid=pe.cid;pe=null;return navBackInternal(()=>openMemberProfile(cid,me.id));
 }
 function peChooseAvatar(){
@@ -20265,7 +20265,7 @@ function peChooseAvatar(){
 async function peSetAvatar(input){
   const f=input.files&&input.files[0];if(!f||!pe)return;
   try{pe.draft.avatar=await avatarFileToDataUrl(f);closeSheet();renderProfileEditor();}
-  catch(e){toast('تعذر قراءة الصورة');}
+  catch(e){toast(L('تعذر قراءة الصورة','Could not read the image','No se pudo leer la imagen','Não foi possível ler a imagem','Не удалось прочитать изображение'));}
 }
 function peRemoveAvatar(){if(!pe)return;pe.draft.avatar='';closeSheet();renderProfileEditor();}
 async function peSetImage(field,input,max){
@@ -20287,21 +20287,21 @@ async function peToggleNotify(){
 }
 async function peUnblock(uid){
   peSyncFromInputs();
-  try{await post(`/api/users/${uid}/block`,{blocked:false});pe.privacy.blocked=pe.privacy.blocked.filter(u=>u.id!==uid);toast('أُلغي الحظر');renderProfileEditor();}
+  try{await post(`/api/users/${uid}/block`,{blocked:false});pe.privacy.blocked=pe.privacy.blocked.filter(u=>u.id!==uid);toast(L('أُلغي الحظر','Block removed','Bloqueo eliminado','Bloqueio removido','Блокировка снята'));renderProfileEditor();}
   catch(e){toast(e.message);}
 }
 async function peSave(){
   if(!pe||pe.saving)return;
   peSyncFromInputs();
   const errors=peValidate();
-  if(Object.keys(errors).length){if(errors.localName||errors.bio)pe.tab='basics';renderProfileEditor();toast('راجع الحقول المعلّمة');return;}
+  if(Object.keys(errors).length){if(errors.localName||errors.bio)pe.tab='basics';renderProfileEditor();toast(L('راجع الحقول المعلّمة','Check the highlighted fields','Revisa los campos marcados','Verifique os campos destacados','Проверьте выделенные поля'));return;}
   const d=pe.draft,cid=pe.cid;pe.saving=true;renderProfileEditor();
   try{
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
       frame:d.frame,badges:d.badges,tint:false,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,plusLogoVisible:d.plusLogoVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
       ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
-    me=r.user;pe=null;navReplaceNext=true;toast('انحفظ بروفايلك في هذا المجتمع');openMemberProfile(cid,me.id);
+    me=r.user;pe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك في هذا المجتمع','Your profile was saved in this community','Tu perfil se guardó en esta comunidad','Seu perfil foi salvo nesta comunidade','Профиль сохранён в этом сообществе'));openMemberProfile(cid,me.id);
   }catch(e){
     pe.saving=false;pe.errors=e.field?{[e.field]:e.message}:{};
     if(e.field==='localName'||e.field==='bio')pe.tab='basics';
@@ -20484,12 +20484,12 @@ function walletBack(){
   });
 }
 function walletHeader(title,backAction){
-  return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="رجوع" onclick="${backAction}">${icon('back',27)}</button>
-    <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="مساعدة المحفظة" onclick="walletHelp()">${icon('help',27)}</button></div>`;
+  return `<div class="wallet-head"><button class="wallet-head-btn" aria-label="${L('رجوع','Back','Volver','Voltar','Назад')}" onclick="${backAction}">${icon('back',27)}</button>
+    <h1>${esc(title)}</h1><button class="wallet-head-btn" aria-label="${L('مساعدة المحفظة','Wallet help','Ayuda de la billetera','Ajuda da carteira','Справка о кошельке')}" onclick="walletHelp()">${icon('help',27)}</button></div>`;
 }
 function walletHelp(){
-  openSheet(`<h3>My Wallet</h3><p class="muted" style="line-height:1.9;color:#3d4463">عملات Ruckus تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.</p>
-  <button class="sheet-item" onclick="closeSheet()">تمام</button>`);
+  openSheet(`<h3>${L('محفظتي','My Wallet','Mi billetera','Minha carteira','Мой кошелёк')}</h3><p class="muted" style="line-height:1.9;color:#3d4463">${L('عملات Ruckus تنكسب من عجلة الحظ اليومية وتسجيل الحضور والألعاب والهدايا، وتنصرف في المتجر وحزم الملصقات والبوست وRuckus+. شراء الحزم بالريال غير مفعّل بعد، فما ينخصم منك شيء عند الضغط على أسعار SAR. كل حركة تنحفظ في History.','Ruckus coins are earned from the daily wheel, check-ins, games and gifts, and spent in the store, sticker packs, boosts and Ruckus+. Buying packs with SAR is not enabled yet, so tapping SAR prices charges you nothing. Every movement is saved in History.','Las monedas Ruckus se ganan en la ruleta diaria, registros, juegos y regalos, y se gastan en la tienda, stickers, impulsos y Ruckus+. Comprar con SAR aún no está activado. Todo movimiento se guarda en el historial.','Moedas Ruckus vêm da roleta diária, check-ins, jogos e presentes, e são gastas na loja, figurinhas, boosts e Ruckus+. Comprar com SAR ainda não está ativo. Todo movimento fica no histórico.','Монеты Ruckus зарабатываются в ежедневном колесе, за отметки, игры и подарки и тратятся в магазине, на стикеры, бусты и Ruckus+. Покупка за SAR пока не включена. Все операции сохраняются в истории.')}</p>
+  <button class="sheet-item" onclick="closeSheet()">${L('تمام','Done','Listo','Pronto','Готово')}</button>`);
 }
 function renderWallet(){
   if(!walletData)return;
@@ -20570,7 +20570,7 @@ function walletBuyPack(id){
    <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`);
 }
 function walletVisitStore(){
-  if(isCommunityLocked()){toast('المتجر العالمي بعد Exit من القائمة الجانبية — داخل المجتمع تقدر تشتري حزم الملصقات من لوحة الملصقات');return;}
+  if(isCommunityLocked()){toast(L('المتجر العالمي بعد Exit من القائمة الجانبية — داخل المجتمع تقدر تشتري حزم الملصقات من لوحة الملصقات','The global store is after Exit in the side menu — inside a community you can buy sticker packs from the sticker panel','La tienda global está tras Salir en el menú lateral; dentro de una comunidad puedes comprar stickers desde el panel','A loja global fica após Sair no menu lateral — dentro da comunidade você compra figurinhas pelo painel','Глобальный магазин — после Exit в боковом меню; внутри сообщества стикеры покупаются в панели стикеров'));return;}
   tab='store';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==='store'));renderStore();
 }
 function walletTxRow(x){
@@ -20617,7 +20617,7 @@ async function walletSendGift(){
   const userId=+($('#giftUser')||{}).value,amount=Math.trunc(+($('#giftAmount')||{}).value||0);
   try{
     const d=await post('/api/wallet/gift',{userId,amount,communityId:isCommunityLocked()?lockedCommunityId:null,roomId:curRoomFx?curRoomFx.roomId:null});
-    walletData=d.wallet;me.coins=d.coins;toast('انرسلت الهدية');walletPage='gifts';renderWallet();
+    walletData=d.wallet;me.coins=d.coins;toast(L('انرسلت الهدية','Gift sent','Regalo enviado','Presente enviado','Подарок отправлен'));walletPage='gifts';renderWallet();
   }catch(e){toast(e.message);}
 }
 function renderWalletSubscriptions(){
@@ -20638,7 +20638,7 @@ function renderWalletSubscriptions(){
   </div>`;
   window.scrollTo(0,0);
 }
-function plusRenewalBlocked(){if(me&&me.plus&&(+me.plusUntil||0)-Date.now()>3*864e5){toast('ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية');return true;}return false;}
+function plusRenewalBlocked(){if(me&&me.plus&&(+me.plusUntil||0)-Date.now()>3*864e5){toast(L('ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية','You can only renew within three days of membership expiry','Solo puedes renovar dentro de los tres días previos al vencimiento','Você só pode renovar nos três dias antes do fim da assinatura','Продлить можно только за три дня до окончания подписки'));return true;}return false;}
 async function walletRenewPlus(){if(plusRenewalBlocked())return;
   try{const d=await post('/api/store/plus');me=d.user;await walletReload('subscriptions');showPlusCelebration();}
   catch(e){toast(e.message);}
