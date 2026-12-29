@@ -21588,7 +21588,24 @@ const STORY_FONT_ALIAS={default:'modern',bold:'bubble',round:'deco',mono:'typewr
 const storyFontKey=k=>STORY_FONT_ALIAS[k]||(STORY_FONT_DEFS.some(f=>f[0]===k)?k:'modern');
 const storyFontCss=k=>(STORY_FONT_DEFS.find(f=>f[0]===storyFontKey(k))||STORY_FONT_DEFS[0])[2];
 const storyTextDefaults=()=>({value:'',font:'modern',color:'#ffffff',bg:true,bgMode:1,
-  italic:false,outline:false,glow:false,align:'center',location:'',x:50,y:50,size:34});
+  italic:false,outline:false,glow:false,align:'center',anim:'none',location:'',x:50,y:50,size:34});
+/* Instagram text animation (owner 2026-12-29): tap the animation
+   tool, pick one, it previews in the editor and plays for viewers.
+   Typewriter/wave split by WORD so Arabic letters stay joined. */
+const STORY_TEXT_ANIMS=[['none',()=>L('بدون','None','Ninguna','Nenhuma','Нет')],
+ ['fade',()=>L('ظهور','Fade','Aparecer','Surgir','Появление')],
+ ['pop',()=>L('تكبير','Pop','Zoom','Zoom','Всплытие')],
+ ['slide',()=>L('انزلاق','Slide','Deslizar','Deslizar','Слайд')],
+ ['type',()=>L('كتابة','Typewriter','Escribir','Digitar','Печать')],
+ ['bounce',()=>L('نط','Bounce','Rebote','Quicar','Прыжок')],
+ ['wave',()=>L('موجة','Wave','Onda','Onda','Волна')]];
+const storyTextAnim=k=>STORY_TEXT_ANIMS.some(a=>a[0]===k)?k:'none';
+function storyTextAnimInner(t){
+  const v=esc(t.value||'');
+  if(!['type','wave'].includes(storyTextAnim(t.anim)))return v;
+  return v.split(/(\s+)/).map((w,i)=>w.trim()
+    ?`<span class="story-anim-word" style="animation-delay:${(i*0.09).toFixed(2)}s">${w}</span>`:w).join('');
+}
 const storyInkOn=hex=>{const n=parseInt(String(hex||'#fff').slice(1),16);
   const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
   return (0.299*r+0.587*g+0.114*b)>150?'#111111':'#ffffff';};
@@ -22486,8 +22503,8 @@ function bindStoryLayoutAdjust(){
 }
 function storyTextHtml(text){
   if(!text||(!text.value&&!text.location))return '';
-  return `<div class="story-text" style="left:${text.x}%;top:${text.y}%;
-    ${storyTextStyle(text)}">${esc(text.value||'')}${
+  return `<div class="story-text story-anim-${storyTextAnim(text.anim)}" style="left:${text.x}%;top:${text.y}%;
+    ${storyTextStyle(text)}">${storyTextAnimInner(text)}${
     text.location?`<span class="story-text-loc">⌖ ${esc(text.location)}</span>`:''}</div>`;
 }
 /* ---------- Text story (Create) — Instagram-style ----------
@@ -23136,6 +23153,10 @@ function openStoryTextEditor(){
       <div class="story-te-fonts" id="storyTeFonts">${STORY_FONT_DEFS.map(f=>
         `<button class="story-te-font${storyFontKey(t.font)===f[0]?' on':''}" data-font="${f[0]}"
           style="font-family:${f[2]}" onclick="storyTextSetFont('${f[0]}')">${f[1]}</button>`).join('')}</div>
+      <div class="story-te-anims" id="storyTeAnims" hidden>
+        ${STORY_TEXT_ANIMS.map(a=>`<button class="story-te-anim${storyTextAnim(t.anim)===a[0]?' on':''}"
+          data-anim="${a[0]}" onclick="storyTextSetAnim('${a[0]}')">${a[1]()}</button>`).join('')}
+      </div>
       <div class="story-te-colors" id="storyTeColors" hidden>
         ${STORY_TEXT_COLORS.map(c=>`<button class="story-color-dot${t.color===c?' on':''}" style="background:${c}"
           onclick="storyTextSetColor('${c}')" aria-label="${c}"></button>`).join('')}
@@ -23148,7 +23169,8 @@ function openStoryTextEditor(){
         ${tool('outline','<span class="story-te-outline">A</span>',L('حدود','Outline'),t.outline)}
         ${tool('align','<span class="story-te-align">☰</span>',L('المحاذاة','Alignment'))}
         ${tool('bg','<span class="story-te-bgic">A</span>',L('خلفية النص','Text background'),t.bgMode>0)}
-        ${tool('glow','<span>A✦</span>',L('توهج','Glow'),t.glow)}
+        ${tool('glow','<span>A✦</span>',L('توهج','Glow','Brillo','Brilho','Свечение'),t.glow)}
+        ${tool('anim','<span class="story-te-animic">A≋</span>',L('أنيميشن','Animation','Animación','Animação','Анимация'),storyTextAnim(t.anim)!=='none')}
       </div>
       <div class="story-te-mentionrow">
         <button onclick="storyPickContext='textEditor';openStoryMention()">@ ${L('منشن','Mention')}</button>
@@ -23163,7 +23185,14 @@ function openStoryTextEditor(){
     ta.style.cssText=storyTextEditStyle(t);
     document.querySelectorAll('#storyTeFonts .story-te-font').forEach(b=>
       b.classList.toggle('on',b.dataset.font===storyFontKey(t.font)));
-    const on={italic:t.italic,outline:t.outline,bg:t.bgMode>0,glow:t.glow};
+    const on={italic:t.italic,outline:t.outline,bg:t.bgMode>0,glow:t.glow,
+      anim:storyTextAnim(t.anim)!=='none'};
+    ta.className='story-te-area story-anim-'+storyTextAnim(t.anim);
+    const al=document.querySelector('.story-te-tool[data-tool="align"] span');
+    if(al)al.textContent=t.align==='left'?'☰':t.align==='right'?'☰':'☰';
+    if(al)al.style.transform=t.align==='left'?'scaleX(-1)':'';
+    document.querySelectorAll('#storyTeAnims .story-te-anim').forEach(b=>
+      b.classList.toggle('on',b.dataset.anim===storyTextAnim(t.anim)));
     document.querySelectorAll('.story-te-tool').forEach(b=>{
       if(b.dataset.tool in on)b.classList.toggle('on',!!on[b.dataset.tool]);});
   };
@@ -23190,11 +23219,21 @@ function storyTextSetColor(c){storyDraft.text.color=c;
   document.querySelectorAll('#storyTeColors .story-color-dot').forEach((b,i)=>
     b.classList.toggle('on',STORY_TEXT_COLORS[i]===c));
   if(window.__storyTeApply)window.__storyTeApply();}
+function storyTextSetAnim(k){
+  storyDraft.text.anim=storyTextAnim(k);
+  const ta=document.getElementById('storyTextEditArea');
+  if(window.__storyTeApply)window.__storyTeApply();
+  /* restart the preview animation from the top */
+  if(ta){ta.style.animation='none';void ta.offsetWidth;ta.style.animation='';}
+}
 function storyTextTool(id){
   const t=storyDraft.text;
   if(id==='font'){const f=document.getElementById('storyTeFonts');
     if(f)f.scrollBy({left:160,behavior:'smooth'});return;}
-  if(id==='color'){const c=document.getElementById('storyTeColors');if(c)c.hidden=!c.hidden;return;}
+  if(id==='color'){const c=document.getElementById('storyTeColors');if(c)c.hidden=!c.hidden;
+    const a=document.getElementById('storyTeAnims');if(a)a.hidden=true;return;}
+  if(id==='anim'){const a=document.getElementById('storyTeAnims');if(a)a.hidden=!a.hidden;
+    const c=document.getElementById('storyTeColors');if(c)c.hidden=true;return;}
   if(id==='italic')t.italic=!t.italic;
   else if(id==='outline')t.outline=!t.outline;
   else if(id==='glow')t.glow=!t.glow;
