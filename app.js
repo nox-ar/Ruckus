@@ -13247,8 +13247,8 @@ function chatGameHtml(m){
   }
   return `<div class="chat-game"><img class="cg-img" loading="lazy" decoding="async" src="/game-${esc(g.game||'xo')}.jpg?v=3" alt="">
     <div class="cg-body"><div class="cg-name" dir="auto">${esc(g.gameName||'')}</div>
-    <div class="cg-host" dir="auto">${L('المضيف','Host','Anfitrión')}: ${esc(g.hostName||'')}</div>
-    <div class="cg-status" dir="auto">${statusText}</div>${btn}</div></div>`;
+    <div class="cg-host" dir="auto">${esc(g.hostName||'')}</div>
+    <div class="cg-line" dir="auto"><span class="cg-status">${statusText}</span><span class="cg-dot">·</span>${btn}</div></div></div>`;
 }
 function patchMsgGame(m){
   const row=document.getElementById('msg-'+m.id);if(!row)return;
