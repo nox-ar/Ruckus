@@ -12562,13 +12562,13 @@ async function redisCmd(cmd){
     const cmAuthorM=memberOf(cm.authorId,p.communityId);
     save(); return send(res,200,{likes:cm.likes.length,liked:cm.likes.includes(me.id),repAwarded,authorRep:cmAuthorM?cmAuthorM.rep:0,authorLevel:cmAuthorM?levelOf(cmAuthorM.rep):1});
   }
-  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
+  const pm=route.match(/^posts\/(\d+)\/(like|repost|comments|vote|quiz-answer|quiz-reset|pin|delete|feature|hide|edit|wiki-submit|wiki-review|wiki-pin|profile-pin|save|broadcast|broadcast-cancel|mod-history)$/);
   if(pm&&method==='POST'){
     if(needAuth())return;
     const p=state.posts.find(x=>x.id===+pm[1]); if(!p) return send(res,404,{error:'المنشور غير موجود'});
     const m=memberOf(me.id,p.communityId);
     if(!canSeePost(p,me.id)&&!['edit','delete','pin','feature','hide','broadcast','broadcast-cancel','mod-history'].includes(pm[2]))return send(res,404,{error:'المنشور غير موجود'});
-    if(['like','repost','comments','vote','quiz-answer'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
+    if(['like','repost','comments','vote','quiz-answer','quiz-reset'].includes(pm[2])&&!activeMember(me.id,p.communityId,pm[2]==='comments'))
       return send(res,403,{error:isMuted(m)?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
     if(pm[2]==='like'){
       const i=state.likes.findIndex(l=>l.postId===p.id&&l.userId===me.id);
@@ -12651,6 +12651,11 @@ async function redisCmd(cmd){
         attempts:Math.max(0,+result.attempts||0)+1,lastPoints:points,lastCorrectCount:correctCount,updatedAt:now()});
       save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
         post:postView(p,me.id),correctCount,total:questions.length,points,earned,attempts:result.attempts});
+    }
+    if(pm[2]==='quiz-reset'){
+      if(p.type!=='quiz')return send(res,400,{error:'هذا المنشور مو اختبار'});
+      p.quizAttempts=(p.quizAttempts||[]).filter(a=>a.userId!==me.id);
+      save();return send(res,200,{ok:true});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
