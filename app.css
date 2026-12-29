@@ -7723,3 +7723,13 @@ body.story-open{overflow:hidden}
    touch so one finger moves it and two resize it, no page zoom. */
 .story-music-slot.editable{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .story-music-slot.editable:active{cursor:grabbing}
+/* Song card fixed white (owner 2026-12-29: «بطاقة الأغنية عنابية
+   من الثيم. خلها بيضاء ثابتة ما لها دخل بالثيم»): the theme rule
+   html[data-app-theme] .card outranked .story-music-display.card
+   and painted it the theme surface. White in every theme; the
+   glass style stays glass. */
+html[data-app-theme] .story-music-display.card:not(.glass),
+.story-music-display.card:not(.glass){background:#fff!important;color:#111!important;border-color:transparent!important;text-shadow:none!important}
+html[data-app-theme] .story-music-display.card:not(.glass) .story-music-card-text b{color:#111!important}
+html[data-app-theme] .story-music-display.card:not(.glass) .story-music-card-text small{color:#6b7280!important}
+html[data-app-theme] .story-music-display.card:not(.glass) .story-eq i{background:#2563eb!important}
