@@ -11490,6 +11490,23 @@ function roomAnnBarHtml(r,cid){
   const mega='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 14-6v14L3 13Z"/><path d="M7 13.5V18a2 2 0 0 0 4 0v-3.2M20 9a4 4 0 0 1 0 6"/></svg>';
   return `<button type="button" class="room-ann-bar" onclick="cycleRoomAnn(${r.id},${cid})" aria-label="${L('إعلان الغرفة','Room announcement')}${list.length>1?' '+(idx+1)+'/'+list.length:''}"><span class="room-ann-ico">${mega}</span>${list.length>1?`<span class="room-ann-count">${idx+1}/${list.length}</span>`:''}<span class="room-ann-view"><span class="room-ann-track" dir="auto">${label}</span></span></button>`;
 }
+function pinnedPollBarHtml(r){
+  const pp=r&&r.pinnedPoll;if(!pp||!pp.id)return '';
+  return `<button type="button" class="pinned-poll-bar" onclick="jumpToPinnedPoll(${pp.id})" aria-label="${L('تصويت مثبّت','Pinned poll','Encuesta fijada')}"><span class="pinned-poll-ico">${icon('pin',13)}</span><span class="pinned-poll-title" dir="auto">${esc(pp.question||'')}</span></button>`;
+}
+async function togglePinPoll(mId){
+  try{
+    const d=await post('/api/messages/'+mId+'/pin',{});
+    const st=chatState;
+    if(st&&st.room){st.room.pinnedMessageId=d.pinnedMessageId;st.room.pinnedPoll=d.pinnedPoll;setRoomBars(st.room,st.cid);}
+    toast(d.pinned?L('تثبّت التصويت أعلى الشات','Poll pinned to top of chat','Encuesta fijada arriba'):L('انشال تثبيت التصويت','Poll unpinned','Encuesta desfijada'));
+  }catch(e){toast(e.message);}
+}
+function jumpToPinnedPoll(mId){
+  const el=document.getElementById('msg-'+mId);
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('msg-flash');setTimeout(()=>el.classList.remove('msg-flash'),1600);}
+  else toast(L('رسالة التصويت أقدم من المعروض — مرّر فوق للوصول لها','The poll message is older than shown — scroll up to reach it','El mensaje es más antiguo — desplázate arriba'));
+}
 function cycleRoomAnn(roomId,cid){
   const st=chatState,r=st&&st.target==='room'?st.room:null;
   const list=r?roomAnnouncements(r):[];
@@ -11506,7 +11523,7 @@ function setRoomBars(r,cid){
   const adBar=$('#roomFakeAdBar');
   if(adBar){const html=fakeAdChatBarHtml(r);if(adBar._sig!==html){adBar._sig=html;adBar.innerHTML=html;syncChatHeadSpace();}}
   const ann=$('#roomAnnBar');
-  if(ann){const html=roomAnnBarHtml(r,cid);if(ann._sig!==html){ann._sig=html;ann.innerHTML=html;measureRoomAnn();}}
+  if(ann){const html=pinnedPollBarHtml(r)+roomAnnBarHtml(r,cid);if(ann._sig!==html){ann._sig=html;ann.innerHTML=html;measureRoomAnn();}}
 }
 function measureRoomAnn(){
   requestAnimationFrame(()=>{
@@ -12722,7 +12739,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
     <div id="roomFakeAdBar">${fakeAdChatBarHtml(r)}</div>
-    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
+    <div id="roomLiveBar">${roomLiveBarHtml(r,cid)}</div><div id="roomAnnBar">${pinnedPollBarHtml(r)+roomAnnBarHtml(r,cid)}</div><div id="roomScreenBar"></div><div id="roomVoiceBar"></div>
   </div>
   <div class="chat-scroll"><div id="loadOlderWrap"></div>
   <div class="msgs" id="msgs"></div></div>
@@ -13484,9 +13501,16 @@ function setChatPollHours(h,btn){
 async function publishChatPoll(){
   const d=chatPollDraft;if(!d)return;
   const question=($('#cpQuestion')||{}).value||'';
-  const options=[...document.querySelectorAll('.cp-option')].map(i=>i.value.trim()).filter(Boolean);
+  const seen=new Set(),options=[];
+  for(const i of document.querySelectorAll('#cpOptions .cp-option')){
+    const o=i.value.replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' ').trim();
+    if(!o)continue;
+    const key=o.normalize('NFC').toLowerCase();
+    if(seen.has(key)){toast(L('الخيارات مكررة — لازم تكون مختلفة','Options are repeated — they must be different','Las opciones se repiten — deben ser distintas'));return;}
+    seen.add(key);options.push(o);
+  }
   if(!question.trim()){toast(L('اكتب سؤال التصويت','Write the poll question','Escribe la pregunta'));return;}
-  if(options.length<2){toast(L('التصويت يحتاج خيارين على الأقل','A poll needs at least two options','La encuesta necesita al menos dos opciones'));return;}
+  if(options.length<2){toast(L('التصويت يحتاج خيارين مختلفين على الأقل','A poll needs at least two different options','La encuesta necesita al menos dos opciones distintas'));return;}
   closeSheet();
   const payload={type:'poll',question:question.trim(),options,durationHours:d.hours};
   const optimistic={type:'poll',body:question.trim(),
@@ -14019,6 +14043,7 @@ function messageActions(mId,mine,roomId,cid){
   ${m&&m.type==='text'&&m.body?`<button class="sheet-item" onclick="translateMessage(${mId})">${L('ترجمة الرسالة','Translate message','Traducir mensaje')}</button>`:''}
   ${mine&&m&&m.type==='text'?`<button class="sheet-item" onclick="editChatMessage(${mId})">${L('تعديل الرسالة','Edit message')}</button>`:''}
   ${m?`<button class="sheet-item" onclick="closeSheet();${roomId?`toggleFavMessage(${roomId},${mId})`:st&&st.target==='group'?`toggleGroupFavMessage(${st.id},${mId})`:`toggleDmFavMessage(${st?st.id:'null'},${mId})`}">${m.favorite?L('إزالة من المفضلة','Remove from favorites'):L('تفضيل الرسالة','Favorite message')}</button>`:''}
+  ${m&&m.type==='poll'&&roomId?`<button class="sheet-item" onclick="closeSheet();togglePinPoll(${mId})">${room&&+room.pinnedMessageId===mId?L('إلغاء تثبيت التصويت','Unpin poll','Desfijar encuesta'):L('تثبيت التصويت','Pin poll','Fijar encuesta')}</button>`:''}
   ${m&&m.type==='image'&&m.image&&!m.viewOnce?`<button class="sheet-item" onclick="saveChatImage(${mId})">${L('حفظ الصورة','Save image','Guardar imagen')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
