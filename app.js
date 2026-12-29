@@ -22164,7 +22164,7 @@ function renderStoryCamera(){
    <div class="story-topbar cam">
      <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
      <button class="story-round-btn plain${storyCam&&storyCam.flash?' on':''}" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}"><span class="story-flash-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span></button>
-     <button class="story-round-btn plain" onclick="openStorySettings()" aria-label="${L('إعدادات الستوري','Story settings')}">${icon('settings',26)}</button>
+     <span style="width:44px" aria-hidden="true"></span>
    </div>
    ${storyCamGridHtml()}
    ${storyCells()>1?`
@@ -22217,20 +22217,6 @@ function setStoryCamFilter(k){
   const panel=document.getElementById('storyEffectsPanel');
   if(panel){const body=panel.querySelector('.story-sheet-body');
     if(body)body.innerHTML=storyFilterPickerHtml('setStoryCamFilter');}
-}
-function openStorySettings(){
-  const old=document.getElementById('storySettingsPanel');if(old){old.remove();return;}
-  const el=storyEl();if(!el)return;
-  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storySettingsPanel">
-    <div class="story-layout-picker-head"><b>${L('إعدادات الستوري','Story settings','Ajustes de historia')}</b>
-    <button class="story-round-btn" onclick="document.getElementById('storySettingsPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    <div class="story-chip-row">
-      <button class="story-chip" onclick="toggleStoryFlash()">${L('فلاش','Flash')}</button>
-      <button class="story-chip" onclick="flipStoryCamera()">${L('قلب الكاميرا','Flip camera')}</button>
-      <button class="story-chip" onclick="document.getElementById('storySettingsPanel').remove();openStoryLayoutPicker()">Layout</button>
-      <button class="story-chip" onclick="document.getElementById('storySettingsPanel').remove();openStoryEffects()">Effects</button>
-    </div>
-    <p>${L('الستوري يختفي بعد 24 ساعة، والرد يجيك بالخاص','Stories disappear after 24 hours; replies land in your DMs')}</p></div>`);
 }
 /* Pinch zoom (owner 2026-12-29: «زوم كاميرا الستوري يخرب الشاشة وتصغر»):
    the browser's own page zoom was shrinking the layout. The overlay
