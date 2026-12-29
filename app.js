@@ -13387,6 +13387,9 @@ function voiceMsgEnded(a){
    way the old first-photo thumbnail cropped it. Video cells show
    their poster; nothing autoplays or is tappable inside. */
 function storyMiniHtml(story){
+  try{return storyMiniHtmlInner(story);}catch(e){return '';}
+}
+function storyMiniHtmlInner(story){
   if(!story||!Array.isArray(story.items)||!story.items.length)return '';
   const def=storyLayoutDef(story.layout);
   const areas=[...new Set(def[2].replace(/"/g,'').trim().split(/\s+/))];
@@ -24700,10 +24703,12 @@ async function sendStoryReply(st){
   const text=input?input.value.trim():'';
   if(!text)return;
   try{
-    await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
+    const d=await api('/api/dms/'+st.userId,{method:'POST',body:JSON.stringify({
       body:text,storyReplyId:st.id,clientId:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,9)})});
     if(input)input.value='';
-    toast(L('وصل ردك بالخاص','Reply sent privately'));
+    toast(d&&d.communityName
+      ?L('وصل ردك بالخاص في ','Reply sent privately in ')+d.communityName
+      :L('وصل ردك بالخاص','Reply sent privately'));
     pauseStoryViewer(false);
   }catch(e){toast(e.message||L('تعذر إرسال الرد','Could not send reply'));}
 }
