@@ -10283,13 +10283,15 @@ function homeTabBodyHtml(c,preview){
         :(['en','es','pt','ru'].includes(c.official))?officialIntlHomeHtml(c,preview)
         :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
     case 'trend':{
+      /* Featured page: only posts moderation explicitly featured
+         (and not expired). New posts live on Latest; pinned posts
+         do not appear here unless they are also featured. */
       const fm=modulesOf(c).featured;
-      const trendPosts=posts.filter(p=>(p.type!=='wiki'||(fm.featurePosts&&p.featured&&(!p.featuredUntil||p.featuredUntil>Date.now())))&&!p.pinned);
-      const pinnedHtml=pinnedRowsHtml(commData.posts,c);
-      const grid=!trendPosts.length&&pinnedHtml?''
-        :fm.layout===1?trendGridHtml(trendPosts,c)
-        :`<section class="latest-sec" data-featured-layout="${fm.layout}">${trendPosts.slice(0,30).map(p=>latestRowHtml(p,c)).join('')}</section>`;
-      return pinnedHtml+grid+latestPostsHtml(trendPosts,c);}
+      const trendPosts=posts.filter(p=>p.featured&&(!p.featuredUntil||p.featuredUntil>Date.now())
+        &&(p.type!=='wiki'||fm.featurePosts));
+      if(!trendPosts.length)return `<div class="card muted" style="margin-top:12px">${L('لا منشورات مميزة بعد','No featured posts yet','Sin publicaciones destacadas','Sem publicações em destaque','Нет избранных публикаций')}</div>`;
+      return fm.layout===1?trendGridHtml(trendPosts,c)
+        :`<section class="latest-sec" data-featured-layout="${fm.layout}">${trendPosts.slice(0,30).map(p=>latestRowHtml(p,c)).join('')}</section>`;}
     case 'latest':
       return `<h2 class="sec">${L('أحدث المنشورات','Latest Feed','Últimas publicaciones')}</h2>`
         +homePostsHtml(byNew(posts.filter(p=>p.type!=='wiki')),c,empty);
