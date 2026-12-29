@@ -14933,11 +14933,15 @@ async function redisCmd(cmd){
           .sort((a,b)=>lastAt(b)-lastAt(a));
         const storyCid=+story.communityId||null;
         const storyScopeOk=storyCid&&activeMember(me.id,storyCid)&&activeMember(other.id,storyCid);
+        const usable=d=>d.inviteStatus!=='declined'&&!dmAnyLeft(d);
+        const pending=pair.filter(d=>d.inviteStatus==='pending'&&usable(d))
+          .sort((a,b)=>lastAt(b)-lastAt(a));
         const pick=accepted[0]
-          ||(storyScopeOk?pair.find(d=>(+d.communityId||null)===storyCid):null)
-          ||conv||null;
+          ||(storyScopeOk?pair.find(d=>(+d.communityId||null)===storyCid&&usable(d)):null)
+          ||pending[0]||null;
         if(pick){conv=pick;scopeCid=+pick.communityId||null;}
-        else if(storyScopeOk){conv=null;scopeCid=storyCid;}
+        else if(storyScopeOk&&!pair.some(d=>(+d.communityId||null)===storyCid)){
+          conv=null;scopeCid=storyCid;}
       }
     }
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
@@ -15242,7 +15246,7 @@ async function redisCmd(cmd){
       if(scopeCid&&!other.isAiBot&&!activeMember(other.id,scopeCid))return send(res,403,{error:'العضو مو بالمجتمع'});
       const validCtx=scopeCid;
       if(clientId){const dup=conv.messages.find(x=>x.authorId===me.id&&x.clientId===clientId);
-        if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true});}
+        if(dup)return send(res,200,{message:dmMsgView(dup,validCtx),duplicate:true,communityId:scopeCid});}
       const parsed=parseMessage(body,me,{dm:true}); if(parsed.error) return send(res,400,{error:parsed.error});
       if(other.isAiBot&&parsed.type==='game')return send(res,400,{error:'الألعاب المصغرة مع لاعبين حقيقيين — البوت من قسم الألعاب'});
       const gameMade=attachChatGameTable(parsed,me,{communityId:scopeCid,chatKind:'dm',chatId:conv.id,dmOtherId:other.id});
@@ -15263,7 +15267,7 @@ async function redisCmd(cmd){
       privMediaCache.at=0;
       const mergedDm=tryMergeAlbum(conv.messages,msg);
       if(mergedDm){try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});}
-        return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true});}
+        return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true,communityId:scopeCid});}
       conv.messages.push(msg);
       if(conv.inviteStatus==='pending'&&+conv.inviteFrom===me.id&&!conv.inviteMessageId)conv.inviteMessageId=msg.id;
       const mentioned=mentions.some(x=>x.userId===other.id);
@@ -15304,7 +15308,7 @@ async function redisCmd(cmd){
           persistNow().catch(()=>save(0,150));
         },dmKey,'dm',parsed.body).catch(e=>console.error('ai dm reply failed',e.message));
       }
-      return send(res,201,{message:dmMsgView(msg,validCtx)});
+      return send(res,201,{message:dmMsgView(msg,validCtx),communityId:scopeCid,communityName:scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||''):''});
     }
   }
 
