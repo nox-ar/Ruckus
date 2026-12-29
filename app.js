@@ -24497,7 +24497,14 @@ function storyTimeAgo(t){
 const storyArchiveSvg='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h15A1.5 1.5 0 0 1 21 5.5v2A1.5 1.5 0 0 1 19.5 9h-15A1.5 1.5 0 0 1 3 7.5v-2Z"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V9M9.5 13.5h5"/></svg>';
 const storyHeartSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.7C6.4 16.9 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7-9 10.8Z"/></svg>';
 const storyCommentSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 4c4.7 0 8.5 3.4 8.5 7.6S16.7 19.2 12 19.2c-1 0-2-.2-2.9-.5L4 20l1.4-3.4C4.2 15.2 3.5 13.5 3.5 11.6 3.5 7.4 7.3 4 12 4Z"/></svg>';
+const storyShareSvg='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7"/></svg>';
 const storyPlaneSvg='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21 3 10.6 13.4M21 3l-6.8 18-3.6-7.6L3 9.8 21 3Z"/></svg>';
+/* Send button only appears once a reply is typed (owner
+   2026-12-29); clearing the field hides it again. */
+function storyReplyTyped(input){
+  const f=input&&input.closest('.story-reply-field');
+  if(f)f.classList.toggle('has-text',!!input.value.trim());
+}
 function focusStoryReply(){const i=document.getElementById('storyReplyInput');if(i)i.focus();}
 function sendStoryReplyCurrent(){
   const vs=storyViewState;if(!vs)return;
@@ -24557,7 +24564,7 @@ function renderStoryViewer(){
      </div>
    </div>`:`<div class="story-viewer-foot">
      <div class="story-reply-field">
-       <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto"
+       <input id="storyReplyInput" class="story-reply-input" maxlength="300" dir="auto" oninput="storyReplyTyped(this)"
          placeholder="${L('أرسل رسالة','Send message','Enviar mensaje','Enviar mensagem','Отправить сообщение')}">
        <button type="button" class="story-reply-send-btn" onpointerdown="event.preventDefault()"
          onclick="sendStoryReplyCurrent()"
@@ -24565,8 +24572,8 @@ function renderStoryViewer(){
      </div>
      <button class="story-act-btn story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
        aria-label="${L('إعجاب','Like','Me gusta','Curtir','Нравится')}">${storyHeartSvg}</button>
-     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
-       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться историей')}">${storyPlaneSvg}</button>
+     <button class="story-act-btn story-share-btn" onclick="openStoryShare(${st.id})"
+       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться историей')}">${storyShareSvg}</button>
    </div>`}`);
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
@@ -24705,7 +24712,7 @@ async function sendStoryReply(st){
      أرسل»): the field clears, the button locks, and «جارٍ الإرسال…»
      shows at once instead of a frozen-looking viewer until the
      server answers; success swaps it for «تم الإرسال». */
-  if(input){input.value='';input.blur();}
+  if(input){input.value='';storyReplyTyped(input);input.blur();}
   if(btn){btn.disabled=true;btn.classList.add('sending');}
   toast(L('جارٍ الإرسال…','Sending…'));
   try{
@@ -24716,7 +24723,7 @@ async function sendStoryReply(st){
       :L('تم الإرسال — وصل ردك بالخاص','Sent — reply delivered privately'));
     pauseStoryViewer(false);
   }catch(e){
-    if(input&&!input.value)input.value=text;
+    if(input&&!input.value){input.value=text;storyReplyTyped(input);}
     toast(e.message||L('تعذر إرسال الرد','Could not send reply'));
   }finally{
     storyReplySending=false;
@@ -24740,11 +24747,12 @@ async function openStoryShare(storyId){
   sheet.className='story-viewers-sheet';sheet.id='storyShareSheet';
   sheet.innerHTML=`
    <div class="story-viewers-card story-share-card">
-     <div class="story-viewers-grab"></div>
-     <div class="story-viewers-head">
-       <b>${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}</b>
-       <button class="story-round-btn dark" onclick="closeStoryShare()" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">✕</button>
+     <div class="story-sheet-handle"></div>
+     <div class="story-sheet-head">
+       <div class="story-sheet-title"><span class="story-sheet-title-ic">${storyShareSvg}</span><h2>${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться стори')}</h2></div>
+       <button class="story-sheet-fold" onclick="closeStoryShare()" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
      </div>
+     <p class="story-sheet-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8 13.6 7l4.2 1.6-4.2 1.6L12 14.4l-1.6-4.2L6.2 8.6 10.4 7 12 2.8Z"/></svg><span>${L('اختر دردشة وينرسل لها الستوري.','Pick a chat and the story is sent there.','Elige un chat y la historia se envía ahí.','Escolha um chat e o story é enviado para lá.','Выберите чат, и стори отправится туда.')}</span></p>
      <input id="storyShareSearch" class="story-share-search" type="search" dir="auto"
        placeholder="${L('بحث في دردشاتك','Search your chats','Buscar en tus chats','Buscar nos seus chats','Поиск по чатам')}"
        oninput="filterStoryShare(this.value)">
