@@ -1236,7 +1236,7 @@ function normalize(){
     if(cand){cand.role='agent';c.ownerId=cand.userId;}
   }
   state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,featuredAt:+p.featuredAt||0,featuredUntil:+p.featuredUntil||0,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
-    category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
+    category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),coverPoster:isImg(p.coverPoster)?p.coverPoster:'',coverDuration:Math.min(30,Math.max(0,+p.coverDuration||0)),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
     expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
@@ -1252,7 +1252,7 @@ function normalize(){
   // their review requests so they stop repeating in the author's profile.
   (state.wikiCatalogRequests||[]).forEach(r=>{if(r.decision==='add'&&r.resultPostId&&r.resultPostId!==r.postId){const cp=state.posts.find(p=>p.id===r.resultPostId);if(cp&&!cp.wikiCatalogCopyOf)cp.wikiCatalogCopyOf=r.postId;}});
   state.drafts=(state.drafts||[]).filter(d=>d&&d.userId&&d.communityId).map(d=>({id:d.id,userId:d.userId,communityId:d.communityId,type:d.type||'blog',title:d.title||'',body:d.body||'',options:Array.isArray(d.options)?d.options:[],correct:+d.correct||0,image:d.image||'',link:d.link||'',
-    category:POST_CATEGORIES.includes(d.category)?d.category:'',background:sanitizeBackground(d.background),coverMedia:sanitizeMedia(d.coverMedia),inlineImage:isImg(d.inlineImage)?d.inlineImage:'',
+    category:POST_CATEGORIES.includes(d.category)?d.category:'',background:sanitizeBackground(d.background),coverMedia:sanitizeMedia(d.coverMedia),coverPoster:isImg(d.coverPoster)?d.coverPoster:'',coverDuration:Math.min(30,Math.max(0,+d.coverDuration||0)),inlineImage:isImg(d.inlineImage)?d.inlineImage:'',
     quizQuestions:sanitizeQuizQuestions(d.quizQuestions,{lenient:true}).questions,
     optionImages:Array.isArray(d.optionImages)?d.optionImages.map(x=>isImg(x)?x:''):[],pollDurationDays:[1,3,7,14,30].includes(+d.pollDurationDays)?+d.pollDurationDays:7,
     blogBlocks:sanitizeBlogBlocks(d.blogBlocks),visibility:['everyone','members','followers'].includes(d.visibility)?d.visibility:'everyone',
@@ -2392,7 +2392,7 @@ storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); 
   try{ await Promise.race([persistImages(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('persistImages boot timeout')),20000))]); }catch(e){ console.error('image migration failed:',e.message); }
   save();
   cleanupScreenMedia().catch(e=>console.error('screen media cleanup failed:',e.message));
-  setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){} cleanupScreenMedia().catch(()=>{});},3600e3).unref();
+  setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){} cleanupScreenMedia().catch(()=>{});cleanupVideoMedia().catch(()=>{});},3600e3).unref();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
   setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
@@ -4296,7 +4296,7 @@ function walletData(me){
 }
 function parseMessage(body,me,opts={}){
   if(opts.dm&&body.type==='poll')return {error:'التصويت للدردشات العامة فقط'};
-  const type=['text','sticker','audio','image','album','poll','view-once','game'].includes(body.type)?body.type:'text';
+  const type=['text','sticker','audio','image','album','poll','view-once','game','video'].includes(body.type)?body.type:'text';
   if(type==='sticker'){
     const st=findStickerForUser(me,body.sticker);
     if(!st) return {error:'ملصق غير معروف'};
@@ -4335,6 +4335,14 @@ function parseMessage(body,me,opts={}){
     const image=String(body.image||'');
     if(!image||!isImg(image)) return {error:'الصورة غير صالحة أو كبيرة جدًا'};
     return {type,body:'صورة',sticker:'',audio:'',image,duration:0};
+  }
+  if(type==='video'){
+    const hash=String(body.videoHash||'').replace(/^\/vid\//,'');
+    const meta=videoMetaFor(hash);
+    if(!meta||meta.ownerId!==me.id)return {error:'المقطع غير موجود — أعد رفعه'};
+    const poster=isSmallImg(body.poster)?body.poster:(meta.poster||'');
+    return {type,body:'مقطع',sticker:'',audio:'',image:poster,duration:Math.round(meta.duration||0),
+      video:{hash,url:'/vid/'+hash,poster,duration:meta.duration||0,size:meta.size||0,mime:meta.mime}};
   }
   if(type==='album'){
     const images=Array.isArray(body.images)?body.images.map(x=>String(x||'')):[];
@@ -4834,6 +4842,7 @@ function sanitizeBackground(v){
 function sanitizeMedia(v){
   if(typeof v!=='string'||!v)return '';
   if(isSmallImg(v))return v;
+  if(/^\/vid\/[a-f0-9]{40}$/.test(v))return v;
   if(v.length<1400000&&/^data:video\/(mp4|webm);base64,/.test(v))return v;
   return '';
 }
@@ -4918,9 +4927,12 @@ function richPostFields(body,type,existing){
     category:POST_CATEGORIES.includes(body.category)?body.category:(ex.category||''),
     background:body.background!==undefined?sanitizeBackground(body.background):(ex.background||''),
     coverMedia:body.coverMedia!==undefined?sanitizeMedia(body.coverMedia):(ex.coverMedia||''),
+    coverPoster:body.coverPoster!==undefined?(isSmallImg(body.coverPoster)?body.coverPoster:''):(ex.coverPoster||''),
+    coverDuration:body.coverDuration!==undefined?Math.min(30,Math.max(0,+body.coverDuration||0)):(+ex.coverDuration||0),
     inlineImage:body.inlineImage!==undefined?(isSmallImg(body.inlineImage)?body.inlineImage:''):(ex.inlineImage||''),
   };
-  if(body.coverMedia&&!fields.coverMedia)return {error:'ملف الوسائط غير صالح أو كبير جدًا (صورة أو فيديو قصير حتى ~1MB)'};
+  if(body.coverMedia&&!fields.coverMedia)return {error:'ملف الوسائط غير صالح — المقطع حتى 30 ثانية و10MB'};
+  if(String(fields.coverMedia).startsWith('/vid/')&&!videoMetaFor(fields.coverMedia.slice(5)))return {error:'المقطع غير موجود — أعد رفعه'};
   if(type==='quiz'){
     const parsed=sanitizeQuizQuestions(body.quizQuestions!==undefined?body.quizQuestions:ex.quizQuestions);
     if(parsed.error)return parsed;
@@ -5916,7 +5928,7 @@ function msgView(m,meId){
     authorBubbleColor:(()=>{const ap=m.roomId?roomPref(m.authorId,m.roomId):null;return ap?(ap.bubbleColor||''):'';})(),
     quote:q&&!q.deleted&&!q.clearedAll&&!q.hidden&&!(meId&&hasBlocked(meId,q.authorId))?{id:q.id,body:quoteMasked?'رسالة غير متاحة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,room?room.communityId:null)}:null};
   if(bannedMask)Object.assign(view,{type:'text',body:'رسالة غير متاحة',unavailable:true,
-    sticker:'',audio:'',image:'',images:undefined,duration:0,viewOnce:undefined,poll:null,gameCard:null,
+    sticker:'',audio:'',image:'',images:undefined,video:undefined,duration:0,viewOnce:undefined,poll:null,gameCard:null,
     mentions:[],quote:null,editedAt:0,authorBubble:'',authorBubbleColor:''});
   return view;
 }
@@ -7342,6 +7354,89 @@ function r2PresignedGet(objectKey,expires){
   const {sig}=r2Sign(c,'GET',path,query,{host:c.host},'UNSIGNED-PAYLOAD',amz);
   return 'https://'+c.host+path+'?'+query+'&X-Amz-Signature='+sig;
 }
+
+/* Member clips (chat + posts): max 30s / 10MB, compressed client-side
+   to ~720p before upload. Bytes live on R2 (vid/<hash>.<ext>), never
+   in the JSONB state or Neon; state only keeps small metadata.
+   Playback redirects to a 1h presigned R2 GET so bandwidth goes
+   direct to R2 (no egress fee) with range support. Local dev without
+   R2 falls back to a sidecar directory, also outside the state. */
+const VIDEO_MAX_BYTES=10*1024*1024, VIDEO_MAX_SECONDS=30;
+const VIDEO_MIMES={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
+const VIDEO_DIR=path.join(__dirname,'video-media');
+const videoUploadLog=new Map(),videoUploadingUsers=new Set();let videoUploadsActive=0;
+function videoMetaFor(hash){
+  if(!/^[a-f0-9]{40}$/.test(String(hash||'')))return null;
+  if(!state.videoMedia||typeof state.videoMedia!=='object')state.videoMedia={};
+  return state.videoMedia[hash]||null;
+}
+function sniffVideoMime(buf){
+  if(buf.length>12&&buf.subarray(4,8).toString('latin1')==='ftyp'){
+    const brand=buf.subarray(8,12).toString('latin1');
+    return brand.startsWith('qt')?'video/quicktime':'video/mp4';
+  }
+  if(buf.length>4&&buf[0]===0x1a&&buf[1]===0x45&&buf[2]===0xdf&&buf[3]===0xa3)return 'video/webm';
+  return '';
+}
+function mp4DurationSeconds(buf){
+  // mvhd box: version 0/1 -> timescale + duration
+  const idx=buf.indexOf(Buffer.from('mvhd'));
+  if(idx<0||idx+32>buf.length)return 0;
+  const ver=buf[idx+4];
+  try{
+    if(ver===1){
+      const timescale=buf.readUInt32BE(idx+24);
+      const dur=Number(buf.readBigUInt64BE(idx+28));
+      return timescale?dur/timescale:0;
+    }
+    const timescale=buf.readUInt32BE(idx+16);
+    const dur=buf.readUInt32BE(idx+20);
+    return timescale?dur/timescale:0;
+  }catch(e){return 0;}
+}
+async function storeVideo(buf,mime,ownerId,duration,poster){
+  const hash=crypto.createHash('sha256').update(String(ownerId)+':').update(buf).digest('hex').slice(0,40);
+  const ext=VIDEO_MIMES[mime];
+  const existing=videoMetaFor(hash);
+  if(existing&&existing.ownerId===ownerId)return {hash,meta:existing};
+  if(r2Enabled()){
+    const put=await r2Object('PUT','vid/'+hash+'.'+ext,buf,mime);
+    if(!put||!put.ok)throw new Error('r2 video put '+(put&&put.status));
+    const head=await r2Object('HEAD','vid/'+hash+'.'+ext);
+    if(!head||!head.ok||+(head.headers.get('content-length')||0)!==buf.length)throw new Error('r2 video verify');
+    r2Stats.puts++;r2Stats.putOk++;r2Stats.verified++;r2Stats.bytesWritten+=buf.length;r2Stats.lastVerifiedAt=Date.now();
+  }else if(pool){
+    // Production without R2: refuse rather than bloat Neon/state.
+    throw new Error('video storage unavailable');
+  }else{
+    await fs.promises.mkdir(VIDEO_DIR,{recursive:true});
+    await fs.promises.writeFile(path.join(VIDEO_DIR,hash+'.'+ext),buf);
+  }
+  const meta={mime,ext,ownerId,size:buf.length,duration:Math.round(duration*10)/10,
+    poster:isSmallImg(poster)?poster:'',createdAt:now()};
+  state.videoMedia[hash]=meta;save();
+  return {hash,meta};
+}
+async function cleanupVideoMedia(){
+  if(!state.videoMedia)return;
+  const referenced=new Set();
+  const scan=x=>{
+    if(typeof x==='string'){const m=x.match(/\/vid\/([a-f0-9]{40})/g);if(m)m.forEach(v=>referenced.add(v.slice(5)));}
+    else if(Array.isArray(x))x.forEach(scan);
+    else if(x&&typeof x==='object')Object.values(x).forEach(scan);
+  };
+  scan(state.messages);scan(state.dms);scan(state.privateGroups);scan(state.posts);scan(state.drafts);scan(state.trash);
+  const cut=now()-2*3600e3;let changed=false;
+  for(const [hash,meta] of Object.entries(state.videoMedia)){
+    if(referenced.has(hash)||(+meta.createdAt||0)>=cut)continue;
+    try{
+      if(r2Enabled())await r2Object('DELETE','vid/'+hash+'.'+meta.ext);
+      else await fs.promises.unlink(path.join(VIDEO_DIR,hash+'.'+meta.ext)).catch(()=>{});
+    }catch(e){}
+    delete state.videoMedia[hash];changed=true;
+  }
+  if(changed)save();
+}
 async function ensureApkOnR2(){
   if(apkR2Ready)return true;
   if(apkR2Promise)return apkR2Promise;
@@ -8184,7 +8279,7 @@ function applyGameMove(match,me,move){
 async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
   const route=parts.slice(1).join('/'), method=req.method, me=currentUser(req);
-  const body=method==='POST'&&route!=='screen-media'&&route!=='client-error'?await readBody(req,route==='support/tickets'?24e6:5e6):{};
+  const body=method==='POST'&&route!=='screen-media'&&route!=='video-media'&&route!=='client-error'?await readBody(req,route==='support/tickets'?24e6:5e6):{};
   if(body.__bodyTooLarge)return send(res,413,{error:'الطلب كبير جدًا'});
   const needAuth=()=>{ if(!me){send(res,401,{error:'سجّل دخولك أولًا'});return true;} return false; };
   if(route==='client-error')return handleClientError(req,res);
@@ -8207,6 +8302,39 @@ async function api(req,res,url){
   // body, never JSON/base64, stored outside the app state; the queue
   // then references it by hash. Rate + concurrency caps protect the
   // small Render instance and Neon storage from upload floods.
+  if(route==='video-media'&&method==='POST'){
+    if(needAuth())return;
+    const mime=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+    if(!VIDEO_MIMES[mime])return send(res,400,{error:'صيغة المقطع غير مدعومة — MP4 أو WebM أو MOV'});
+    const declared=+req.headers['content-length']||0;
+    if(declared>VIDEO_MAX_BYTES)return send(res,413,{error:'المقطع أكبر من 10MB بعد الضغط'});
+    const declaredDur=+req.headers['x-video-duration']||0;
+    if(!(declaredDur>0)||declaredDur>VIDEO_MAX_SECONDS+0.5)return send(res,400,{error:'مدة المقطع لازم تكون 30 ثانية أو أقل'});
+    const t=now();
+    videoUploadLog.set(me.id,(videoUploadLog.get(me.id)||[]).filter(x=>t-x<3600e3));
+    if(videoUploadLog.get(me.id).length>=20)return send(res,429,{error:'رفعت مقاطع كثيرة — انتظر شوي'});
+    if(videoUploadsActive>=3||videoUploadingUsers.has(me.id))return send(res,429,{error:'فيه رفع جارٍ — انتظر يخلص'});
+    videoUploadsActive++;videoUploadingUsers.add(me.id);
+    try{
+      const chunks=[];let size=0,tooBig=false;
+      for await(const c of req){size+=c.length;if(size>VIDEO_MAX_BYTES){tooBig=true;break;}chunks.push(c);}
+      if(tooBig)return send(res,413,{error:'المقطع أكبر من 10MB بعد الضغط'});
+      if(!size)return send(res,400,{error:'الملف فاضي'});
+      const buf=Buffer.concat(chunks);
+      const sniffed=sniffVideoMime(buf);
+      if(!sniffed||(sniffed!==mime&&!(mime==='video/quicktime'&&sniffed==='video/mp4')))
+        return send(res,400,{error:'الملف مو مقطع صالح'});
+      const parsedDur=mime==='video/webm'?0:mp4DurationSeconds(buf);
+      if(parsedDur>VIDEO_MAX_SECONDS+0.5)return send(res,400,{error:'مدة المقطع أكثر من 30 ثانية'});
+      const duration=parsedDur||declaredDur;
+      const {hash,meta}=await storeVideo(buf,sniffed,me.id,duration,'');
+      videoUploadLog.get(me.id).push(now());
+      return send(res,201,{videoHash:hash,url:'/vid/'+hash,poster:meta.poster||'',duration:meta.duration,size:meta.size,mime:meta.mime});
+    }catch(e){
+      console.error('video upload failed:',e.message);
+      return send(res,500,{error:'تعذر حفظ المقطع — جرّب مرة ثانية'});
+    }finally{videoUploadsActive--;videoUploadingUsers.delete(me.id);}
+  }
   if(route==='screen-media'&&method==='POST'){
     if(needAuth())return;
     const mime=String(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
@@ -12529,7 +12657,9 @@ async function redisCmd(cmd){
       const result=(p.votes||[]).find(v=>v.userId===me.id&&(v.answers||v.points!==undefined));
       if(!result)return send(res,400,{error:'العب الاختبار أولًا عشان تشارك نتيجتك'});
       const attempts=Math.max(1,+result.attempts||1),points=+result.points||0;
-      const shareKey=attempts+':'+points;
+      const shareImage=isSmallImg(body.image)?body.image:'';
+      if(body.image&&!shareImage)return send(res,400,{error:'صورة النتيجة غير صالحة أو كبيرة'});
+      const shareKey=attempts+':'+points+(shareImage?':img':'');
       if(result.sharedResultKey===shareKey&&result.sharedPostId){
         const shared=state.posts.find(x=>x.id===result.sharedPostId);
         if(shared)return send(res,200,{alreadyShared:true,post:postView(shared,me.id)});
@@ -12541,7 +12671,7 @@ async function redisCmd(cmd){
       const shared={id:nextId('post'),communityId:p.communityId,authorId:me.id,type:'blog',
         title:clean('نتيجتي في اختبار: '+(p.title||'اختبار'),120),
         body:'جبت '+points+' نقطة ('+correctCount+'/'+total+') في اختبار «'+(p.title||'اختبار')+'».\n'+quizLink,
-        options:[],correct:-1,votes:[],pinned:false,image:'',link:quizLink,featured:false,featuredAt:0,featuredUntil:0,
+        options:[],correct:-1,votes:[],pinned:false,image:'',inlineImage:shareImage,link:quizLink,featured:false,featuredAt:0,featuredUntil:0,
         hidden:false,quizQuestions:[],optionImages:[],pollDurationDays:7,pollEndsAt:0,blogBlocks:[],
         visibility:'everyone',expiresAt:0,gallery:[],keywords:[],infoFields:[],scheduledAt:0,publishedAt:now(),
         repAwarded:true,quizShareOf:p.id,createdAt:now()};
@@ -13016,7 +13146,7 @@ async function redisCmd(cmd){
     if(room&&!mine&&msg.authorId===room.hostId&&room.hostId!==me.id)
       return send(res,403,{error:'ما تقدر تحذف رسائل الهوست'});
     msg.deleted=true;msg.hidden=true;msg.deletedAt=now();msg.deletedBy=me.id;
-    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.mentions=[];msg.reactions=[];msg.poll=null;msg.pollResult=null;
+    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.video=null;msg.mentions=[];msg.reactions=[];msg.poll=null;msg.pollResult=null;
     state.favMessages=state.favMessages.filter(f=>f.messageId!==msg.id);
     reverseRep('chat:'+msg.id);
     if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
@@ -13563,6 +13693,7 @@ async function redisCmd(cmd){
       correct:Math.max(0,+body.correct||0),image:isImg(body.image)?body.image:'',link:clean(body.link,500),
       category:POST_CATEGORIES.includes(body.category)?body.category:'',
       background:sanitizeBackground(body.background),coverMedia:sanitizeMedia(body.coverMedia),
+      coverPoster:isSmallImg(body.coverPoster)?body.coverPoster:'',coverDuration:Math.min(30,Math.max(0,+body.coverDuration||0)),
       inlineImage:isSmallImg(body.inlineImage)?body.inlineImage:'',
       quizQuestions:sanitizeQuizQuestions(body.quizQuestions,{lenient:true}).questions,
       optionImages:(Array.isArray(body.optionImages)?body.optionImages:[]).map(x=>isSmallImg(x)?x:'').slice(0,6),
@@ -34433,6 +34564,31 @@ async function serveStatic(req,res,url){
     if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
     res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
     return res.end(entry.buf);
+  }
+  const vidMatch=/^\/vid\/([a-f0-9]{40})$/.exec(url.pathname);
+  if(vidMatch){
+    const meta=videoMetaFor(vidMatch[1]);
+    if(!meta){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
+    if(r2Enabled()){
+      const signed=r2PresignedGet('vid/'+vidMatch[1]+'.'+meta.ext,3600);
+      if(signed){res.writeHead(302,{Location:signed,'Cache-Control':'private, max-age=300','X-Robots-Tag':'noindex'});return res.end();}
+    }
+    try{
+      const file=path.join(VIDEO_DIR,vidMatch[1]+'.'+meta.ext);
+      const st=await fs.promises.stat(file);
+      const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'');
+      const headers={'Content-Type':meta.mime,'Accept-Ranges':'bytes','Cache-Control':'private, max-age=3600','X-Robots-Tag':'noindex'};
+      if(range&&(range[1]||range[2])){
+        let start=range[1]?+range[1]:0,end=range[2]?+range[2]:st.size-1;
+        if(!range[1]){start=Math.max(0,st.size-(+range[2]||0));end=st.size-1;}
+        end=Math.min(end,st.size-1);
+        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+st.size});return res.end();}
+        res.writeHead(206,{...headers,'Content-Range':'bytes '+start+'-'+end+'/'+st.size,'Content-Length':end-start+1});
+        return fs.createReadStream(file,{start,end}).pipe(res);
+      }
+      res.writeHead(200,{...headers,'Content-Length':st.size});
+      return fs.createReadStream(file).pipe(res);
+    }catch(e){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
   }
   const lvMatch=/^\/lv\/(\d{1,2})\.webp$/.exec(url.pathname);
   if(lvMatch&&+lvMatch[1]>=1&&+lvMatch[1]<=20){const n=+lvMatch[1];
