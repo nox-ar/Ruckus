@@ -22666,6 +22666,43 @@ function openStoryStickers(){
    handle, pill search, For you/Trending/Original audio/Saved tabs,
    rows with artwork, title, artist · duration and a play preview. */
 let storyMusicTab='foryou',storyMusicPreviewAudio=null,storyMusicPreviewIdx=-1;
+/* Drag the music sheet down to dismiss it (owner 2026-12-29):
+   grab the handle/search/tabs, or pull the results list down
+   from its top; past the threshold or a flick it slides away. */
+function bindStoryMusicSheetDrag(sheet){
+  if(!sheet)return;
+  let startY=0,dy=0,dragging=false,lastY=0,lastT=0,vel=0;
+  sheet.addEventListener('pointerdown',e=>{
+    const results=document.getElementById('storyMusicResults');
+    const inHead=e.target.closest('.story-music-handle,.story-music-search,.story-music-tabs');
+    const inList=e.target.closest('.story-music-results');
+    if(!inHead&&!(inList&&results&&results.scrollTop<=0))return;
+    if(e.target.closest('input,button'))return;
+    dragging=true;startY=lastY=e.clientY;lastT=performance.now();dy=0;vel=0;
+    sheet.style.transition='none';
+    sheet.setPointerCapture(e.pointerId);
+  });
+  sheet.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    dy=Math.max(0,e.clientY-startY);
+    const now=performance.now();
+    if(now>lastT)vel=(e.clientY-lastY)/(now-lastT);
+    lastY=e.clientY;lastT=now;
+    if(dy>4)e.preventDefault();
+    sheet.style.transform=`translateY(${dy}px)`;
+  });
+  const end=()=>{
+    if(!dragging)return;dragging=false;
+    sheet.style.transition='transform .28s ease';
+    if(dy>90||(dy>36&&vel>.55)){
+      sheet.style.transform='translateY(105%)';
+      stopStoryMusicPreview();
+      setTimeout(()=>sheet.remove(),290);
+    }else sheet.style.transform='';
+  };
+  sheet.addEventListener('pointerup',end);
+  sheet.addEventListener('pointercancel',end);
+}
 function openStoryMusic(){
   const old=document.getElementById('storyMusicPanel');
   if(old){old.remove();stopStoryMusicPreview();return;}
@@ -22683,6 +22720,7 @@ function openStoryMusic(){
     </div>
     <div id="storyMusicResults" class="story-music-results"></div>
   </div>`);
+  bindStoryMusicSheetDrag(document.getElementById('storyMusicPanel'));
   const input=document.getElementById('storyMusicQ');
   let deb=null;
   input.addEventListener('input',()=>{
