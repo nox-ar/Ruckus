@@ -14914,9 +14914,32 @@ async function redisCmd(cmd){
     /* Ai Ruckus: one unified private chat everywhere. A communityId in
        the request is only navigation context; it never selects or
        creates a separate conversation, prefs row, or favorite scope. */
-    const scopeCid=other.isAiBot?null:(reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null);
+    let scopeCid=other.isAiBot?null:(reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null);
     if(reqCid&&!scopeCid&&!other.isAiBot)return send(res,403,{error:'انضم للمجتمع أولًا'});
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
+    /* Story replies land in the conversation the pair actually uses.
+       The viewer sends no communityId, so without this the reply went
+       to a separate global DM — often a still-pending invite whose
+       later messages are hidden from the story author — while both
+       people were looking at their accepted community DM and saw
+       nothing arrive. Prefer the most recently active accepted DM in
+       any scope, then the story's own community, then global. */
+    if(method==='POST'&&!dm[3]&&body.storyReplyId&&!reqCid&&!other.isAiBot){
+      const story=(state.stories||[]).find(x=>x.id===+body.storyReplyId&&x.userId===other.id);
+      if(story){
+        const pair=state.dms.filter(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id));
+        const lastAt=d=>(d.messages||[]).reduce((mx,m)=>Math.max(mx,m.createdAt||0),d.createdAt||0);
+        const accepted=pair.filter(d=>dmAccepted(d)&&!dmAnyLeft(d))
+          .sort((a,b)=>lastAt(b)-lastAt(a));
+        const storyCid=+story.communityId||null;
+        const storyScopeOk=storyCid&&activeMember(me.id,storyCid)&&activeMember(other.id,storyCid);
+        const pick=accepted[0]
+          ||(storyScopeOk?pair.find(d=>(+d.communityId||null)===storyCid):null)
+          ||conv||null;
+        if(pick){conv=pick;scopeCid=+pick.communityId||null;}
+        else if(storyScopeOk){conv=null;scopeCid=storyCid;}
+      }
+    }
     const inviteScopeName=scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||'المجتمع'):'العالمي';
     const notifyDmInvite=inviteMessage=>{
       const avatar=pushAvatarFor(me,scopeCid,other.id);
@@ -15170,7 +15193,8 @@ async function redisCmd(cmd){
         if(first){conv.inviteMessageId=first.id;save();}}
       const pendingForMe=conv.inviteStatus==='pending'&&+conv.inviteFrom!==me.id;
       const visibleDm=conv.inviteStatus==='declined'?[]:pendingForMe
-        ?conv.messages.filter(m=>!m.deleted&&m.id===conv.inviteMessageId)
+        ?conv.messages.filter(m=>!m.deleted&&(m.id===conv.inviteMessageId
+          ||(m.storyReply&&+m.storyReply.userId===me.id)))
         :conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0));
       const page=pageMessages(visibleDm,url);
       const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
@@ -15243,11 +15267,12 @@ async function redisCmd(cmd){
       conv.messages.push(msg);
       if(conv.inviteStatus==='pending'&&+conv.inviteFrom===me.id&&!conv.inviteMessageId)conv.inviteMessageId=msg.id;
       const mentioned=mentions.some(x=>x.userId===other.id);
-      const replied=!!quote&&quote.authorId===other.id;
+      const replied=(!!quote&&quote.authorId===other.id)||!!storyReply;
       const senderAvatar=pushAvatarFor(me,validCtx,other.id);
       const recipPref=dmPref(other.id,me.id,false,scopeCid);
       if(recipPref.notify!=='mute'&&(recipPref.notify!=='mentions'||mentioned||replied))notify(other.id,replied?'reply':mentioned?'mention':'dm',
-        replied?nicknameOf(me.id,validCtx)+' رد عليك في محادثة خاصة: '+(msg.body||'').slice(0,60)
+        storyReply?nicknameOf(me.id,validCtx)+' رد على ستورك: '+(msg.body||'').slice(0,60)
+          :replied?nicknameOf(me.id,validCtx)+' رد عليك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :mentioned?nicknameOf(me.id,validCtx)+' ذكرك في محادثة خاصة: '+(msg.body||'').slice(0,60)
           :me.name+' أرسل لك رسالة خاصة',
         'dm:'+me.id+':'+msg.id,validCtx,
@@ -15614,10 +15639,14 @@ function dmView(d,meId){
   const alive=d.messages.filter(m=>!m.deleted&&m.id>(pref.clearedBeforeId||0)), last=alive[alive.length-1];
   const comm=dcid?state.communities.find(c=>c.id===dcid):null, om=dcid?memberOf(otherId,dcid):null;
   const invite=dmInviteView(d,meId);
+  const pendingVisible=alive.filter(m=>m.id===d.inviteMessageId
+    ||(m.storyReply&&+m.storyReply.userId===meId));
+  const pendingLast=pendingVisible[pendingVisible.length-1];
   return {id:d.id,communityId:dcid,communityName:comm?comm.name:'',pinned:!!pref.pinned,leftMine:invite.leftMine,leftOther:invite.leftOther,other:om?memberView(om,meId):publicUser(userById(otherId),meId),
     invite,inviteAt:invite.respondedAt||invite.at||0,
     lastMessage:invite.status==='declined'?null:(invite.status==='pending'&&!invite.mine)
-      ?(d.inviteMessage?{body:d.inviteMessage,type:'text',sticker:'',createdAt:+d.inviteAt||0,authorId:+d.inviteFrom,authorName:(userById(+d.inviteFrom)||{}).name||'عضو'}:null)
+      ?(pendingLast?{body:pendingLast.body||'',type:pendingLast.type||'text',sticker:pendingLast.sticker||'',createdAt:pendingLast.createdAt,authorId:pendingLast.authorId,authorName:(userById(pendingLast.authorId)||{}).name||'عضو'}
+        :d.inviteMessage?{body:d.inviteMessage,type:'text',sticker:'',createdAt:+d.inviteAt||0,authorId:+d.inviteFrom,authorName:(userById(+d.inviteFrom)||{}).name||'عضو'}:null)
       :(last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null),
     unread:(invite.status==='pending'&&!invite.mine?1:0)+alive.filter(m=>m.authorId!==meId&&!m.read).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&!m.read&&(m.mentions||[]).some(x=>x.userId===meId)).length};
