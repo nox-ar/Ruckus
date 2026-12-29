@@ -21633,7 +21633,8 @@ function storyFilterPickerHtml(fn){
     .filter(f=>f[0]==='none'||f[3]).map(f=>
     `<button class="story-filter-item${storyDraft.filter===f[0]?' on':''}"
       onclick="${fn}('${f[0]}')">
-      <span class="story-filter-thumb${storyFilterClass(f[0])}">${sample}</span>
+      <span class="story-filter-ring"><span class="story-filter-thumb${storyFilterClass(f[0])}">${sample}</span>
+      ${storyDraft.filter===f[0]?`<span class="story-filter-check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span>`:''}</span>
       <small>${f[1]}</small></button>`).join('')}</div>`;
 }
 function applyStoryFilterClasses(root,k){
@@ -22053,12 +22054,9 @@ function setStoryMode(m){
   renderStoryCamera();
 }
 function openStoryEffects(){
-  const old=document.getElementById('storyEffectsPanel');if(old){old.remove();return;}
-  const el=storyEl();if(!el)return;
-  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyEffectsPanel">
-    <div class="story-layout-picker-head"><b>Effects</b>
-    <button class="story-round-btn" onclick="document.getElementById('storyEffectsPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    ${storyFilterPickerHtml('setStoryCamFilter')}</div>`);
+  storyPanel('storyEffectsPanel',L('الفلاتر','Filters','Filtros','Filtros','Фильтры'),
+    storyFilterPickerHtml('setStoryCamFilter'),
+    {icon:'filter',hint:L('اختر فلترًا ليظهر على قصتك.','Pick a filter for your story.','Elige un filtro para tu historia.','Escolha um filtro para o seu story.','Выберите фильтр для истории.')});
 }
 function setStoryCamFilter(k){
   storyDraft.filter=k;
@@ -22066,9 +22064,8 @@ function setStoryCamFilter(k){
   if(video)video.style.filter=storyFilterCss(k);
   applyStoryFilterClasses(storyEl(),k);
   const panel=document.getElementById('storyEffectsPanel');
-  if(panel)panel.querySelectorAll('.story-filter-item').forEach((c,i)=>
-    c.classList.toggle('on',
-      STORY_FILTER_DEFS.filter(f=>f[0]==='none'||f[3])[i][0]===k));
+  if(panel){const body=panel.querySelector('.story-sheet-body');
+    if(body)body.innerHTML=storyFilterPickerHtml('setStoryCamFilter');}
 }
 function openStorySettings(){
   const old=document.getElementById('storySettingsPanel');if(old){old.remove();return;}
@@ -22711,20 +22708,47 @@ function renderStoryText(){
 function cycleStoryBg(){
   const t=storyTextState();t.bg=(t.bg+1)%STORY_GRADIENTS.length;renderStoryText();
 }
-function storyPanel(id,title,body){
+/* Noura unified story sheets (2026-12-29): one bottom-sheet template
+   for every story menu — handle, gradient title icon, hint, fold
+   chevron (folds the sheet only; the top X closes the creator).
+   Line icons copied from her story-design.html sprite. */
+const STORY_SHEET_ICONS={
+ text:'<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+ sticker:'<path d="M14.5 20H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7.5"/><path d="M14.5 20v-3.2a2.3 2.3 0 0 1 2.3-2.3H20"/><circle cx="9" cy="10" r=".85" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".85" fill="currentColor" stroke="none"/><path d="M8.8 14c1.9 1.5 4.5 1.5 6.4 0"/>',
+ music:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ sparkles:'<path d="M11 3.5 12.7 8 17 9.7l-4.3 1.7L11 16l-1.7-4.6L5 9.7 9.3 8 11 3.5Z"/><path d="m18.5 14 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.3" cy="9.3" r="1.5"/><path d="m4 17 4.6-4.6 3.2 3.2 2.3-2.3L20 19"/>',
+ at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5.2a2.4 2.4 0 0 0 4.8 0V12A8.8 8.8 0 1 0 17.6 19"/>',
+ pin:'<path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
+ link:'<path d="M10 13a5 5 0 0 0 7.1 0l2-2A5 5 0 0 0 12 4l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>',
+ question:'<path d="M20 15.5a4 4 0 0 1-4 4H8.5L4 23V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8.5Z"/><path d="M9.5 9.2a2.6 2.6 0 1 1 4 2.1c-.9.6-1.5 1.1-1.5 2.2"/><circle cx="12" cy="15.6" r=".8" fill="currentColor" stroke="none"/>',
+ slider:'<path d="M4.5 13.5a7.5 7.5 0 1 1 15 0"/><path d="M12 14.7s-3.2-2-3.2-4.4a2 2 0 0 1 3.2-1.6 2 2 0 0 1 3.2 1.6c0 2.4-3.2 4.4-3.2 4.4Z"/><path d="M12 14.7v3.6"/><circle cx="12" cy="19.6" r="1.3" fill="currentColor" stroke="none"/>',
+ poll:'<rect x="4" y="4" width="16" height="7" rx="2.5"/><rect x="4" y="13" width="16" height="7" rx="2.5"/><path d="M8 7.5h5M8 16.5h3"/>',
+ photos:'<rect x="8" y="3" width="13" height="13" rx="3"/><path d="M5 8v10a3 3 0 0 0 3 3h10"/><circle cx="12.5" cy="8.4" r="1"/><path d="m9 13 3-3 2.2 2.2 1.3-1.3L18 13"/>',
+ timer:'<circle cx="12" cy="13.2" r="7.4"/><path d="M12 9.6v3.6l2.4 1.4"/><path d="M9 3h6"/><path d="M12 3v2.6"/><path d="m18.4 6.6 1.5 1.5"/>',
+ hash:'<path d="M9.5 4 7 20M17 4l-2.5 16M4.5 9h15M3.5 15h15"/>',
+ filter:'<path d="M4 6h8M16 6h4M4 12h4M12 12h8M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>'};
+const storySheetIcon=(k,size)=>`<svg width="${size||21}" height="${size||21}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STORY_SHEET_ICONS[k]||STORY_SHEET_ICONS.sparkles}</svg>`;
+function storyPanel(id,title,body,opts){
+  opts=opts||{};
   const old=document.getElementById(id);if(old){old.remove();return null;}
   const el=storyEl();if(!el)return null;
-  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="${id}">
-    <div class="story-layout-picker-head"><b>${title}</b>
-    <button class="story-round-btn" onclick="document.getElementById('${id}').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    ${body}</div>`);
+  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker story-sheet" id="${id}">
+    <div class="story-sheet-handle"></div>
+    <div class="story-sheet-head">
+      <div class="story-sheet-title"><span class="story-sheet-title-ic">${storySheetIcon(opts.icon||'sparkles',20)}</span><h2>${title}</h2></div>
+      <button class="story-sheet-fold" onclick="document.getElementById('${id}').remove()" aria-label="${L('طي القائمة','Collapse','Plegar','Recolher','Свернуть')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    ${opts.hint?`<p class="story-sheet-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8 13.6 7l4.2 1.6-4.2 1.6L12 14.4l-1.6-4.2L6.2 8.6 10.4 7 12 2.8Z"/></svg><span>${opts.hint}</span></p>`:''}
+    <div class="story-sheet-body">${body}</div></div>`);
   return document.getElementById(id);
 }
 function openStoryStickers(){
   const emojis=['😂','❤️','🔥','✨','🎉','👀','💯','🙌','😍','🤔','👏','🌙','⭐','🎵','⚽','🍕','☕','🌸','💜','🫶'];
-  storyPanel('storyStickerPanel',L('ملصقات','Stickers'),
+  storyPanel('storyStickerPanel',L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),
     `<div class="story-emoji-grid">${emojis.map(e=>
-      `<button onclick="storyTextState().stickers.push('${e}');renderStoryText()">${e}</button>`).join('')}</div>`);
+      `<button onclick="storyTextState().stickers.push('${e}');renderStoryText()">${e}</button>`).join('')}</div>`,
+    {icon:'sticker',hint:L('اضغط على ملصق لإضافته إلى قصتك.','Tap a sticker to add it to your story.','Toca una pegatina para añadirla a tu historia.','Toque em um adesivo para adicioná-lo ao seu story.','Нажмите на стикер, чтобы добавить его в историю.')});
 }
 /* Music sheet like the owner's Instagram screenshot: dark sheet with
    handle, pill search, For you/Trending/Original audio/Saved tabs,
@@ -23146,11 +23170,12 @@ function closeStoryMusicTrim(done){
 }
 
 function openStoryMention(){
-  const panel=storyPanel('storyMentionPanel',L('منشن','Mention'),`
+  const panel=storyPanel('storyMentionPanel',L('منشن','Mention','Mención','Menção','Упоминание'),`
     <div class="story-search-row">
-      <input id="storyMentionQ" class="story-text-input" placeholder="@username">
-      <button class="story-chip on" onclick="searchStoryMention()">${L('بحث','Search')}</button>
-    </div><div id="storyMentionResults" class="story-search-results"></div>`);
+      <input id="storyMentionQ" class="story-text-input ltr" dir="ltr" placeholder="@username" autocomplete="off">
+      <button class="story-btn-search" onclick="searchStoryMention()">${L('بحث','Search','Buscar','Buscar','Найти')}</button>
+    </div><div id="storyMentionResults" class="story-search-results"></div>`,
+    {icon:'at',hint:L('ابحث باسم المستخدم وأضفه إلى قصتك.','Search by username and add them to your story.','Busca por nombre de usuario y añádelo a tu historia.','Busque pelo nome de usuário e adicione ao seu story.','Найдите по имени пользователя и добавьте в историю.')});
   if(panel)panel.querySelector('#storyMentionQ').addEventListener('keydown',e=>{
     if(e.key==='Enter')searchStoryMention();});
 }
@@ -23413,13 +23438,14 @@ function exitStoryTextEditor(){
   renderStoryCamera();
 }
 function openStoryLocationForm(ctx){
-  const panel=storyPanel('storyLocationPanel',L('الموقع','Location'),`
-    <div class="story-search-row">
+  const panel=storyPanel('storyLocationPanel',L('الموقع','Location','Ubicación','Local','Место'),`
+    <div class="story-sticker-form">
       <input id="storyLocationQ" class="story-text-input" maxlength="60"
-        placeholder="${L('اسم المكان…','Place name…')}"
+        placeholder="${L('اسم المكان…','Place name…','Nombre del lugar…','Nome do lugar…','Название места…')}"
         value="${ctx==='text'?esc(storyDraft.text.location||''):''}">
-      <button class="story-chip on" onclick="pickStoryLocation('${ctx}')">${L('إضافة','Add')}</button>
-    </div>`);
+      <button class="story-publish" onclick="pickStoryLocation('${ctx}')">${L('إضافة','Add','Añadir','Adicionar','Добавить')}</button>
+    </div>`,
+    {icon:'pin',hint:L('اكتب اسم المكان الذي تريد إضافته.','Write the place you want to add.','Escribe el lugar que quieres añadir.','Escreva o lugar que você quer adicionar.','Напишите место, которое хотите добавить.')});
   if(panel)setTimeout(()=>panel.querySelector('#storyLocationQ').focus(),60);
 }
 function pickStoryLocation(ctx){
@@ -23440,27 +23466,30 @@ function pickStoryLocation(ctx){
    votes, slider values, answers and countdown reminders are stored
    server-side; the author sees results/answers. ===== */
 const STORY_STICKER_TRAY=[
- ['location','⌖',()=>L('الموقع','Location','Ubicación','Local','Место')],
- ['mention','@',()=>L('منشن','Mention','Mención','Menção','Упоминание')],
- ['music','♪',()=>L('موسيقى','Music','Música','Música','Музыка')],
- ['photo','▣',()=>L('صورة','Photo','Foto','Foto','Фото')],
- ['poll','▥',()=>L('تصويت','Poll','Encuesta','Enquete','Опрос')],
- ['slider','😍',()=>L('مدى الإعجاب','Emoji slider','Control emoji','Controle emoji','Слайдер')],
- ['question','?',()=>L('أسئلة','Questions','Preguntas','Perguntas','Вопросы')],
- ['link','🔗',()=>L('رابط','Link','Enlace','Link','Ссылка')],
- ['hashtag','#',()=>L('هاشتاق','Hashtag','Hashtag','Hashtag','Хэштег')],
- ['countdown','◷',()=>L('عد تنازلي','Countdown','Cuenta atrás','Contagem','Обратный отсчёт')],
- ['emoji','😂',()=>L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры')],
- ['photos','▦',()=>L('صور','Photos','Fotos','Fotos','Фото')]];
+ ['photo','image',()=>L('صورة','Photo','Foto','Foto','Фото')],
+ ['music','music',()=>L('موسيقى','Music','Música','Música','Музыка')],
+ ['mention','at',()=>L('منشن','Mention','Mención','Menção','Упоминание')],
+ ['location','pin',()=>L('الموقع','Location','Ubicación','Local','Место')],
+ ['link','link',()=>L('رابط','Link','Enlace','Link','Ссылка')],
+ ['question','question',()=>L('أسئلة','Questions','Preguntas','Perguntas','Вопросы')],
+ ['slider','slider',()=>L('مدى الإعجاب','Emoji slider','Control emoji','Controle emoji','Слайдер'),'warm'],
+ ['poll','poll',()=>L('تصويت','Poll','Encuesta','Enquete','Опрос'),'warm'],
+ ['photos','photos',()=>L('صور','Photos','Fotos','Fotos','Фото')],
+ ['emoji','sticker',()=>L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры')],
+ ['countdown','timer',()=>L('عد تنازلي','Countdown','Cuenta atrás','Contagem','Обратный отсчёт')],
+ ['hashtag','hash',()=>L('هاشتاق','Hashtag','Hashtag','Hashtag','Хэштег')]];
 function openStoryStickerTray(){
-  storyPanel('storyStickerTray',L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),
-    `<div class="story-sticker-tray">${STORY_STICKER_TRAY.map(([k,ic,label])=>
-      `<button onclick="openStoryStickerForm('${k}')"><span>${ic}</span><small>${label()}</small></button>`).join('')}
-    </div>`);
+  storyPanel('storyStickerTray',L('أدوات الستوري','Story tools','Herramientas de historia','Ferramentas do story','Инструменты истории'),
+    `<div class="story-sticker-tray">${STORY_STICKER_TRAY.map(([k,ic,label,warm])=>
+      `<button class="${warm?'warm':''}" onclick="openStoryStickerForm('${k}')"><span class="story-tray-ic">${storySheetIcon(ic,21)}</span><small>${label()}</small></button>`).join('')}
+    </div>`,
+    {icon:'sparkles',hint:L('اختر أداة لإضافتها إلى قصتك.','Pick a tool to add to your story.','Elige una herramienta para tu historia.','Escolha uma ferramenta para o seu story.','Выберите инструмент для истории.')});
 }
-function storyStickerField(id,ph,val,type){
-  return `<input id="${id}" class="story-text-input" type="${type||'text'}" maxlength="120"
-    placeholder="${ph}" value="${esc(val||'')}">`;
+function storyStickerField(id,ph,val,type,opts){
+  opts=opts||{};
+  const input=`<input id="${id}" class="story-text-input${opts.ltr?' ltr':''}" ${opts.ltr?'dir="ltr"':''} type="${type||'text'}" maxlength="120"
+    placeholder="${ph}" value="${esc(val||'')}" autocomplete="off">`;
+  return opts.num?`<div class="story-field-num"><span>${opts.num}</span>${input}</div>`:input;
 }
 function openStoryStickerForm(kind){
   const tray=document.getElementById('storyStickerTray');if(tray)tray.remove();
@@ -23470,34 +23499,51 @@ function openStoryStickerForm(kind){
   if(kind==='photo'||kind==='photos')return pickStoryPhotoSticker(kind==='photos');
   if(kind==='emoji'){
     const emojis=['😂','❤️','🔥','✨','🎉','👀','💯','🙌','😍','🤔','👏','🌙','⭐','🎵','⚽','🍕','☕','🌸','💜','🫶','🥳','😎','🤯','🫠','👑','💎','🌈','🍓','🐱','🚀'];
-    storyPanel('storyEmojiPanel',L('ملصقات','Stickers'),
+    storyPanel('storyEmojiPanel',L('ملصقات','Stickers','Pegatinas','Adesivos','Стикеры'),
       `<div class="story-emoji-grid">${emojis.map(e=>
-        `<button onclick="addStorySticker({type:'emoji',emoji:'${e}'})">${e}</button>`).join('')}</div>`);
+        `<button onclick="addStorySticker({type:'emoji',emoji:'${e}'})">${e}</button>`).join('')}</div>`,
+      {icon:'sticker',hint:L('اضغط على ملصق لإضافته إلى قصتك.','Tap a sticker to add it to your story.','Toca una pegatina para añadirla a tu historia.','Toque em um adesivo para adicioná-lo ao seu story.','Нажмите на стикер, чтобы добавить его в историю.')});
     return;
   }
   const forms={
-    poll:[L('تصويت','Poll'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…'))
-      +storyStickerField('stfA',L('الخيار الأول','First option'),L('نعم','Yes'))
-      +storyStickerField('stfB',L('الخيار الثاني','Second option'),L('لا','No'))],
-    slider:[L('مدى الإعجاب','Emoji slider'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…'))
-      +`<div class="story-emoji-grid small">${['😍','🔥','❤️','😂','👏','🤯','⭐','💯'].map(e=>
-        `<button data-emoji="${e}" onclick="document.querySelectorAll('#storyStickerForm .story-emoji-grid button').forEach(b=>b.classList.toggle('on',b===this));window.__stfEmoji='${e}'">${e}</button>`).join('')}</div>`],
-    question:[L('أسئلة','Questions'),storyStickerField('stfQ',L('اسألني أي شيء','Ask me anything'))],
-    link:[L('رابط','Link'),storyStickerField('stfUrl','https://…')
-      +storyStickerField('stfLabel',L('نص الرابط (اختياري)','Link text (optional)'))],
-    hashtag:[L('هاشتاق','Hashtag'),storyStickerField('stfTag','#hashtag')],
-    countdown:[L('عد تنازلي','Countdown'),storyStickerField('stfQ',L('اسم الحدث…','Event name…'))
-      +storyStickerField('stfWhen','','','datetime-local')]};
+    poll:[L('تصويت','Poll','Encuesta','Enquete','Опрос'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…','Haz una pregunta…','Faça uma pergunta…','Задайте вопрос…'))
+      +storyStickerField('stfA',L('الخيار الأول','First option'),L('نعم','Yes','Sí','Sim','Да'),'text',{num:1})
+      +storyStickerField('stfB',L('الخيار الثاني','Second option'),L('لا','No','No','Não','Нет'),'text',{num:2})],
+    slider:[L('مدى الإعجاب','Emoji slider','Control emoji','Controle emoji','Слайдер'),storyStickerField('stfQ',L('اسأل سؤالًا…','Ask a question…','Haz una pregunta…','Faça uma pergunta…','Задайте вопрос…'))
+      +`<div class="story-emoji-grid small">${['😍','🔥','❤️','😂','👏','🤯','⭐','💯'].map((e,i)=>
+        `<button class="${i===0?'on':''}" data-emoji="${e}" onclick="document.querySelectorAll('#storyStickerForm .story-emoji-grid button').forEach(b=>b.classList.toggle('on',b===this));window.__stfEmoji='${e}'">${e}</button>`).join('')}</div>`],
+    question:[L('أسئلة','Questions','Preguntas','Perguntas','Вопросы'),storyStickerField('stfQ',L('اسألني أي شيء','Ask me anything','Pregúntame lo que sea','Pergunte qualquer coisa','Спросите что угодно'))],
+    link:[L('رابط','Link','Enlace','Link','Ссылка'),storyStickerField('stfUrl','https://…','','text',{ltr:true})
+      +storyStickerField('stfLabel',L('نص الرابط (اختياري)','Link text (optional)','Texto del enlace (opcional)','Texto do link (opcional)','Текст ссылки (необязательно)'))],
+    hashtag:[L('هاشتاق','Hashtag','Hashtag','Hashtag','Хэштег'),storyStickerField('stfTag','#hashtag','','text',{ltr:true})],
+    countdown:[L('عد تنازلي','Countdown','Cuenta atrás','Contagem','Обратный отсчёт'),storyStickerField('stfQ',L('اسم الحدث…','Event name…','Nombre del evento…','Nome do evento…','Название события…'))
+      +storyStickerField('stfWhen','','','datetime-local')
+      +`<p class="story-countdown-readable" id="stfWhenReadable"></p>`]};
   const f=forms[kind];if(!f)return;
   window.__stfEmoji='😍';
+  const hints={
+    poll:L('اكتب السؤال ثم عدّل الخيارين.','Write the question, then edit the two options.','Escribe la pregunta y edita las dos opciones.','Escreva a pergunta e edite as duas opções.','Напишите вопрос и измените два варианта.'),
+    slider:L('اكتب سؤالك واختر رمز التفاعل.','Write your question and pick a reaction emoji.','Escribe tu pregunta y elige un emoji.','Escreva sua pergunta e escolha um emoji.','Напишите вопрос и выберите эмодзи.'),
+    question:L('اكتب السؤال الذي تريد أن يجيب عليه متابعوك.','Write the question your followers will answer.','Escribe la pregunta que responderán tus seguidores.','Escreva a pergunta que seus seguidores vão responder.','Напишите вопрос для ваших подписчиков.'),
+    link:L('أضف رابطًا وعنوانًا اختياريًا يظهر معه.','Add a link and an optional label to show with it.','Añade un enlace y un título opcional.','Adicione um link e um título opcional.','Добавьте ссылку и необязательную подпись.'),
+    hashtag:L('أضف هاشتاقًا ليسهل العثور على قصتك.','Add a hashtag so your story is easier to find.','Añade un hashtag para encontrar tu historia.','Adicione uma hashtag para encontrar seu story.','Добавьте хэштег, чтобы историю было легче найти.'),
+    countdown:L('اختر اسم الحدث ثم تاريخه ووقته.','Pick the event name, then its date and time.','Elige el nombre del evento, su fecha y hora.','Escolha o nome do evento, a data e a hora.','Выберите название события, дату и время.')};
   const panel=storyPanel('storyStickerForm',f[0],
     `<div class="story-sticker-form">${f[1]}
-      <button class="story-publish" onclick="submitStoryStickerForm('${kind}')">${L('إضافة','Add')}</button>
-    </div>`);
+      <button class="story-publish" onclick="submitStoryStickerForm('${kind}')">${L('إضافة','Add','Añadir','Adicionar','Добавить')}</button>
+    </div>`,{icon:kind,hint:hints[kind]});
   if(panel&&kind==='countdown'){
     const inp=panel.querySelector('#stfWhen');
     const d=new Date(Date.now()+3600e3);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
     inp.value=d.toISOString().slice(0,16);
+    const show=()=>{
+      const out=panel.querySelector('#stfWhenReadable');if(!out)return;
+      const when=new Date(inp.value);
+      out.textContent=isNaN(when)?'':when.toLocaleString(
+        {ar:'ar-EG-u-nu-latn',en:'en-US',es:'es-ES',pt:'pt-BR',ru:'ru-RU'}[typeof lang!=='undefined'?lang:'ar']||undefined,
+        {day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
+    };
+    inp.addEventListener('input',show);inp.addEventListener('change',show);show();
   }
   if(panel)setTimeout(()=>{const i=panel.querySelector('input');if(i)i.focus();},60);
 }
@@ -23970,12 +24016,9 @@ function closeStoryTrimmer(done){
 
 /* Filters and layout stay hidden until their icon is tapped. */
 function openStoryFiltersPanel(){
-  const old=document.getElementById('storyFiltersPanel');if(old){old.remove();return;}
-  const el=storyEl();if(!el)return;
-  el.insertAdjacentHTML('beforeend',`<div class="story-layout-picker" id="storyFiltersPanel">
-    <div class="story-layout-picker-head"><b>${L('الفلاتر','Filters')}</b>
-    <button class="story-round-btn" onclick="document.getElementById('storyFiltersPanel').remove()" aria-label="${L('إغلاق','Close')}">✕</button></div>
-    ${storyFilterPickerHtml('setStoryFilter')}</div>`);
+  storyPanel('storyFiltersPanel',L('الفلاتر','Filters','Filtros','Filtros','Фильтры'),
+    storyFilterPickerHtml('setStoryFilter'),
+    {icon:'filter',hint:L('اختر فلترًا ليظهر على قصتك.','Pick a filter for your story.','Elige un filtro para tu historia.','Escolha um filtro para o seu story.','Выберите фильтр для истории.')});
 }
 function openStoryLayoutPanel(){
   const old=document.getElementById('storyLayoutPanel');if(old){old.remove();return;}
@@ -24175,9 +24218,8 @@ function setStoryFilter(k){
   storyDraft.filter=k;
   applyStoryFilterClasses(storyEl(),k);
   const panel=document.getElementById('storyFiltersPanel');
-  if(panel)panel.querySelectorAll('.story-filter-item').forEach((c,i)=>
-    c.classList.toggle('on',
-      STORY_FILTER_DEFS.filter(f=>f[0]==='none'||f[3])[i][0]===k));
+  if(panel){const body=panel.querySelector('.story-sheet-body');
+    if(body)body.innerHTML=storyFilterPickerHtml('setStoryFilter');}
   else renderStoryEditor();
 }
 function setStoryFont(k){storyDraft.text.font=k;renderStoryEditor();}
