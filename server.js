@@ -973,6 +973,12 @@ const scrubStoreError=e=>{const loc=String((e&&e.stack)||'').match(/server\.js:(
 const storeReadyPromise = new Promise(r=>{ resolveStoreReady = r; });
 const now = () => Date.now();
 const dayStr = (t=now()) => new Date(t).toISOString().slice(0,10);
+// Featured posts carry an expiry (featuredUntil, set from the chosen
+// 1/2/3-day duration): once it passes the post is simply no longer
+// featured anywhere (views, ordering, engagement). featuredUntil=0 is
+// only for posts featured before durations existed (e.g. official
+// announcements), which stay featured until manually unfeatured.
+const isFeaturedPost=p=>!!(p&&p.featured&&(!( +p.featuredUntil)||+p.featuredUntil>now()));
 
 function normalize(){
   const e = emptyState();
@@ -1229,7 +1235,7 @@ function normalize(){
     if(!cand)cand=active.slice().sort((a,b)=>a.joinedAt-b.joinedAt)[0]||null;
     if(cand){cand.role='agent';c.ownerId=cand.userId;}
   }
-  state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
+  state.posts.forEach(p=>{Object.assign(p,{type:p.type||'blog',options:p.options||[],correct:p.correct??-1,votes:p.votes||[],pinned:!!p.pinned,featured:!!p.featured,featuredAt:+p.featuredAt||0,featuredUntil:+p.featuredUntil||0,hidden:!!p.hidden,hideReason:p.hideReason||'',image:p.image||'',link:p.link||'',editedAt:+p.editedAt||0,
     category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
@@ -1239,6 +1245,7 @@ function normalize(){
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
       p.quizQuestions=[{id:'legacy-'+p.id,text:p.title||'',image:'',options:p.options.slice(),correct:Math.max(0,Math.min(p.options.length-1,+p.correct||0))}];
     if(p.type==='poll'&&!p.pollEndsAt)p.pollEndsAt=(p.createdAt||now())+p.pollDurationDays*864e5;
+    if(p.featured&&p.featuredUntil&&p.featuredUntil<=now()){p.featured=false;p.featuredAt=0;p.featuredUntil=0;}
   });
   // Catalog copies created by 'add as new' on a duplicate approval live
   // only in the folder they were approved into: mark existing ones from
@@ -4504,7 +4511,7 @@ function postEngagement(p){
   const comments=state.comments.filter(c=>c.postId===p.id);
   const recentLikes=likes.filter(l=>now()-l.createdAt<864e5).length;
   const recentComments=comments.filter(c=>now()-c.createdAt<864e5).length;
-  const base=1+likes.length*3+comments.length*4+(p.votes||[]).length*2+(p.featured?8:0)+(p.pinned?4:0);
+  const base=1+likes.length*3+comments.length*4+(p.votes||[]).length*2+(isFeaturedPost(p)?8:0)+(p.pinned?4:0);
   const velocity=recentLikes*2+recentComments*3;
   return Math.round((base*decayWeight(p.createdAt,48)+velocity)*10)/10;
 }
@@ -4787,8 +4794,8 @@ const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0
 // Pinned posts first in the leader-chosen order, then featured in their
 // chosen order, then everything else newest first (trend re-sorts by
 // engagement client-side, so this mainly drives lists and the studio).
-const postOrderSort=(a,b)=>((b.pinned-a.pinned)||(b.featured-a.featured)
-  ||(((a.pinned||a.featured)&&(b.pinned||b.featured))?((a.studioOrder||0)-(b.studioOrder||0)):0)
+const postOrderSort=(a,b)=>((b.pinned-a.pinned)||(isFeaturedPost(b)-isFeaturedPost(a))
+  ||(((a.pinned||isFeaturedPost(a))&&(b.pinned||isFeaturedPost(b)))?((a.studioOrder||0)-(b.studioOrder||0)):0)
   ||(b.createdAt-a.createdAt));
 function communityView(c,meId){
   const m=meId?memberOf(meId,c.id):null;
@@ -5186,7 +5193,7 @@ function postView(p,meId,opts={}){
   const seeNote=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
   const folder=catalog.folderId?sanitizeWikiFolders((state.communities.find(c=>c.id===p.communityId)||{}).wikiFolders).find(f=>f.id===catalog.folderId):null;
   const myMembership=meId?memberOf(meId,p.communityId):null;
-  return {...p,hideReason:seeNote?(p.hideReason||''):'',hiddenBy:seeNote?(p.hiddenBy||0):0,hiddenAt:seeNote?(p.hiddenAt||0):0,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
+  return {...p,featured:isFeaturedPost(p),featuredUntil:isFeaturedPost(p)?(+p.featuredUntil||0):0,hideReason:seeNote?(p.hideReason||''):'',hiddenBy:seeNote?(p.hiddenBy||0):0,hiddenAt:seeNote?(p.hiddenAt||0):0,wikiCatalog:{...catalog,note:seeNote?catalog.note:'',folderLabel:folder?folder.label:''},
     wikiContributors:(p.wikiContributors||[]).map(uid=>{const cm=memberOf(uid,p.communityId);const v=cm?memberView(cm,meId):publicUser(userById(uid),meId);return opts.list?slimUserView(v):v;}).filter(Boolean),
     canContribute,propsTotal:state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent').reduce((sum,x)=>sum+Math.abs(x.amount||0),0),...(opts.list?{}:(()=>{const seen=new Set(),givers=[];for(const x of state.coinLedger.filter(x=>x.postId===p.id&&x.type==='donation-sent'&&x.userId)){if(seen.has(x.userId))continue;seen.add(x.userId);if(givers.length<3){const gm=memberOf(x.userId,p.communityId);const gv=slimUserView(gm?memberView(gm,meId):publicUser(userById(x.userId),meId));if(gv)givers.push(gv);}}return {propsGiverCount:seen.size,propsGivers:givers};})()),wikiPinnedByMe:!!(myMembership&&(myMembership.wikiPins||[]).includes(p.id)),profilePinnedByMe:!!(myMembership&&(myMembership.profilePostPins||[]).includes(p.id)),savedByMe:!!(myMembership&&(myMembership.savedPosts||[]).includes(p.id)),
     communityName:(state.communities.find(c=>c.id===p.communityId)||{}).name||'',correct:undefined,options:counts,myChoice:myVote?myVote.choice:-1,myPoints:myVote?myVote.points||0:0,
@@ -11326,7 +11333,7 @@ async function redisCmd(cmd){
         .sort((a,b)=>b.createdAt-a.createdAt).slice(0,isLeader(me.id,c.id)?100:30)
         .map(a=>({...a,actor:publicUser(userById(a.actorId),me.id)}));
       return send(res,200,{community:communityView(c,me.id),reports:relevantReports(c.id),
-        posts:state.posts.filter(p=>p.communityId===c.id&&(p.hidden||p.featured||p.pinned)).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me.id)),
+        posts:state.posts.filter(p=>p.communityId===c.id&&(p.hidden||isFeaturedPost(p)||p.pinned)).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me.id)),
         members:state.memberships.filter(m=>m.communityId===c.id&&m.status!=='left'&&(m.status==='banned'||isMuted(m)||m.warnings>0||(+m.strikes||0)>0||m.profileHidden)).map(m=>memberView(m,me.id)).filter(Boolean),
         audit,permissions:PERMISSIONS});
     }
@@ -12356,7 +12363,7 @@ async function redisCmd(cmd){
       const scheduled=type==='wiki'&&rich.fields.scheduledAt>now();
       const p={id:nextId('post'),communityId:c.id,authorId:me.id,type,title,body:text,options,
         correct:type==='quiz'?rich.fields.correct:-1,votes:[],pinned:false,
-        image:isImg(body.image)?body.image:'',link:type==='link'?link:'',featured:false,hidden:false,
+        image:isImg(body.image)?body.image:'',link:type==='link'?link:'',featured:false,featuredAt:0,featuredUntil:0,hidden:false,
         quizQuestions:[],optionImages:[],pollDurationDays:7,pollEndsAt:0,blogBlocks:[],visibility:'everyone',
         expiresAt:0,gallery:[],keywords:[],infoFields:[],scheduledAt:0,publishedAt:scheduled?0:now(),
         repAwarded:false,...rich.fields,createdAt:now()};
@@ -12639,7 +12646,7 @@ async function redisCmd(cmd){
           // post, approved into the chosen folder, starting clean.
           const clone=JSON.parse(JSON.stringify(p));
           clone.id=nextId('post');clone.createdAt=now();clone.publishedAt=now();
-          clone.scheduledAt=0;clone.editedAt=0;clone.pinned=false;clone.featured=false;
+          clone.scheduledAt=0;clone.editedAt=0;clone.pinned=false;clone.featured=false;clone.featuredAt=0;clone.featuredUntil=0;
           clone.hidden=false;clone.hideReason='';clone.votes=[];clone.repAwarded=true;clone.wikiCatalogCopyOf=p.id;
           clone.wikiCatalog={status:'approved',note:req.note,folderId:folder.id,
             submittedAt:req.submittedAt,reviewedAt:now(),reviewedBy:me.id};
@@ -12742,7 +12749,15 @@ async function redisCmd(cmd){
     }
     if(pm[2]==='feature'){
       if(!isMod(me.id,p.communityId)||(p.authorId!==me.id&&effRank(p.authorId,p.communityId)>effRank(me.id,p.communityId))) return send(res,403,{error:'تمييز المنشورات لوكيل المجتمع والقادة والمنسقين فقط'});
-      p.featured=!p.featured;logAudit(p.communityId,me.id,p.featured?'post-feature':'post-unfeature','post',p.id,clean(body.reason,300));
+      // Featuring takes a duration (1/2/3 days) and expires on its own;
+      // calling without days toggles: unfeature if featured, otherwise
+      // feature for 1 day (older clients without the duration sheet).
+      const days=body.days===undefined?null:Math.trunc(+body.days);
+      if(days!==null&&![1,2,3].includes(days))return send(res,400,{error:'مدة تمييز المنشور يوم أو يومان أو 3 أيام'});
+      if(days===null&&isFeaturedPost(p)){p.featured=false;p.featuredAt=0;p.featuredUntil=0;}
+      else{const d=days||1;p.featured=true;p.featuredAt=now();p.featuredUntil=now()+d*864e5;}
+      logAudit(p.communityId,me.id,p.featured?'post-feature':'post-unfeature','post',p.id,
+        p.featured?((days||1)===1?'يوم واحد':(days||1)===2?'يومان':'3 أيام'):clean(body.reason,300));
       save(); return send(res,200,{post:postView(p,me.id)});
     }
     if(pm[2]==='hide'){
