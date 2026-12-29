@@ -2409,8 +2409,8 @@ function avatar(u,size=38,extra='',opts={}){
      The online dot likewise only rides large/profile-size avatars
      (64px+); small icons (search headers, lists, rows) stay clean. */
   const fid=((size>=48||opts.frame)&&!opts.noFrame)?effectiveFrame(u):'';
-  const hasStory=!!(window.__storyRingIds&&window.__storyRingIds.has(u.id));
-  return `<div class="avatar${isRuckusOfficialUser(u)?' rk-official-avatar':''}${hasStory?' has-story':''}" data-story-uid="${u.id}" style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
+  const hasStory=opts.storyRing!=null?!!opts.storyRing:!!(window.__storyRingIds&&window.__storyRingIds.has(u.id));
+  return `<div class="avatar${isRuckusOfficialUser(u)?' rk-official-avatar':''}${hasStory?' has-story':''}" data-story-uid="${u.id}"${opts.storyRing!=null?' data-story-keep="1"':''} style="width:${size}px;height:${size}px;font-size:${size*.42}px;${bg};${frameCss(fid,size)}${extra}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}${frameImg(fid,size)}${plusFrameArt(fid,size)}${(u.appBadge||u.appBadgePink)&&size>=64&&!opts.noAppBadge?`<span class="ruckus-app-badge${u.appBadgePink?' pink':''}" style="font-size:${Math.max(9,Math.round(size*.155))}px" aria-hidden="true">Ruckus</span>`:''}${u.plusLogoVisible===false?'':plusFrameLogo(fid,size)}${!opts.noDot&&size>=64&&u.online&&u.visibility!=='invisible'?'<span class="online-dot"></span>':''}</div>`;
 }
 /* Host crown above the frame: wrap a host avatar so the crown badge
    renders on top of any equipped frame, top-center. */
@@ -3982,7 +3982,7 @@ function renderChatProfileCard(){
 async function openChatProfile(uid,cid=null,returnTo=null){
   if(isCommunityLocked())cid=lockedCommunityId;
   if(!uid||!me)return;
-  chatCardData={user:{id:uid,name:'…',username:'',online:false},cid,returnTo,favorite:false};
+  chatCardData={user:{id:uid,name:'…',username:'',online:false},cid,returnTo};
   renderChatProfileCard();
   try{
     let user=null;
@@ -3995,24 +3995,11 @@ async function openChatProfile(uid,cid=null,returnTo=null){
       const d=await api('/api/users/'+uid);
       user=d.user;
     }
-    let favorite=false;
-    if(uid!==me.id){
-      try{const chats=await api('/api/my-chats');favorite=(chats.favorites||[]).some(u=>u.id===uid);}catch(e){}
-    }
-    chatCardData={user,cid,returnTo,favorite};
+    chatCardData={user,cid,returnTo};
     renderChatProfileCard();
   }catch(e){
   closeChatProfile();toast(e.message);
   }
-}
-async function toggleFavFromCard(){
-  if(!chatCardData)return;
-  try{
-    await post('/api/favorite',{userId:chatCardData.user.id});
-    chatCardData.favorite=!chatCardData.favorite;
-    renderChatProfileCard();
-  toast(chatCardData.favorite?'أضيف للمفضلين':'أزيل من المفضلين');
- }catch(e){toast(e.message);}
 }
 /* In-app confirmation sheet for blocking/banning: native confirm() can be
    silently suppressed in some webviews, which would either block without
@@ -11267,44 +11254,37 @@ function myChatRoomRow(r,showCommunity=false){
     ${r.mentionUnread?`<span class="mention-badge" title="${L('فيه منشن لك','You were mentioned')}">@${r.mentionUnread>9?'9+':r.mentionUnread}</span>`:''}${r.unread?`<span class="badge-n" style="position:static;margin-top:4px">${r.unread>99?'99+':r.unread}</span>`:''}</span></button>`;
 }
 
-/* دردشاتي top: "All Members (N)" row and below it "My Favorite
-   Members" with a dashed + circle, raised to the top after the
-   user asked to delete the "online now" card entirely. Favorites
-   can only be mutual follows (I follow them and they follow me). */
-let mcMembersCache=[],mcFavIds=new Set(),mcContextCid=null;
-function mcOnlineHtml(members,favs,allCount,allOnclick,dmOnclick,onlineCount){
+/* دردشاتي top: "All Members (N)" row, then friends' stories
+   (owner 2026-12-29: «إلغاء الأعضاء المفضلين، مكانها ستوريات
+   الأصدقاء بصورهم ودائرة الستوري»). Friends = mutual follows in
+   this community; only those with a live story in THIS community
+   show, unseen first, ring while unseen. Own cell first: tap opens
+   own story, or the creator when there is none. */
+let mcMembersCache=[],mcContextCid=null;
+function mcOnlineHtml(members,allCount,allOnclick,cid){
   mcMembersCache=(members||[]).filter(u=>u&&(!me||u.id!==me.id));
-  const mutual=u=>!!(u&&u.isFollowing&&u.isFollower);
-  const favList=(favs||[]).filter(mutual);
-  mcFavIds=new Set(favList.map(u=>u.id));
+  const groups=(typeof storyGroups!=='undefined'?storyGroups:[])
+    .filter(g=>(g.communityId||null)===(cid||null));
+  const byUid=new Map(groups.map(g=>[g.userId,g]));
+  const friends=mcMembersCache
+    .filter(u=>u.isFollowing&&u.isFollower&&byUid.has(u.id))
+    .map(u=>({u,g:byUid.get(u.id),unseen:byUid.get(u.id).stories.some(x=>!x.seen)}))
+    .sort((a,b)=>(b.unseen-a.unseen)||
+      (b.g.stories[b.g.stories.length-1].createdAt-a.g.stories[a.g.stories.length-1].createdAt));
+  const ownGroup=me?byUid.get(me.id):null;
+  const ownCell=me?`<button class="mc-fav-cell mc-story-cell" onclick="${ownGroup?`openStoryViewer(${me.id},null,${cid||'null'})`:`openStoryCreator(${cid||'null'})`}">
+    <span class="mc-story-ava">${avatar(me,52,'',{frame:true,storyRing:!!ownGroup})}${ownGroup?'':'<span class="mc-story-plus">+</span>'}</span>
+    <div class="nm">${L('ستورك','Your story','Tu historia','Seu story','Ваша история')}</div></button>`:'';
   const faces=mcMembersCache.slice(0,4);
   return `<div class="mc-members">
    <button class="mc-member-row" onclick="${allOnclick}">${icon('user',36)}<span class="ttl">${L('كل الأعضاء','All Members')} (${allCount})</span><span class="grow"></span>
     <span class="mc-faces">${faces.map(u=>avatar(u,44,'',{noDot:true,noFrame:true})).join('')}<span class="more">•••</span></span></button>
-   <div class="mc-member-row" style="cursor:default">${icon('star',36)}<span class="ttl">${L('أعضائي المفضّلون','My Favorite Members')}</span><span class="grow"></span>
+   <div class="mc-member-row" style="cursor:default">${icon('camera',36)}<span class="ttl">${L('ستوريات الأصدقاء','Friends’ stories','Historias de amigos','Stories dos amigos','Истории друзей')}</span><span class="grow"></span>
 </div>
-   <div class="mc-fav-strip"><button class="mc-fav-add" aria-label="${L('إضافة عضو مفضّل','Add a favorite member')}" onclick="openFavPicker()">+</button>
-    ${favList.map(u=>`<button class="mc-fav-cell" onclick="${dmOnclick(u)}">${avatar(u,52,'',{frame:true})}<div class="nm">${nameTextHtml(u)}</div></button>`).join('')}</div>
+   <div class="mc-fav-strip mc-story-strip">${ownCell}
+    ${friends.map(({u,unseen})=>`<button class="mc-fav-cell mc-story-cell" onclick="openStoryViewer(${u.id},null,${cid||'null'})"><span class="mc-story-ava">${avatar(u,52,'',{frame:true,storyRing:unseen})}</span><div class="nm">${nameTextHtml(u)}</div></button>`).join('')}
+    ${friends.length?'':`<span class="mc-story-empty">${L('لا ستوريات أصدقاء الحين','No friends’ stories right now','Sin historias de amigos ahora','Nenhum story de amigos agora','Сейчас нет историй друзей')}</span>`}</div>
   </div>`;
-}
-function openFavPicker(){
-  const rows=mcMembersCache.filter(u=>u.isFollowing&&u.isFollower).map(u=>`<button class="mrow" onclick="toggleFavPick(${u.id},this)">${avatar(u,40)}<span class="grow"><b>${nameTextHtml(u)}</b><br><span class="muted">${esc(u.username||'')}</span></span><span class="fav-pick-star" style="color:${mcFavIds.has(u.id)?'#f59e0b':'#c9c9cf'}">${icon(mcFavIds.has(u.id)?'star':'star-o',22)}</span></button>`).join('');
-  openSheet(`<h3>${icon('star',20)} ${L('أعضائي المفضّلون','My Favorite Members')}</h3>
-   <p class="muted" style="margin-bottom:8px">${L('المفضّلون من تتابعهم ويتابعونك بالمقابل بس. اضغط النجمة للإضافة أو الإزالة.','Favorites are mutual follows only. Tap the star to add or remove.')}</p>
-   ${rows||`<p class="muted">${L('ما عندك متابعة متبادلة مع أحد بعد','No mutual follows yet')}</p>`}`);
-}
-async function toggleFavPick(uid,btn){
-  try{
-    await post('/api/favorite',{userId:uid});
-    const on=!mcFavIds.has(uid);
-    if(on)mcFavIds.add(uid);else mcFavIds.delete(uid);
-    const star=btn&&btn.querySelector('.fav-pick-star');
-    if(star){star.style.color=on?'#f59e0b':'#c9c9cf';star.innerHTML=icon(on?'star':'star-o',22);}
-    toast(on?L('أضيف للمفضّلين','Added to favorites'):L('أزيل من المفضّلين','Removed from favorites'));
-    myChatsCache=null;
-    if(mcContextCid&&isCommunityLocked())openCommunityDMs(mcContextCid);
-    else if(tab==='chats'&&!isCommunityLocked())renderChats(true);
-  }catch(e){toast(e.message);}
 }
 function mcChipsHtml(onclickFn){
   const chips=[['all',L('الكل','All')],['dm',L('الفردية','Direct')],['groups',L('القروبات','Groups')]];
@@ -11453,19 +11433,17 @@ async function openCommunityDMs(cid){
   const comm=await api('/api/communities/'+cid);const c=comm.community;
   if(!validateCommunityAccess(c)){if(!isCommunityLocked())openCommunityInfo(cid);return;}
   curComm=c;mcCommCid=cid;mcContextCid=cid;recordCommunityScreen({type:'communityDms',cid});syncGlobalNav();
-  const d=await api('/api/my-chats');
-  const memberIds=new Set(comm.members.map(m=>m.id));
+  const [d]=await Promise.all([api('/api/my-chats'),loadStories()]);
   const memberById=new Map(comm.members.map(m=>[m.id,m]));
   const rooms=(d.rooms||[]).filter(r=>r.communityId===cid);
   const dms=d.dms.filter(x=>x.communityId===cid&&!(x.other&&x.other.isAiBot)).map(x=>({...x,other:memberById.get(x.other.id)||x.other}));
-  const favs=(d.favorites||[]).filter(u=>memberIds.has(u.id)).map(u=>memberById.get(u.id)||u);
   const showRooms=chatFilter==='dm'?[]:rooms, showDms=chatFilter==='groups'?[]:dms;
   view.innerHTML=`<div class="mc-head"><button class="icon-btn" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',22)}</button>
     <h2>${L('دردشاتي','My Chats')}</h2>
     <button class="mc-create" onclick="openCreatePicker(${cid})">+ ${L('إنشاء','Create')}</button></div>
   <div class="mc-search"><span class="mc-search-ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span><input id="chatSearch" class="chat-list-search" type="search" placeholder="${L('بحث في دردشاتك','Search your chats')}" oninput="filterChatList(this.value)" autocomplete="off"></div>
   ${aiBotCardHtml(cid)}
-  ${mcOnlineHtml(comm.members,favs,comm.members.length,`openAllMembers(${cid})`,u=>`openDM(${u.id},{cid:${cid}})`)}
+  ${mcOnlineHtml(comm.members,comm.members.length,`openAllMembers(${cid})`,cid)}
   ${mcChipsHtml('mcSetFilterComm')}
   <div>${mcListHtml(showRooms,showDms,cid,false)}</div>
   <div style="height:24px"></div>
@@ -15595,7 +15573,6 @@ async function saveAiBotAvatar(userId,cid,avatar){
 }
 function dmSettingsPlus(userId,cid){
   openSheet(`<h3>${icon('plus',18)} ${L('إضافة','Add')}</h3>
-    <button class="sheet-item" onclick="closeSheet();toggleFav(${userId}).then(()=>toast(L('انحدّث المفضّلون','Favorites updated'))).catch(e=>toast(e.message))">${icon('star',18)} ${L('إضافة/إزالة من أعضائي المفضّلين','Add/remove from my favorite members')}</button>
     <button class="sheet-item" onclick="closeSheet();openChatProfile(${userId},${cid||'null'})">${icon('user',18)} ${L('عرض البروفايل','View profile')}</button>
     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
@@ -20287,7 +20264,6 @@ function openFollowProfile(uid,isMember){
   if(cid)return openChatProfile(uid,cid);
   return openGlobalProfile(uid);
 }
-async function toggleFav(uid){await post('/api/favorite',{userId:uid});toast(L('تم تحديث المفضلين','Favorites updated','Favoritos actualizados','Favoritos atualizados','Избранное обновлено'));}
 async function postWall(uid){const v=$('#wallBody').value.trim();if(!v)return;await post(`/api/users/${uid}/wall`,{body:v});openGlobalProfile(uid,{keepScroll:true});}
 function doLogout(){
   openSheet(`<h3>${L('تأكيد تسجيل الخروج؟','Log out?')}</h3>
@@ -21852,7 +21828,7 @@ function refreshStoryRings(){
   window.__storyRingIds=new Set(scoped
     .filter(g=>g.userId===(me&&me.id)||g.stories.some(x=>!x.seen))
     .map(g=>g.userId));
-  document.querySelectorAll('.avatar[data-story-uid]').forEach(el=>{
+  document.querySelectorAll('.avatar[data-story-uid]:not([data-story-keep])').forEach(el=>{
     el.classList.toggle('has-story',window.__storyRingIds.has(+el.dataset.storyUid));});
 }
 async function loadStories(force){
@@ -24589,8 +24565,8 @@ function renderStoryViewer(){
      </div>
      <button class="story-act-btn story-like-btn${st.liked?' on':''}" id="storyLikeBtn" onclick="toggleStoryLike(${st.id})"
        aria-label="${L('إعجاب','Like','Me gusta','Curtir','Нравится')}">${storyHeartSvg}</button>
-     <button class="story-act-btn" onclick="focusStoryReply()"
-       aria-label="${L('رد على الستوري','Reply to story','Responder a la historia','Responder ao story','Ответить на стори')}">${storyCommentSvg}</button>
+     <button class="story-act-btn" onclick="openStoryShare(${st.id})"
+       aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться историей')}">${storyPlaneSvg}</button>
    </div>`}`);
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
