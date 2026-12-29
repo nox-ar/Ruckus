@@ -8606,7 +8606,8 @@ function pruneStories(){
       if(cd&&!cd.notified&&+cd.endsAt<=t){
         cd.notified=true;changed=true;
         for(const uid of [...new Set([cd.userId,...(cd.subscribers||[])])])
-          notify(uid,'story',`انتهى العد التنازلي: ${cd.title}`,'',null,{fromId:cd.userId});
+          if(uid===cd.userId||!eitherBlocked(uid,cd.userId))
+            notify(uid,'story',`انتهى العد التنازلي: ${cd.title}`,'',null,{fromId:cd.userId});
       }
     }
     const keep=state.storyCountdowns.filter(cd=>cd&&+cd.endsAt>t-86400e3);
@@ -8700,15 +8701,17 @@ function storyStickerView(stk,st,me){
   const mine=st.userId===(me&&me.id);
   const {votes,values,answers,subscribers,...pub}=stk;
   if(stk.type==='poll'){
-    const counts=stk.options.map((_,oi)=>
-      Object.values(votes||{}).filter(v=>v===oi).length);
-    return {...pub,counts,myVote:me&&(votes||{})[me.id]!=null?(votes||{})[me.id]:null};
+    const myVote=me&&(votes||{})[me.id]!=null?(votes||{})[me.id]:null;
+    const counts=(mine||myVote!=null)?stk.options.map((_,oi)=>
+      Object.values(votes||{}).filter(v=>v===oi).length):undefined;
+    return {...pub,counts,myVote};
   }
   if(stk.type==='slider'){
     const vals=Object.values(values||{});
+    const myValue=me&&(values||{})[me.id]!=null?(values||{})[me.id]:null;
     return {...pub,count:vals.length,
-      avg:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,
-      myValue:me&&(values||{})[me.id]!=null?(values||{})[me.id]:null};
+      avg:(mine||myValue!=null)&&vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:undefined,
+      myValue};
   }
   if(stk.type==='question'){
     return {...pub,
@@ -8739,7 +8742,7 @@ function storyVisibleTo(st,me){
      posted inside a community is visible to that community's
      members only, never across communities. Global stories
      (no community) stay section-wide. */
-  if(st.communityId&&!activeMember(me.id,+st.communityId))return false;
+  if(st.communityId)return activeMember(me.id,+st.communityId);
   return (st.section||'ar')===userSection(me);
 }
 /* Full story canvas for chat previews (owner 2026-12-29: «خلي معاينة
@@ -8762,7 +8765,9 @@ function storyReplyView(m,meId){
   const r=m&&m.storyReply;if(!r)return undefined;
   const st=(state.stories||[]).find(x=>x.id===+r.storyId&&x.userId===+r.userId);
   const author=userById(+r.userId);
-  const expired=!st||!!st.archivedAt||+st.expiresAt<=now();
+  const expired=!st||!!st.archivedAt||+st.expiresAt<=now()
+    ||(!!meId&&meId!==+r.userId&&(eitherBlocked(meId,+r.userId)
+      ||(st.communityId&&!activeMember(meId,+st.communityId))));
   const first=st&&!expired?(st.items||[])[0]||{}:{};
   const image=first.type==='video'?(first.poster||''):(first.src||'');
   return {storyId:+r.storyId,userId:+r.userId,expired,
@@ -8917,7 +8922,11 @@ async function api(req,res,url){
     }finally{screenUploadsActive--;screenUploadingUsers.delete(me.id);}
   }
   if(route==='health'){
-    if(!storeReady) return send(res,503,{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null},{'Cache-Control':'no-store'});
+    /* Public health is minimal (uptime monitors + version checks);
+       operational detail is developer-only. */
+    const dev=hasDevPanelAccess(currentUser(req));
+    if(!storeReady) return send(res,503,dev?{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null}:{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
+    if(!dev)return send(res,200,{ok:true,version:appVersion()},{'Cache-Control':'no-store'});
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled(),r2:{enabled:r2Enabled(),...r2Stats}},{'Cache-Control':'no-store'});
   }
   if(route==='pixabay'&&method==='GET'){
@@ -10714,8 +10723,11 @@ async function redisCmd(cmd){
     const mentionIds=[...new Set([...(Array.isArray(body.mentions)?body.mentions:[]),
       ...stickers.filter(x=>x.type==='mention').map(x=>x.userId)]
       .map(x=>+x).filter(id=>id&&id!==me.id&&userById(id)&&!eitherBlocked(me.id,id)))].slice(0,10);
+    if(body.communityId&&!(+body.communityId&&activeMember(me.id,+body.communityId)
+      &&!(state.communities.find(c=>c.id===+body.communityId)||{}).archived))
+      return send(res,403,{error:'ما تقدر تنزّل ستوري بهذا المجتمع'});
     const st={id:nextId('story'),userId:me.id,section:userSection(me),
-      communityId:(+body.communityId&&activeMember(me.id,+body.communityId))?+body.communityId:null,items,layout,filter,text,music,
+      communityId:+body.communityId||null,items,layout,filter,text,music,
       caption:clean(body.caption,220),muted:!!body.muted,
       mentions:mentionIds,stickers,drawStrokes,
       likes:[],views:[],createdAt:now(),expiresAt:now()+STORY_TTL_MS};
@@ -10727,8 +10739,9 @@ async function redisCmd(cmd){
         endsAt:stk.endsAt,subscribers:[],notified:false};
       stk.cdId=cd.id;state.storyCountdowns.push(cd);
     }
-    for(const id of mentionIds)
-      notify(id,'mention',`${me.name} ذكرك في ستوري`,'',null,{fromId:me.id});
+    for(const id of mentionIds){const mu=userById(id);
+      if(mu&&storyVisibleTo(st,mu))
+        notify(id,'mention',`${me.name} ذكرك في ستوري`,'',null,{fromId:me.id});}
     await persistNow();
     return send(res,201,{ok:true,story:storyView(st,me)});
   }
@@ -14921,6 +14934,10 @@ async function redisCmd(cmd){
        creates a separate conversation, prefs row, or favorite scope. */
     let scopeCid=other.isAiBot?null:(reqCid&&state.communities.some(c=>c.id===reqCid)&&activeMember(me.id,reqCid)?reqCid:null);
     if(reqCid&&!scopeCid&&!other.isAiBot)return send(res,403,{error:'انضم للمجتمع أولًا'});
+    if(method==='POST'&&body.storyReplyId&&reqCid&&!other.isAiBot){
+      const rst=(state.stories||[]).find(x=>x.id===+body.storyReplyId&&x.userId===other.id);
+      if(rst&&+rst.communityId&&reqCid!==+rst.communityId)
+        return send(res,403,{error:'رد الستوري يوصل بمجتمع الستوري نفسه'});}
     let conv=state.dms.find(d=>d.userIds.includes(me.id)&&d.userIds.includes(other.id)&&(+d.communityId||null)===scopeCid);
     /* Story replies land in the conversation the pair actually uses.
        The viewer sends no communityId, so without this the reply went
@@ -15280,7 +15297,7 @@ async function redisCmd(cmd){
       privMediaCache.at=0;
       const mergedDm=tryMergeAlbum(conv.messages,msg);
       if(mergedDm){try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});}
-        return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true,communityId:scopeCid});}
+        return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true,communityId:scopeCid,communityName:scopeCid?((state.communities.find(c=>c.id===scopeCid)||{}).name||''):''});}
       conv.messages.push(msg);
       if(conv.inviteStatus==='pending'&&+conv.inviteFrom===me.id&&!conv.inviteMessageId)conv.inviteMessageId=msg.id;
       const mentioned=mentions.some(x=>x.userId===other.id);
@@ -35804,7 +35821,7 @@ async function serveStatic(req,res,url){
     return serveEmbeddedAsset(res,'ruckus-logo-'+(rkLogoMatch[1]||'default')+'.webp',()=>Buffer.from(b64,'base64'),null,'image/webp',
       {'Cache-Control':'public, max-age=86400','CDN-Cache-Control':'public, max-age=86400'});
   }
-  if(url.pathname==='/manifest.webmanifest'){
+  if(url.pathname==='/manifest.webmanifest'||url.pathname==='/manifest.json'){
     res.writeHead(200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-cache'});
     if(appIdentity()==='ruckus')return res.end(JSON.stringify({name:'Ruckus',short_name:'Ruckus',
       description:'تطبيق مجتمعات عربي — المجتمعات يصنعها المستخدمون بأنفسهم',
