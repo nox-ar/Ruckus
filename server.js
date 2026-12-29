@@ -8571,7 +8571,7 @@ function applyGameMove(match,me,move){
    separate post type and stay untouched. */
 const STORY_TTL_MS=24*3600e3;
 const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir'];
-const STORY_FONTS=['default','bold','classic','round','mono'];
+const STORY_FONTS=['modern','classic','signature','editor','poster','bubble','deco','typewriter','strong','default','bold','round','mono'];
 /* Instagram-style layout grids: template id -> cell count. Legacy
    numeric layouts (1/2/4) map to single/v2/grid4. */
 const STORY_LAYOUT_CELLS={single:1,v2:2,h2:2,v3:3,h3:3,bigL3:3,bigT3:3,
@@ -8586,7 +8586,110 @@ function pruneStories(){
   const t=now(),before=state.stories.length;
   state.stories=state.stories.filter(x=>x&&+x.expiresAt>t);
   if(state.stories.length!==before)save(60000,60000);
+  /* Countdown reminders fire even after the story itself expires. */
+  if(Array.isArray(state.storyCountdowns)){
+    let changed=false;
+    for(const cd of state.storyCountdowns){
+      if(cd&&!cd.notified&&+cd.endsAt<=t){
+        cd.notified=true;changed=true;
+        for(const uid of [...new Set([cd.userId,...(cd.subscribers||[])])])
+          notify(uid,'story',`انتهى العد التنازلي: ${cd.title}`,'',null,{fromId:cd.userId});
+      }
+    }
+    const keep=state.storyCountdowns.filter(cd=>cd&&+cd.endsAt>t-86400e3);
+    if(keep.length!==state.storyCountdowns.length){state.storyCountdowns=keep;changed=true;}
+    if(changed)save(15000,15000);
+  }
   return state.stories;
+}
+const STORY_STICKER_TYPES=['location','mention','music','photo','poll','slider','question','link','hashtag','countdown','emoji'];
+function sanitizeStoryStickers(raw,me){
+  if(!Array.isArray(raw))return [];
+  const out=[];
+  for(const r of raw.slice(0,12)){
+    if(!r||typeof r!=='object'||!STORY_STICKER_TYPES.includes(r.type))continue;
+    const base={type:r.type,
+      x:Math.min(92,Math.max(8,+r.x||50)),y:Math.min(92,Math.max(6,+r.y||50)),
+      scale:Math.min(2.2,Math.max(.5,+r.scale||1))};
+    if(r.type==='location'){const label=clean(r.label,60);if(!label)continue;out.push({...base,label});}
+    else if(r.type==='mention'){
+      const u=userById(+r.userId);
+      if(!u||u.id===me.id||eitherBlocked(me.id,u.id))continue;
+      out.push({...base,userId:u.id,username:u.username||'',name:u.name||''});
+    }else if(r.type==='music'){
+      if(!clean(r.title,160)||!/^https:\/\/api\.audius\.co\/v1\/tracks\/[A-Za-z0-9_-]+\/stream(\?[^\s"']*)?$/.test(String(r.streamUrl||'')))continue;
+      out.push({...base,title:clean(r.title,160),artist:clean(r.artist,120),
+        artwork:isSafeHttpsImg(r.artwork)?r.artwork:'',streamUrl:String(r.streamUrl)});
+    }else if(r.type==='photo'){
+      const src=String(r.src||'');
+      const ok=/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src)&&src.length<520000
+        ||/^\/img\/[a-f0-9]{32}$/.test(src);
+      if(!ok)continue;out.push({...base,src});
+    }else if(r.type==='poll'){
+      const options=(Array.isArray(r.options)?r.options:[]).map(o=>clean(o,40)).filter(Boolean).slice(0,4);
+      if(options.length<2)continue;
+      out.push({...base,question:clean(r.question,120),options,votes:{}});
+    }else if(r.type==='slider'){
+      out.push({...base,question:clean(r.question,120),emoji:clean(r.emoji,8)||'😍',values:{}});
+    }else if(r.type==='question'){
+      out.push({...base,question:clean(r.question,120)||'اسألني أي شيء',answers:[]});
+    }else if(r.type==='link'){
+      let u;try{u=new URL(String(r.url||''));}catch(e){continue;}
+      if(u.protocol!=='https:')continue;
+      out.push({...base,url:u.href,label:clean(r.label,60)||u.hostname.replace(/^www\./,'')});
+    }else if(r.type==='hashtag'){
+      const tag=clean(r.tag,40).replace(/^#+/,'').replace(/\s+/g,'');
+      if(!tag)continue;out.push({...base,tag});
+    }else if(r.type==='countdown'){
+      const endsAt=+r.endsAt;
+      if(!endsAt||endsAt<=now()||endsAt>now()+30*86400e3)continue;
+      out.push({...base,title:clean(r.title,80)||'العد التنازلي',endsAt,subscribers:[]});
+    }else if(r.type==='emoji'){
+      const emoji=clean(r.emoji,8);if(!emoji)continue;out.push({...base,emoji});
+    }
+  }
+  return out;
+}
+function sanitizeStoryDraw(raw){
+  if(!Array.isArray(raw))return [];
+  const out=[];
+  for(const r of raw.slice(0,120)){
+    if(!r||typeof r!=='object')continue;
+    if(!['pen','marker','neon'].includes(r.tool))continue;
+    if(!/^#[0-9a-f]{6}$/i.test(r.color||''))continue;
+    const points=(Array.isArray(r.points)?r.points:[]).slice(0,400)
+      .filter(pt=>Array.isArray(pt)&&isFinite(pt[0])&&isFinite(pt[1]))
+      .map(pt=>[Math.min(1,Math.max(0,+pt[0])),Math.min(1,Math.max(0,+pt[1]))]);
+    if(!points.length)continue;
+    out.push({tool:r.tool,color:r.color,
+      width:Math.min(30,Math.max(2,+r.width||5)),points});
+  }
+  return out;
+}
+function storyStickerView(stk,st,me){
+  const mine=st.userId===(me&&me.id);
+  const {votes,values,answers,subscribers,...pub}=stk;
+  if(stk.type==='poll'){
+    const counts=stk.options.map((_,oi)=>
+      Object.values(votes||{}).filter(v=>v===oi).length);
+    return {...pub,counts,myVote:me&&(votes||{})[me.id]!=null?(votes||{})[me.id]:null};
+  }
+  if(stk.type==='slider'){
+    const vals=Object.values(values||{});
+    return {...pub,count:vals.length,
+      avg:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,
+      myValue:me&&(values||{})[me.id]!=null?(values||{})[me.id]:null};
+  }
+  if(stk.type==='question'){
+    return {...pub,
+      answers:mine?(answers||[]).map(a=>({username:a.username,text:a.text,at:a.at})):undefined,
+      myAnswered:!!me&&(answers||[]).some(a=>a.userId===me.id)};
+  }
+  if(stk.type==='countdown'){
+    return {...pub,subscribers:(subscribers||[]).length,
+      subscribed:!!me&&(subscribers||[]).includes(me.id)};
+  }
+  return pub;
 }
 function storyAuthorView(u,meId){
   if(!u)return null;
@@ -8608,9 +8711,17 @@ function storyView(st,me){
   return {id:st.id,userId:st.userId,author:storyAuthorView(userById(st.userId),me&&me.id),
     items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
     music:st.music||null,mentions:st.mentions||[],
+    stickers:(st.stickers||[]).map(x=>storyStickerView(x,st,me)),
+    drawStrokes:st.drawStrokes||[],
     createdAt:st.createdAt,expiresAt:st.expiresAt,
     likes:(st.likes||[]).length,liked:!!me&&(st.likes||[]).includes(me.id),
     views:st.userId===(me&&me.id)?(st.views||[]).length:undefined,
+    viewers:st.userId===(me&&me.id)?[...new Set([...(st.likes||[]),...(st.views||[])])]
+      .map(id=>{const u=userById(id);if(!u)return null;
+        const a=storyAuthorView(u,me.id);
+        return {...a,liked:(st.likes||[]).includes(id)};})
+      .filter(Boolean)
+      .sort((a,b)=>(b.liked?1:0)-(a.liked?1:0)):undefined,
     seen:!!me&&(st.views||[]).includes(me.id),mine:!!me&&st.userId===me.id};
 }
 function sanitizeStoryItems(raw,layout){
@@ -10438,11 +10549,15 @@ async function redisCmd(cmd){
       return send(res,400,{error:'اللاي آوت للصور بس — المقطع ستوري لحاله'});
     const filter=STORY_FILTERS.includes(body.filter)?body.filter:'none';
     let text=null;
-    if(body.text&&typeof body.text==='object'&&clean(body.text.value,120)){
+    if(body.text&&typeof body.text==='object'&&(clean(body.text.value,120)||clean(body.text.location,60))){
       text={value:clean(body.text.value,120),
-        font:STORY_FONTS.includes(body.text.font)?body.text.font:'default',
+        font:STORY_FONTS.includes(body.text.font)?body.text.font:'modern',
         color:/^#[0-9a-f]{6}$/i.test(body.text.color||'')?body.text.color:'#ffffff',
         bg:body.text.bg===false?false:true,
+        bgMode:[0,1,2].includes(+body.text.bgMode)?+body.text.bgMode:(body.text.bg===false?0:1),
+        italic:!!body.text.italic,outline:!!body.text.outline,glow:!!body.text.glow,
+        align:['left','center','right'].includes(body.text.align)?body.text.align:'center',
+        location:clean(body.text.location,60),
         x:Math.min(90,Math.max(10,+body.text.x||50)),
         y:Math.min(88,Math.max(8,+body.text.y||50)),
         size:Math.min(64,Math.max(18,+body.text.size||34))};
@@ -10455,17 +10570,65 @@ async function redisCmd(cmd){
         artwork:isSafeHttpsImg(body.music.artwork)?body.music.artwork:'',
         streamUrl:String(body.music.streamUrl)};
     }
-    const mentionIds=[...new Set((Array.isArray(body.mentions)?body.mentions:[])
+    const stickers=sanitizeStoryStickers(body.stickers,me);
+    const drawStrokes=sanitizeStoryDraw(body.drawStrokes);
+    const mentionIds=[...new Set([...(Array.isArray(body.mentions)?body.mentions:[]),
+      ...stickers.filter(x=>x.type==='mention').map(x=>x.userId)]
       .map(x=>+x).filter(id=>id&&id!==me.id&&userById(id)&&!eitherBlocked(me.id,id)))].slice(0,10);
     const st={id:nextId('story'),userId:me.id,section:userSection(me),
       communityId:+body.communityId||null,items,layout,filter,text,music,
-      mentions:mentionIds,
+      mentions:mentionIds,stickers,drawStrokes,
       likes:[],views:[],createdAt:now(),expiresAt:now()+STORY_TTL_MS};
     state.stories.push(st);
+    if(!Array.isArray(state.storyCountdowns))state.storyCountdowns=[];
+    for(const stk of stickers)if(stk.type==='countdown'){
+      if(!state.seq.storyCountdown)state.seq.storyCountdown=state.storyCountdowns.length;
+      const cd={id:nextId('storyCountdown'),userId:me.id,title:stk.title,
+        endsAt:stk.endsAt,subscribers:[],notified:false};
+      stk.cdId=cd.id;state.storyCountdowns.push(cd);
+    }
     for(const id of mentionIds)
       notify(id,'mention',`${me.name} ذكرك في ستوري`,'',null,{fromId:me.id});
     await persistNow();
     return send(res,201,{ok:true,story:storyView(st,me)});
+  }
+  const storyStickerAct=route.match(/^stories\/(\d+)\/sticker$/);
+  if(storyStickerAct&&method==='POST'){
+    if(needAuth())return;
+    pruneStories();
+    const st=state.stories.find(x=>x.id===+storyStickerAct[1]);
+    if(!st||!storyVisibleTo(st,me))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    const stk=(st.stickers||[])[+body.index];
+    if(!stk)return send(res,404,{error:'الملصق مو موجود'});
+    const mine=st.userId===me.id;
+    if(stk.type==='poll'){
+      if(mine)return send(res,400,{error:'هذا تصويتك — النتائج عندك'});
+      const oi=+body.value;
+      if(!Number.isInteger(oi)||oi<0||oi>=stk.options.length)
+        return send(res,400,{error:'خيار غير صالح'});
+      stk.votes=stk.votes||{};stk.votes[me.id]=oi;
+    }else if(stk.type==='slider'){
+      if(mine)return send(res,400,{error:'هذا ستورك — المتوسط عندك'});
+      const val=Math.round(Math.min(100,Math.max(0,+body.value||0)));
+      stk.values=stk.values||{};stk.values[me.id]=val;
+    }else if(stk.type==='question'){
+      if(mine)return send(res,400,{error:'هذا سؤالك — الإجابات عندك'});
+      const text=clean(body.value,200);
+      if(!text)return send(res,400,{error:'اكتب إجابة أولًا'});
+      stk.answers=(stk.answers||[]).filter(a=>a.userId!==me.id);
+      stk.answers.push({userId:me.id,username:me.username||'',text,at:now()});
+      stk.answers=stk.answers.slice(-200);
+      notify(st.userId,'story',`${me.name} جاوب على سؤال ستورك`,'',null,{fromId:me.id});
+    }else if(stk.type==='countdown'){
+      if(mine)return send(res,400,{error:'هذا عدّك التنازلي'});
+      stk.subscribers=stk.subscribers||[];
+      const i=stk.subscribers.indexOf(me.id);
+      if(i>=0)stk.subscribers.splice(i,1);else stk.subscribers.push(me.id);
+      const cd=(state.storyCountdowns||[]).find(x=>x.id===stk.cdId);
+      if(cd)cd.subscribers=[...stk.subscribers];
+    }else return send(res,400,{error:'هذا الملصق ما يتفاعل'});
+    await persistNow();
+    return send(res,200,{ok:true,sticker:storyStickerView(stk,st,me)});
   }
   const storyAct=route.match(/^stories\/(\d+)\/(like|view|delete)$/);
   if(storyAct&&method==='POST'){
