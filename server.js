@@ -5187,9 +5187,11 @@ function postView(p,meId,opts={}){
   const revealAnswers=canEdit||!!myVote;
   const quizQuestions=(p.quizQuestions||[]).map(q=>({id:q.id,text:q.text,image:q.image||'',options:q.options,
     correct:revealAnswers?q.correct:undefined}));
-  const quizAttempt=p.type==='quiz'&&meId&&!myVote?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
+  const quizAttempt=p.type==='quiz'&&meId?(p.quizAttempts||[]).find(a=>a.userId===meId):null;
   const quizResult=myVote&&p.type==='quiz'?{correctCount:+myVote.correctCount||0,
-    total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null}:null;
+    total:+myVote.total||quizQuestions.length,points:myVote.points||0,answers:myVote.answers||null,
+    attempts:Math.max(1,+myVote.attempts||1),lastPoints:myVote.lastPoints===undefined?(myVote.points||0):+myVote.lastPoints||0,
+    lastCorrectCount:myVote.lastCorrectCount===undefined?(+myVote.correctCount||0):+myVote.lastCorrectCount||0}:null;
   const catalog=sanitizeWikiCatalog(p.wikiCatalog);
   const seeNote=!!meId&&(p.authorId===meId||isMod(meId,p.communityId));
   const folder=catalog.folderId?sanitizeWikiFolders((state.communities.find(c=>c.id===p.communityId)||{}).wikiFolders).find(f=>f.id===catalog.folderId):null;
@@ -12491,7 +12493,6 @@ async function redisCmd(cmd){
     }
     if(pm[2]==='quiz-answer'){
       if(p.type!=='quiz')return send(res,400,{error:'هذا المنشور مو اختبار'});
-      if((p.votes||[]).find(v=>v.userId===me.id))return send(res,400,{error:'جاوبت على هذا الاختبار خلاص'});
       const questions=p.quizQuestions&&p.quizQuestions.length?p.quizQuestions
         :[{options:p.options||[],correct:p.correct}];
       const qi=+body.questionIndex,choice=body.choice===undefined?NaN:+body.choice;
@@ -12512,16 +12513,24 @@ async function redisCmd(cmd){
       const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
       const points=correctCount*100+(questions.length-correctCount)*10;
       p.quizAttempts=p.quizAttempts.filter(a=>a!==att);
-      p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
-      awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);
+      if(!Array.isArray(p.votes))p.votes=[];
+      let best=p.votes.find(v=>v.userId===me.id),improved=false;
+      if(!best){best={userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,
+          attempts:1,lastPoints:points,lastCorrectCount:correctCount,createdAt:now(),updatedAt:now()};
+        p.votes.push(best);improved=true;
+        awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);}
+      else{best.attempts=Math.max(1,+best.attempts||1)+1;best.lastPoints=points;best.lastCorrectCount=correctCount;
+        if(points>(+best.points||0)){Object.assign(best,{choice:answers[0],answers,correctCount,
+          total:questions.length,points});improved=true;}
+        best.updatedAt=now();}
       save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
-        post:postView(p,me.id),correctCount,total:questions.length,points});
+        post:postView(p,me.id),correctCount,total:questions.length,points,
+        bestPoints:+best.points||0,improved,attempts:best.attempts});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
       const existing=(p.votes||[]).find(v=>v.userId===me.id);
       if(p.type==='quiz'){
-        if(existing)return send(res,400,{error:'جاوبت على هذا الاختبار خلاص'});
         const questions=p.quizQuestions&&p.quizQuestions.length?p.quizQuestions
           :[{options:p.options||[],correct:p.correct}];
         let answers;
@@ -12532,9 +12541,18 @@ async function redisCmd(cmd){
           return send(res,400,{error:'إجابات غير مكتملة أو غير صحيحة'});
         const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
         const points=correctCount*100+(questions.length-correctCount)*10;
-        p.votes.push({userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,createdAt:now()});
-        awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);
-        save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points});
+        if(!Array.isArray(p.votes))p.votes=[];
+        let best=existing,improved=false;
+        if(!best){best={userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,
+            attempts:1,lastPoints:points,lastCorrectCount:correctCount,createdAt:now(),updatedAt:now()};
+          p.votes.push(best);improved=true;
+          awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);}
+        else{best.attempts=Math.max(1,+best.attempts||1)+1;best.lastPoints=points;best.lastCorrectCount=correctCount;
+          if(points>(+best.points||0)){Object.assign(best,{choice:answers[0],answers,correctCount,
+            total:questions.length,points});improved=true;}
+          best.updatedAt=now();}
+        save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points,
+          bestPoints:+best.points||0,improved,attempts:best.attempts});
       }
       if(p.type==='poll'&&p.pollEndsAt&&p.pollEndsAt<=now())
         return send(res,400,{error:'انتهى هذا الاستطلاع وأُغلق التصويت'});
