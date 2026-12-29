@@ -12514,18 +12514,15 @@ async function redisCmd(cmd){
       const points=correctCount*100+(questions.length-correctCount)*10;
       p.quizAttempts=p.quizAttempts.filter(a=>a!==att);
       if(!Array.isArray(p.votes))p.votes=[];
-      let best=p.votes.find(v=>v.userId===me.id),improved=false;
-      if(!best){best={userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,
-          attempts:1,lastPoints:points,lastCorrectCount:correctCount,createdAt:now(),updatedAt:now()};
-        p.votes.push(best);improved=true;
+      let result=p.votes.find(v=>v.userId===me.id);
+      if(!result){result={userId:me.id,createdAt:now(),attempts:0};p.votes.push(result);
         awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);}
-      else{best.attempts=Math.max(1,+best.attempts||1)+1;best.lastPoints=points;best.lastCorrectCount=correctCount;
-        if(points>(+best.points||0)){Object.assign(best,{choice:answers[0],answers,correctCount,
-          total:questions.length,points});improved=true;}
-        best.updatedAt=now();}
+      // Replay replaces the previous result outright: the latest
+      // completed attempt is the one counted on the leaderboard.
+      Object.assign(result,{choice:answers[0],answers,correctCount,total:questions.length,points,
+        attempts:Math.max(0,+result.attempts||0)+1,lastPoints:points,lastCorrectCount:correctCount,updatedAt:now()});
       save();return send(res,200,{correct,correctIndex:questions[qi].correct,done:true,
-        post:postView(p,me.id),correctCount,total:questions.length,points,
-        bestPoints:+best.points||0,improved,attempts:best.attempts});
+        post:postView(p,me.id),correctCount,total:questions.length,points,attempts:result.attempts});
     }
     if(pm[2]==='vote'){
       if(!canSeePost(p,me.id))return send(res,404,{error:'المنشور غير موجود'});
@@ -12542,17 +12539,12 @@ async function redisCmd(cmd){
         const correctCount=answers.filter((a,i)=>a===questions[i].correct).length;
         const points=correctCount*100+(questions.length-correctCount)*10;
         if(!Array.isArray(p.votes))p.votes=[];
-        let best=existing,improved=false;
-        if(!best){best={userId:me.id,choice:answers[0],answers,correctCount,total:questions.length,points,
-            attempts:1,lastPoints:points,lastCorrectCount:correctCount,createdAt:now(),updatedAt:now()};
-          p.votes.push(best);improved=true;
+        let result=existing;
+        if(!result){result={userId:me.id,createdAt:now(),attempts:0};p.votes.push(result);
           awardRep(me.id,p.communityId,5,'quiz','quiz:'+p.id);}
-        else{best.attempts=Math.max(1,+best.attempts||1)+1;best.lastPoints=points;best.lastCorrectCount=correctCount;
-          if(points>(+best.points||0)){Object.assign(best,{choice:answers[0],answers,correctCount,
-            total:questions.length,points});improved=true;}
-          best.updatedAt=now();}
-        save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points,
-          bestPoints:+best.points||0,improved,attempts:best.attempts});
+        Object.assign(result,{choice:answers[0],answers,correctCount,total:questions.length,points,
+          attempts:Math.max(0,+result.attempts||0)+1,lastPoints:points,lastCorrectCount:correctCount,updatedAt:now()});
+        save();return send(res,200,{post:postView(p,me.id),correctCount,total:questions.length,points,attempts:result.attempts});
       }
       if(p.type==='poll'&&p.pollEndsAt&&p.pollEndsAt<=now())
         return send(res,400,{error:'انتهى هذا الاستطلاع وأُغلق التصويت'});
