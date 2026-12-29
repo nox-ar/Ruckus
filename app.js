@@ -6754,37 +6754,56 @@ function pollTimeLeft(p){
 }
 function quizTopPlayersHtml(p){
   const top=p.quizTopPlayers||[];
-  if(!top.length)return '';
-  return `<div class="quiz-top"><div class="quiz-top-title">${L('أفضل اللاعبين','Top Players')}</div>
-    ${top.map((x,i)=>`<div class="quiz-top-row"><span class="quiz-top-rank">${i+1}</span>${avatar(x.user,28)}<span class="quiz-top-name">${esc(x.user.name||x.user.username||'')}</span><b>${x.points}</b></div>`).join('')}</div>`;
+  return `<section class="quiz-rankings" aria-label="${L('الترتيب','Rankings','Clasificación','Classificação','Рейтинг')}">
+    <div class="quiz-rankings-title">${icon('crown',16)} <span>${L('الترتيب','Rankings','Clasificación','Classificação','Рейтинг')}</span></div>
+    ${top.length?top.map((x,i)=>`<div class="quiz-top-row"><span class="quiz-top-rank">${i+1}</span>${avatar(x.user,28)}<span class="quiz-top-name">${esc(x.user.name||x.user.username||'')}</span><b>${x.points}</b></div>`).join('')
+      :`<div class="quiz-rankings-empty">${L('لا لاعبين بعد','No players yet','Aún no hay jugadores','Ainda não há jogadores','Пока нет игроков')}</div>`}
+  </section>`;
+}
+function quizCoverHtml(p){
+  const src=p.coverMedia||p.inlineImage||p.image||'';
+  if(src&&String(src).startsWith('data:video/'))
+    return `<div class="quiz-cover has-media"><video src="${esc(src)}" muted playsinline preload="metadata"></video></div>`;
+  if(src)return `<div class="quiz-cover has-media"><img src="${esc(src)}" alt=""></div>`;
+  return `<div class="quiz-cover"><span>${esc(p.title||L('اختبار','Quiz','Cuestionario','Questionário','Викторина'))}</span></div>`;
 }
 function quizSectionHtml(p){
   const qs=p.quizQuestions||[];
   if(p.preview)return qs.map((q,i)=>`<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b>
     ${q.image?`<img class="pimg" src="${q.image}" alt="">`:''}
     <div class="muted">${q.options.map(o=>esc(o)).join(' • ')}</div></div>`).join('');
+  const played=+p.quizPlayedCount||0;
+  const replaying=(p.quizProgress||[]).some(a=>a!==null&&a!==undefined);
+  const startLabel=p.quizResult
+    ?(replaying?L('أكمل إعادة اللعب','Continue replay','Continuar repetición','Continuar repetição','Продолжить повтор')
+      :L('إعادة اللعب','Play again','Jugar de nuevo','Jogar novamente','Играть снова'))
+    :L('ابدأ الاختبار','Start Quiz','Iniciar cuestionario','Iniciar questionário','Начать викторину');
+  let html=`<div class="quiz-post">
+    ${quizCoverHtml(p)}
+    <div class="quiz-meta">${L(`لُعب ${played} مرة`,`Played ${played} times`,`Jugado ${played} veces`,`Jogado ${played} vezes`,`Сыграно ${played} раз`)} • ${L(`${qs.length} أسئلة`,`${qs.length} Questions`,`${qs.length} preguntas`,`${qs.length} perguntas`,`${qs.length} вопросов`)}</div>
+    <div id="quizPlay-${p.id}" class="quiz-start-wrap">
+      <button class="quiz-start" onclick="startQuiz(${p.id})">${icon('play',22)}<span>${startLabel}</span></button>
+    </div>`;
   if(p.quizResult){
     const r=p.quizResult;
-    const replaying=(p.quizProgress||[]).some(a=>a!==null&&a!==undefined);
-    return `<div class="quiz-result"><b>${L('نتيجتك','Your result')}: ${r.correctCount}/${r.total}</b>
-      <span class="muted"> • ${r.points} ${L('نقطة','points')}${r.attempts>1?` • ${r.attempts} ${L('محاولات','attempts')}`:''}</span>
-      ${qs.map((q,i)=>{
+    html+=`<div class="quiz-result-line">${L('نتيجتك','Your result','Tu resultado','Seu resultado','Ваш результат')}: <b>${r.correctCount}/${r.total}</b> • ${r.points} ${L('نقطة','points','puntos','pontos','очков')}</div>`;
+  }
+  html+=quizTopPlayersHtml(p);
+  if(p.body)html+=`<div class="quiz-description">${esc(p.body)}</div>`;
+  if(p.quizResult){
+    const r=p.quizResult;
+    html+=`<div class="quiz-review">${qs.map((q,i)=>{
         const mine=r.answers?r.answers[i]:null;
         const ok=mine===q.correct;
         return `<div class="quiz-review-q"><b>${i+1}. ${esc(q.text)}</b>
           ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}<br>
-          <span class="${ok?'ok':'bad'}">${ok?icon('check',14):icon('x',14)} ${L('إجابتك','Your answer')}: ${esc(q.options[mine]||'—')}</span>
-          ${ok?'':`<br><span class="ok">${L('الصحيحة','Correct')}: ${esc(q.options[q.correct]||'')}</span>`}</div>`;
+          <span class="${ok?'ok':'bad'}">${ok?icon('check',14):icon('x',14)} ${L('إجابتك','Your answer','Tu respuesta','Sua resposta','Ваш ответ')}: ${esc(q.options[mine]||'—')}</span>
+          ${ok?'':`<br><span class="ok">${L('الصحيحة','Correct','Correcta','Correta','Правильный ответ')}: ${esc(q.options[q.correct]||'')}</span>`}</div>`;
       }).join('')}
-      <div id="quizPlay-${p.id}" style="margin-top:9px">
-        <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
-          ${replaying?L('أكمل إعادة اللعب','Continue replay'):L('إعادة اللعب','Play again')}</button>
-        <div class="muted" style="margin-top:6px;text-align:center">${L('آخر نتيجة هي المحسوبة في المتصدرين','Your latest result counts on the leaderboard')}</div>
-      </div>${quizTopPlayersHtml(p)}</div>`;
+      <div class="muted" style="margin-top:8px;text-align:center">${L('آخر نتيجة هي المحسوبة في المتصدرين','Your latest result counts on the leaderboard','Tu último resultado cuenta en la clasificación','Seu último resultado conta na classificação','В рейтинге учитывается последний результат')}</div>
+    </div>`;
   }
-  return `<div id="quizPlay-${p.id}" style="margin-top:9px">
-    <button class="btn primary block" onclick="startQuiz(${p.id})">${icon('play',16)}
-      ${L(`العب الاختبار (${qs.length} أسئلة)`,`Play quiz (${qs.length} questions)`)}</button></div>${quizTopPlayersHtml(p)}`;
+  return html+'</div>';
 }
 const quizPlay={};
 const QUIZ_SECONDS=10;
@@ -7461,10 +7480,10 @@ function postHtml(p,opts={}){
    ${p.communityName?`<button class="chip" style="margin-top:8px" onclick="openCommunity(${p.communityId})">في مجتمع ${esc(p.communityName)} ←</button>`:''}
    ${p.title?`<h3>${esc(p.title)}</h3>`:''}
    ${p.officialCard==='uptodown'?officialUptodownPostHtml(p):`
-   ${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
+   ${p.type==='quiz'?'':`${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks):(p.body?`<p>${esc(p.body)}</p>`:'')}
    ${mediaHtml(p.coverMedia)}
    ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
-   ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}
+   ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}`}
    ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
    ${p.type==='wiki'?wikiSectionHtml(p):''}
    ${p.type==='quiz'?quizSectionHtml(p):''}
@@ -7682,10 +7701,10 @@ function downloadPost(pid){
 function postPageContentHtml(p,cid){
   const total=(p.options||[]).reduce((s,o)=>s+o.votes,0);
   let html='';
-  if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)html+=blogPanelHtml(p.blogBlocks);
+  if(p.type==='quiz')html+=quizSectionHtml(p);
+  else if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)html+=blogPanelHtml(p.blogBlocks);
   else if(p.body)html+=`<div class="post-page-text">${esc(p.body)}</div>`;
   if(p.link)html+=`<p style="margin:8px 0"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`;
-  if(p.type==='quiz')html+=quizSectionHtml(p);
   if(p.type==='poll'||((p.options||[]).length&&p.type!=='quiz')){
     if(p.type==='poll')html+=`<div class="muted" style="margin:8px 0">${icon('clock',14)} ${pollTimeLeft(p)}</div>`;
     html+=(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" ${p.pollClosed?'disabled style="opacity:.75"':''} onclick="votePost(${p.id},${i})">
@@ -7715,7 +7734,7 @@ async function openPostPage(pid,cid){
   postPageState={pid,cid};wikiEntryState=null;startPostPresence(pid);
   closeSheet();
   recordCommunityScreen({type:'postPage',cid,pid});syncGlobalNav();
-  const photos=postPhotos(p);
+  const photos=p.type==='quiz'?postPhotos(p).filter(src=>src!==p.coverMedia&&src!==p.inlineImage&&src!==p.image):postPhotos(p);
   const canDonate=!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false;
   view.innerHTML=`<div class="post-page" data-post="${p.id}" data-comm="${cid}">
    <div class="post-page-top">
