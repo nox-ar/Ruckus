@@ -4954,6 +4954,10 @@ function sanitizeBackground(v){
 }
 function sanitizeMedia(v){
   if(typeof v!=='string'||!v)return '';
+  /* Cover image: client compresses to ~900KB data URLs, so the 450KB
+     isSmallImg cap rejected blog photos as "invalid clip" (owner
+     2026-12-29). Images get their own cap, distinct from video. */
+  if(v.length<1400000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v))return v;
   if(isSmallImg(v))return v;
   if(/^\/vid\/[a-f0-9]{40}$/.test(v))return v;
   if(v.length<1400000&&/^data:video\/(mp4|webm);base64,/.test(v))return v;
@@ -5044,7 +5048,8 @@ function richPostFields(body,type,existing){
     coverDuration:body.coverDuration!==undefined?Math.min(30,Math.max(0,+body.coverDuration||0)):(+ex.coverDuration||0),
     inlineImage:body.inlineImage!==undefined?(isSmallImg(body.inlineImage)?body.inlineImage:''):(ex.inlineImage||''),
   };
-  if(body.coverMedia&&!fields.coverMedia)return {error:'ملف الوسائط غير صالح — المقطع حتى 30 ثانية و10MB'};
+  if(body.coverMedia&&!fields.coverMedia)return {error:/^(data:image\/|\/img\/|https?:)/.test(String(body.coverMedia))
+    ?'الصورة غير صالحة — جرّب صورة أصغر':'ملف الوسائط غير صالح — المقطع حتى 30 ثانية و10MB'};
   if(String(fields.coverMedia).startsWith('/vid/')&&!videoMetaFor(fields.coverMedia.slice(5)))return {error:'المقطع غير موجود — أعد رفعه'};
   if(type==='quiz'){
     const parsed=sanitizeQuizQuestions(body.quizQuestions!==undefined?body.quizQuestions:ex.quizQuestions);
