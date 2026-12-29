@@ -951,9 +951,9 @@ const PERMISSIONS={
  member:['النشر والتعليق والدردشة حسب حالة العضوية','الإبلاغ عن محتوى أو مستخدم','حظر شخصي','كتم إشعارات المجتمع']};
 
 function emptyState(){
-  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0},
+  return { seq:{user:0,community:0,post:0,comment:0,room:0,message:0,dm:0,live:0,notif:0,wall:0,report:0,ledger:0,audit:0,joinRequest:0,gameQueue:0,gameInvite:0,gameMatch:0,gameTable:0,coinLedger:0,draft:0,wikiFolder:0,broadcast:0,wikiRequest:0,supportTicket:0,supportSession:0,privateGroup:0,teamApplication:0,contentModerationAlert:0,story:0},
     users:[],sessions:[],communities:[],memberships:[],posts:[],likes:[],reposts:[],comments:[],rooms:[],messages:[],
-    dms:[],live:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',link:'',section:'all',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
+    dms:[],live:[],stories:[],profileVisits:[],grants:{},site:{announcement:{id:0,title:'',text:'',link:'',section:'all',enabled:false,updatedAt:0},maintenance:{enabled:false,message:''},appTheme:'',identity:'ruckus'},notifications:[],follows:[],wall:[],favorites:[],reports:[],blocks:[],repLedger:[],auditLog:[],joinRequests:[],roomPrefs:[],dmPrefs:[],favMessages:[],gameQueues:[],gameInvites:[],gameMatches:[],gameTables:[],coinLedger:[],drafts:[],postBroadcasts:[],wikiCatalogRequests:[],supportTickets:[],supportSessions:[],privateGroups:[],teamApplications:[],contentModerationAlerts:[],shortLinks:[],ipBans:[],linkVisits:{total:0,days:{},sources:{},devices:{},last:[]} };
 }
 let state = emptyState(), pool = null, saveTimer = null;
 /* Optimistic-concurrency revision of the app_state row this process
@@ -8557,6 +8557,72 @@ function applyGameMove(match,me,move){
   return '';
 }
 
+
+/* ===== Stories (الستوري, owner 2026-12-29): ephemeral photo/video
+   stories like Instagram — full-screen, 24h expiry, ring on the
+   profile picture, like + reply (reply lands in the private DM).
+   Global per account, tagged with the author's language section;
+   blocked either way hides them. Old written "story" posts are a
+   separate post type and stay untouched. */
+const STORY_TTL_MS=24*3600e3;
+const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir'];
+const STORY_FONTS=['default','bold','classic','round','mono'];
+function pruneStories(){
+  if(!Array.isArray(state.stories))state.stories=[];
+  const t=now(),before=state.stories.length;
+  state.stories=state.stories.filter(x=>x&&+x.expiresAt>t);
+  if(state.stories.length!==before)save(60000,60000);
+  return state.stories;
+}
+function storyAuthorView(u,meId){
+  if(!u)return null;
+  const gp=u.globalProfile||{};
+  return {id:u.id,name:gp.name||u.name,username:u.username||'',
+    avatar:gp.avatar||u.avatar||'',color:u.color,accent:gp.accent||u.accent,
+    frame:visibleFrame(u,u.frame),officialAccount:hasGoldCheck(u),
+    noLevel:isRuckusOfficial(u),blueCheck:hasBlueCheck(u)};
+}
+function storyVisibleTo(st,me){
+  if(!st||!me||+st.expiresAt<=now())return false;
+  const author=userById(st.userId);
+  if(!author||author.deletedAt||author.banned||author.isTestBot)return false;
+  if(st.userId===me.id)return true;
+  if(eitherBlocked(me.id,st.userId))return false;
+  return (st.section||'ar')===userSection(me);
+}
+function storyView(st,me){
+  return {id:st.id,userId:st.userId,author:storyAuthorView(userById(st.userId),me&&me.id),
+    items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
+    createdAt:st.createdAt,expiresAt:st.expiresAt,
+    likes:(st.likes||[]).length,liked:!!me&&(st.likes||[]).includes(me.id),
+    views:st.userId===(me&&me.id)?(st.views||[]).length:undefined,
+    seen:!!me&&(st.views||[]).includes(me.id),mine:!!me&&st.userId===me.id};
+}
+function sanitizeStoryItems(raw,layout){
+  if(!Array.isArray(raw))return null;
+  const want=layout===4?4:layout===2?2:1;
+  const items=[];
+  for(const it of raw.slice(0,want)){
+    if(!it||typeof it!=='object')return null;
+    if(it.type==='video'){
+      const src=String(it.src||'');
+      if(!/^\/vid\/[a-f0-9]{16,80}$/.test(src))return null;
+      const meta=videoMetaFor(src.slice(5));
+      if(!meta)return null;
+      if((+meta.duration||0)>VIDEO_MAX_SECONDS+0.5)return null;
+      items.push({type:'video',src,poster:isImg(it.poster)&&String(it.poster).length<400000?it.poster:(meta.poster||''),
+        duration:Math.min(VIDEO_MAX_SECONDS,Math.round((+meta.duration||+it.duration||0)*10)/10)});
+    }else{
+      const src=String(it.src||'');
+      const ok=/^data:image\/(jpe?g|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src)&&src.length<1400000
+        ||/^\/img\/[a-f0-9]{32}$/.test(src);
+      if(!ok)return null;
+      items.push({type:'image',src});
+    }
+  }
+  return items.length?items:null;
+}
+
 // ---------- API ----------
 async function api(req,res,url){
   const parts=url.pathname.split('/').filter(Boolean);
@@ -10333,6 +10399,72 @@ async function redisCmd(cmd){
       store:storeView(me).map(i=>({id:i.id,kind:i.kind,css:i.css||'',img:i.img||'',...(i.parts?{parts:i.parts}:{}),...(i.hidden?{hidden:true}:{})})),
       boostFrames:BOOST_FRAMES.map(f=>({id:f.id,kind:f.kind,css:f.css})),
       notifications:[],notifCounts:counts,unread:counts.total});
+  }
+
+  /* Stories: list (grouped client-side), create, like, view, delete.
+     Reply is sent by the client through the existing DM route so the
+     invite/block/notify rules of private chats apply unchanged. */
+  if(route==='stories'&&method==='GET'){
+    if(needAuth())return;
+    const list=pruneStories().filter(st=>storyVisibleTo(st,me))
+      .sort((a,b)=>a.createdAt-b.createdAt).map(st=>storyView(st,me));
+    return send(res,200,{stories:list});
+  }
+  if(route==='stories'&&method==='POST'){
+    if(needAuth())return;
+    if(isRuckusOfficial(me))return send(res,403,{error:'حساب التطبيق الرسمي ما ينزّل ستوري'});
+    pruneStories();
+    const mine=state.stories.filter(x=>x.userId===me.id);
+    if(mine.length>=30)return send(res,429,{error:'وصلت حد الستوريات اليوم — احذف واحدًا أولًا'});
+    const layout=[1,2,4].includes(+body.layout)?+body.layout:1;
+    const items=sanitizeStoryItems(body.items,layout);
+    if(!items)return send(res,400,{error:'وسائط الستوري غير صالحة — صورة أو مقطع 30 ثانية أو أقل'});
+    if(layout>1&&items.some(i=>i.type==='video'))
+      return send(res,400,{error:'اللاي آوت للصور بس — المقطع ستوري لحاله'});
+    const filter=STORY_FILTERS.includes(body.filter)?body.filter:'none';
+    let text=null;
+    if(body.text&&typeof body.text==='object'&&clean(body.text.value,120)){
+      text={value:clean(body.text.value,120),
+        font:STORY_FONTS.includes(body.text.font)?body.text.font:'default',
+        color:/^#[0-9a-f]{6}$/i.test(body.text.color||'')?body.text.color:'#ffffff',
+        bg:body.text.bg===false?false:true,
+        x:Math.min(90,Math.max(10,+body.text.x||50)),
+        y:Math.min(88,Math.max(8,+body.text.y||50)),
+        size:Math.min(64,Math.max(18,+body.text.size||34))};
+    }
+    if(!state.seq.story)state.seq.story=state.stories.reduce((mx,x)=>Math.max(mx,+x.id||0),0);
+    const st={id:nextId('story'),userId:me.id,section:userSection(me),
+      communityId:+body.communityId||null,items,layout,filter,text,
+      likes:[],views:[],createdAt:now(),expiresAt:now()+STORY_TTL_MS};
+    state.stories.push(st);
+    await persistNow();
+    return send(res,201,{ok:true,story:storyView(st,me)});
+  }
+  const storyAct=route.match(/^stories\/(\d+)\/(like|view|delete)$/);
+  if(storyAct&&method==='POST'){
+    if(needAuth())return;
+    pruneStories();
+    const st=state.stories.find(x=>x.id===+storyAct[1]);
+    if(!st||!storyVisibleTo(st,me))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    if(storyAct[2]==='delete'){
+      if(st.userId!==me.id&&!isDeveloperAccount(me))
+        return send(res,403,{error:'صاحب الستوري بس يقدر يحذفه'});
+      state.stories=state.stories.filter(x=>x!==st);
+      await persistNow();
+      return send(res,200,{ok:true,deleted:true});
+    }
+    if(storyAct[2]==='view'){
+      if(st.userId!==me.id&&!(st.views||[]).includes(me.id)){
+        st.views=[...(st.views||[]),me.id].slice(-5000);save(30000,30000);}
+      return send(res,200,{ok:true});
+    }
+    /* like toggle */
+    if(st.userId===me.id)return send(res,400,{error:'ما تقدر تعجب بستورك'});
+    st.likes=Array.isArray(st.likes)?st.likes:[];
+    const i=st.likes.indexOf(me.id);
+    if(i>=0)st.likes.splice(i,1);else st.likes.push(me.id);
+    save(15000,15000);
+    return send(res,200,{ok:true,liked:i<0,likes:st.likes.length});
   }
   if(route==='catalog'&&method==='GET'){
     const part=url.searchParams.get('part')||'all';
