@@ -10645,6 +10645,7 @@ async function redisCmd(cmd){
         bgMode:[0,1,2].includes(+body.text.bgMode)?+body.text.bgMode:(body.text.bg===false?0:1),
         italic:!!body.text.italic,outline:!!body.text.outline,glow:!!body.text.glow,
         align:['left','center','right'].includes(body.text.align)?body.text.align:'center',
+        anim:['none','fade','pop','slide','type','bounce','wave'].includes(body.text.anim)?body.text.anim:'none',
         location:clean(body.text.location,60),
         x:Math.min(90,Math.max(10,+body.text.x||50)),
         y:Math.min(88,Math.max(8,+body.text.y||50)),
