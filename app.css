@@ -7451,3 +7451,46 @@ body.story-open{overflow:hidden}
 .story-viewer-row-name small{color:#777}
 .story-viewer-heart{color:#ff2d55;font-size:22px}
 .story-viewers-empty{color:#777;text-align:center;padding:26px 0}
+/* Camera: native field of view, no default zoom crop; options centered right */
+.story-cam-video{object-fit:contain;background:#000}
+.story-side-tools{top:50%;transform:translateY(-50%)}
+.story-side-tools.text-tools{top:50%}
+/* Story music display styles */
+.story-music-slot{position:absolute;top:12%;left:50%;transform:translateX(-50%);z-index:5}
+.story-music-slot.viewer{top:11%}
+.story-music-remove{position:absolute;top:-10px;inset-inline-end:-10px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;border:0;cursor:pointer;z-index:2}
+.story-music-display{color:#fff;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.65)}
+.story-music-display img{width:100%;height:100%;object-fit:cover;display:block}
+.story-music-noart{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:linear-gradient(140deg,#7c3aed,#ec2d6b);font-size:34px}
+.story-music-display.card{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);color:#111;text-shadow:none;border-radius:14px;padding:10px 16px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:230px}
+.story-music-card-art{width:54px;height:54px;border-radius:9px;overflow:hidden;flex:none}
+.story-music-card-text{flex:1;display:flex;flex-direction:column;text-align:start;min-width:0}
+.story-music-card-text b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-music-card-text small{color:#666}
+.story-eq{display:inline-flex;align-items:flex-end;gap:2.5px;height:18px}
+.story-eq i{width:3.5px;background:#ec2d6b;border-radius:2px;animation:storyEq .7s ease-in-out infinite alternate}
+.story-eq i:nth-child(1){height:45%}.story-eq i:nth-child(2){height:90%;animation-delay:.15s}
+.story-eq i:nth-child(3){height:60%;animation-delay:.3s}.story-eq i:nth-child(4){height:100%;animation-delay:.45s}
+@keyframes storyEq{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+.story-music-display.cover{display:flex;flex-direction:column;align-items:center;gap:7px}
+.story-music-cover-art{width:190px;height:190px;border-radius:16px;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.story-music-display.cover b{font-size:19px}
+.story-music-display.disc{display:flex;flex-direction:column;align-items:center;gap:9px}
+.story-music-vinyl{width:200px;height:200px;border-radius:50%;background:repeating-radial-gradient(circle,#171717 0 3px,#232323 3px 6px);display:flex;align-items:center;justify-content:center;box-shadow:0 16px 44px rgba(0,0,0,.55);animation:storySpin 7s linear infinite}
+.story-music-vinyl-art{width:84px;height:84px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.25)}
+@keyframes storySpin{to{transform:rotate(360deg)}}
+.story-music-display.lyrics{max-width:320px;display:flex;flex-direction:column;gap:8px}
+.story-music-display.lyrics p{margin:0;font-size:21px;font-weight:800;line-height:1.35;opacity:.42;transition:opacity .3s,transform .3s}
+.story-music-display.lyrics p.on{opacity:1;transform:scale(1.05)}
+.story-music-display.lyrics small{opacity:.85;margin-top:6px}
+.story-stk.music{background:none;border:0;padding:0;cursor:pointer}
+.story-stk.music .story-music-display.cover .story-music-cover-art{width:150px;height:150px}
+.story-stk.music .story-music-vinyl{width:160px;height:160px}
+/* Music trim sheet */
+.story-music-trim{position:absolute;inset:0;z-index:30;background:rgba(5,5,12,.94);display:flex;flex-direction:column;width:min(100vw,480px);margin:0 auto;direction:ltr}
+.story-music-trim-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+.story-music-trim-bottom{padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.story-chip-row.center{justify-content:center;margin-bottom:14px}
+.story-music-wave{position:relative;height:64px;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;background:rgba(255,255,255,.08);display:flex;align-items:center;gap:2px;padding:0 6px}
+.story-music-wave>i{flex:1;background:rgba(255,255,255,.75);border-radius:2px;min-height:12%}
+.story-music-trim-hint{color:rgba(255,255,255,.8);text-align:center;font-size:13px;margin:10px 0 0}
