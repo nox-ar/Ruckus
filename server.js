@@ -10661,7 +10661,7 @@ async function redisCmd(cmd){
         font:STORY_FONTS.includes(body.text.font)?body.text.font:'modern',
         color:/^#[0-9a-f]{6}$/i.test(body.text.color||'')?body.text.color:'#ffffff',
         bg:body.text.bg===false?false:true,
-        bgMode:[0,1,2].includes(+body.text.bgMode)?+body.text.bgMode:(body.text.bg===false?0:1),
+        bgMode:[0,1,2].includes(+body.text.bgMode)?+body.text.bgMode:0,
         italic:!!body.text.italic,outline:!!body.text.outline,glow:!!body.text.glow,
         align:['left','center','right'].includes(body.text.align)?body.text.align:'center',
         anim:['none','fade','pop','slide','type','bounce','wave'].includes(body.text.anim)?body.text.anim:'none',
