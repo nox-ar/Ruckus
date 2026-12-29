@@ -3668,6 +3668,7 @@ function googleSignIn(claims,opts={}){
   if(emailVerificationRequired()&&!user&&byEmail&&byEmail.emailVerified===false)
     throw googleAuthError('فيه حساب بهذا الإيميل غير موثّق بعد — وثّقه برمز الإيميل أولًا، وبعدها اربط Google',409);
   const existing=user||byEmail;
+  if(existing&&existing.deletedAt)throw Object.assign(googleAuthError('حسابك محذوف — استعده برمز الإيميل أولًا',403),{deleted:true,email:existing.email});
   if(existing&&(existing.banned||existing.suspended)){
     if(opts.req){captureIpBan(existing,opts.req,'banned-google');
       state.sessions=state.sessions.filter(x=>x.userId!==existing.id);save();}
@@ -3719,7 +3720,7 @@ const hasAppBadge=uid=>{const u=userById(uid);return !!(u&&(u.appBadge||u.appBad
 // without being the agent or showing the agent role. Displayed role
 // (roleOf) is untouched; developer/owner powers are not included.
 const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent'||(hasAppBadge(uid)&&isActiveMembership(memberOf(uid,cid)));
-const effRank=(uid,cid)=>isAgent(uid,cid)?3:roleRank(roleOf(uid,cid));
+const effRank=(uid,cid)=>{if(isAgent(uid,cid))return 3;const m=memberOf(uid,cid);return Math.max(roleRank(roleOf(uid,cid)),(isActiveMembership(m)&&m.coordinator)?2:0);};
 // isLeader means leader-or-agent: every leader power also belongs to the
 // community agent. Exact-role checks use roleOf() directly.
 const isCoordinator=(uid,cid)=>{const m=memberOf(uid,cid);return !!(isActiveMembership(m)&&m.coordinator);};
@@ -5900,6 +5901,11 @@ function reactionsView(m,meId,cid){
   return [...groups.values()].sort((a,b)=>a.firstAt-b.firstAt)
     .map(g=>({emoji:g.emoji,count:g.count,mine:g.mine,users:g.users}));
 }
+function editedUpdatesView(list,rxAfter){
+  return list.filter(m=>m.edited&&(m.editedAt||0)>rxAfter&&!m.deleted&&!m.hidden)
+    .sort((a,b)=>(a.editedAt||0)-(b.editedAt||0)).slice(0,100)
+    .map(m=>({id:m.id,body:m.body,editedAt:m.editedAt}));
+}
 function reactionUpdatesView(list,meId,cid,rxAfter){
   return list.filter(m=>(m.reactionsUpdatedAt||0)>rxAfter)
     .sort((a,b)=>(a.reactionsUpdatedAt||0)-(b.reactionsUpdatedAt||0)).slice(0,100)
@@ -7206,10 +7212,51 @@ function registerImage(dataUri){
    becomes /img, so it never reaches ImageKit. */
 const IK_BASE='https://ik.imagekit.io/ruckusar';
 const ikUrl=ref=>IK_BASE+ref+'?tr=w-1200,q-82,f-auto';
+/* Private-chat media: /img and /vid hashes that only appear in DMs or
+   private groups must not become public CDN links. They are served
+   only to a signed-in participant, never rewritten to ImageKit, and
+   deleting the message revokes the hash (unless it is also used in a
+   public place). Map is cached briefly and invalidated on send/delete. */
+let privMediaCache={at:0,map:new Map()};
+function mediaHashesIn(x,out){
+  out=out||new Set();
+  let str='';try{str=typeof x==='string'?x:JSON.stringify(x||'');}catch(e){return out;}
+  for(const m of str.matchAll(/\/(?:img|vid)\/([a-f0-9]{32,40})/g))out.add(m[1]);
+  for(const m of str.matchAll(/data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+/g))
+    out.add(crypto.createHash('sha256').update(m[0]).digest('hex').slice(0,32));
+  return out;
+}
+function privateMediaMap(){
+  if(Date.now()-privMediaCache.at<30000)return privMediaCache.map;
+  const pub=new Set();
+  for(const coll of [state.messages,state.posts,state.communities,state.rooms,state.users])
+    for(const item of (coll||[]))mediaHashesIn(item,pub);
+  const map=new Map();
+  const add=(hashes,users)=>{for(const h of hashes){if(pub.has(h))continue;
+    if(!map.has(h))map.set(h,new Set());users.forEach(u=>map.get(h).add(u));}};
+  for(const d of (state.dms||[])){
+    const users=d.inviteStatus==='declined'?[+d.inviteFrom]:d.userIds;
+    for(const m of (d.messages||[]))if(!m.deleted)add(mediaHashesIn(m),users);
+  }
+  for(const g of (state.privateGroups||[])){
+    const users=(g.members||[]).filter(m=>m.status==='owner'||m.status==='member').map(m=>m.userId);
+    for(const m of (g.messages||[]))if(!m.deleted)add(mediaHashesIn(m),users);
+  }
+  privMediaCache={at:Date.now(),map};
+  return map;
+}
+function privateMediaAllowed(hash,req){
+  if((state.revokedMedia||[]).includes(hash))return false;
+  const users=privateMediaMap().get(hash);
+  if(!users)return true; /* public media */
+  try{return savedSessions(req).some(x=>users.has(x.user.id));}catch(e){return false;}
+}
+function isPrivateMedia(hash){return privateMediaMap().has(hash);}
+
 function rewriteImages(x){
   if(typeof x==='string'){
-    if(x.length>2048&&x.startsWith('data:image/')){const r=registerImage(x);return r.startsWith('/img/')?ikUrl(r):r;}
-    if(/^\/img\/[a-f0-9]{32}$/.test(x))return ikUrl(x);
+    if(x.length>2048&&x.startsWith('data:image/')){const r=registerImage(x);if(!r.startsWith('/img/'))return r;return isPrivateMedia(r.slice(5))?r:ikUrl(r);}
+    if(/^\/img\/[a-f0-9]{32}$/.test(x))return isPrivateMedia(x.slice(5))?x:ikUrl(x);
     return x;
   }
   if(Array.isArray(x)){let out=null;for(let i=0;i<x.length;i++){const y=rewriteImages(x[i]);if(y!==x[i]){if(!out)out=x.slice();out[i]=y;}}return out||x;}
@@ -7901,7 +7948,17 @@ function communityAnalytics(c){
 }
 function relevantReports(cid){
   return state.reports.filter(r=>r.communityId===cid).sort((a,b)=>b.createdAt-a.createdAt)
-    .map(r=>({...r,reporter:publicUser(userById(r.reporterId),null),targetUser:publicUser(userById(r.targetUserId),null)}));
+    .map(r=>{
+      let preview=r.targetSnapshot||null,deleted=false;
+      if(r.targetType==='post'){const p=state.posts.find(x=>x.id===r.targetId);deleted=!p||!!p.deleted;
+        if(p&&!preview)preview={title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id};}
+      else if(r.targetType==='message'){const m=state.messages.find(x=>x.id===r.targetId);deleted=!m||!!m.deleted;
+        if(m&&!preview)preview={text:clean(m.body,300),link:'/#chat/'+cid+'/'+m.roomId};}
+      else if(r.targetType==='room'){const rm=state.rooms.find(x=>x.id===r.targetId);deleted=!rm;
+        if(rm&&!preview)preview={title:rm.name,text:clean(rm.description,300),link:'/#chat/'+rm.communityId+'/'+rm.id};}
+      return {...r,targetPreview:preview,targetDeleted:deleted,
+        reporter:publicUser(userById(r.reporterId),null),targetUser:publicUser(userById(r.targetUserId),null)};
+    });
 }
 // ---------- multiplayer games (real players first; bot is explicit client choice) ----------
 const GAME_DEFS={
@@ -9690,17 +9747,25 @@ async function redisCmd(cmd){
   }
   if(route==='account/restore/code'&&method==='POST'){
     const user=findUserByEmail(canonicalEmail(clean(body.email,120)));
-    if(!user||!user.deletedAt)return send(res,404,{error:'ما فيه حساب محذوف بهذا الإيميل'});
-    const r=await issueEmailCode(user,'delete');save();
-    if(r.sent)return send(res,200,{ok:true,sent:true});
-    return send(res,502,{error:'تعذر إرسال الرمز الآن'});
+    /* Uniform reply: never reveal whether a deleted account exists. */
+    if(user&&user.deletedAt&&now()-user.deletedAt<=7*864e5&&!user.banned&&!user.suspended){
+      const r=await issueEmailCode(user,'delete');save();
+      if(!r.sent)return send(res,502,{error:'تعذر إرسال الرمز الآن'});
+    }
+    return send(res,200,{ok:true,sent:true,message:'إذا فيه حساب محذوف بهذا الإيميل، بيوصله رمز الاستعادة'});
   }
   if(route==='account/restore'&&method==='POST'){
     const user=findUserByEmail(canonicalEmail(clean(body.email,120)));
-    if(!user||!user.deletedAt)return send(res,404,{error:'ما فيه حساب محذوف بهذا الإيميل'});
+    if(!user||!user.deletedAt)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
+    if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,410,{error:'انتهت مهلة الاستعادة (7 أيام) وانحذف الحساب نهائيًا'});}
+    if(user.banned||user.suspended){captureIpBan(user,req,'banned-restore');state.sessions=state.sessions.filter(x=>x.userId!==user.id);save();return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});}
+    if(ipBanned(req)&&!isDeveloperAccount(user))return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
+    if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+    if(accountLimitReached(req,user.id))return send(res,409,{error:ACCOUNT_LIMIT_ERROR});
     const r=checkEmailCode(user,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
-    user.deletedAt=0;save();
+    user.deletedAt=0;rememberUserIp(user,req);touch(user,null);save();
     return send(res,200,{ok:true,user:publicUser(user,user.id)},await startSession(user.id,req));
   }
   if(route==='login'&&method==='POST'){
@@ -9816,6 +9881,7 @@ async function redisCmd(cmd){
   if(route==='accounts/switch'&&method==='POST'){
     const target=savedSessions(req).find(x=>x.user.id===+body.userId);
     if(!target)return send(res,404,{error:'هذا الحساب غير محفوظ على هذا الجهاز — سجّل دخوله مرة واحدة'});
+    if(target.user.deletedAt)return send(res,403,{error:'حسابك محذوف — استعده برمز الإيميل أولًا',deleted:true,email:target.user.email});
     if((target.user.banned||target.user.suspended)&&!isDeveloperAccount(target.user)){
       captureIpBan(target.user,req,'banned-switch');
       state.sessions=state.sessions.filter(x=>x.userId!==target.user.id);
@@ -10463,7 +10529,14 @@ async function redisCmd(cmd){
     let reportCommunityId=body.communityId?+body.communityId:null;
     if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);reportCommunityId=p?p.communityId:reportCommunityId;}
     if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);const r=m?state.rooms.find(x=>x.id===m.roomId):null;reportCommunityId=r?r.communityId:reportCommunityId;}
-    const report={id:nextId('report'),reporterId:me.id,communityId:reportCommunityId,targetType,targetId,targetUserId,reason,status:'open',createdAt:now()};
+    const snap=(()=>{try{
+      if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);return p?{title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id}:null;}
+      if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);if(m)return{text:clean(m.body,300),link:'/#chat/'+reportCommunityId+'/'+m.roomId};
+        const dm=state.dms.find(d=>(d.messages||[]).some(x=>x.id===targetId));const mm=dm&&(dm.messages||[]).find(x=>x.id===targetId);return mm?{text:clean(mm.body,300),link:''}:null;}
+      if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);return r?{title:r.name,text:clean(r.description,300),link:'/#chat/'+r.communityId+'/'+r.id}:null;}
+      if(targetType==='user'){const u=userById(targetId);return u?{title:u.name,text:'@'+String(u.username||'').replace(/^@/,''),link:''}:null;}
+      return null;}catch(e){return null;}})();
+    const report={id:nextId('report'),reporterId:me.id,communityId:reportCommunityId,targetType,targetId,targetUserId,reason,status:'open',createdAt:now(),targetSnapshot:snap};
     state.reports.push(report);
     if(reportCommunityId){
       const comm=state.communities.find(c=>c.id===reportCommunityId);
@@ -11258,6 +11331,19 @@ async function redisCmd(cmd){
     const token=crypto.randomBytes(16).toString('hex');
     me.adRewardSession={token,amount:ad.amount,seconds:ad.seconds,startedAt:now()};
     save();return send(res,200,{token,amount:ad.amount,seconds:ad.seconds,left:40-(me.adRewardCount||0)});
+  }
+  if(route==='games/bot-reward'&&method==='POST'){
+    if(needAuth())return;
+    /* Bot games run client-side, so the win cannot be proven; pay a
+       small capped reward with cooldown instead of misusing the ad
+       endpoint (which always refused without an ad token). */
+    const today=dayStr();
+    if(me.botRewardDay!==today){me.botRewardDay=today;me.botRewardCount=0;}
+    if((me.botRewardCount||0)>=20)return send(res,429,{error:'وصلت حد مكافآت ألعاب البوت اليوم — ارجع بكرة'});
+    if(now()-(+me.botRewardAt||0)<20000)return send(res,429,{error:'انتظر شوي قبل مكافأة ثانية'});
+    me.botRewardAt=now();me.botRewardCount=(me.botRewardCount||0)+1;
+    changeCoins(me,5,{type:'bot-game',title:'مكافأة فوز على البوت',description:'لعبة ضد البوت'});
+    save();return send(res,200,{coins:me.coins,amount:5,left:20-me.botRewardCount});
   }
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
@@ -12090,6 +12176,7 @@ async function redisCmd(cmd){
         save(); return send(res,200,{offer:true,member:memberView(target,me.id)});
       }
       target.role=body.role;target.pendingRoleOffer=null;
+      if(target.coordinator){target.coordinator=false;logAudit(c.id,me.id,'role-coordinator-off','user',target.userId,'انشالت مع التنزيل');}
       notify(target.userId,'role','صار دورك '+labels[body.role]+' في '+c.name,'',c.id);
       logAudit(c.id,me.id,'role-'+body.role,'user',target.userId,(clean(body.reason,300)||(before+' ← '+body.role)));
       save(); return send(res,200,{member:memberView(target,me.id)});
@@ -12264,7 +12351,7 @@ async function redisCmd(cmd){
         target.mutedUntil=now()+mins*60000;
       }
       else if(action==='unmute'){target.mutedUntil=0;}
-      else if(action==='ban'){target.status='banned';target.role='member';target.featuredMember=false;target.featuredAt=0;target.featuredUntil=0;} // position (leader/curator) goes with the ban
+      else if(action==='ban'){target.status='banned';target.role='member';target.coordinator=false;target.featuredMember=false;target.featuredAt=0;target.featuredUntil=0;} // position (leader/curator) goes with the ban
       else if(action==='unban'){target.status='active';target.mutedUntil=0;target.banCategory='';target.banNote='';}
       else if(action==='kick'){
         state.memberships=state.memberships.filter(m=>!(m.userId===target.userId&&m.communityId===c.id));
@@ -13161,14 +13248,32 @@ async function redisCmd(cmd){
   const msgEdit=route.match(/^messages\/(\d+)\/edit$/);
   if(msgEdit&&method==='POST'){
     if(needAuth())return;
-    let msg=state.messages.find(x=>x.id===+msgEdit[1]);
-    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;break;}}}
-    if(!msg){for(const g of (state.privateGroups||[])){const f=(g.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;break;}}}
-    if(!msg||msg.deleted)return send(res,404,{error:'الرسالة غير موجودة'});
+    let msg=state.messages.find(x=>x.id===+msgEdit[1]),dmConv=null,pgConv=null;
+    if(!msg){for(const d of state.dms){const f=(d.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;dmConv=d;break;}}}
+    if(!msg){for(const g of (state.privateGroups||[])){const f=(g.messages||[]).find(x=>x.id===+msgEdit[1]);if(f){msg=f;pgConv=g;break;}}}
+    if(!msg||msg.deleted||msg.hidden)return send(res,404,{error:'الرسالة غير موجودة'});
     if(msg.authorId!==me.id)return send(res,403,{error:'تعديل رسائلك فقط'});
     if(msg.type!=='text')return send(res,400,{error:'التعديل للرسائل النصية فقط'});
-    const text=clean(body.body,4000);if(!text)return send(res,400,{error:'اكتب نص الرسالة'});
-    msg.body=text;msg.edited=true;msg.editedAt=now();save();
+    if(dmConv&&!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+    if(pgConv&&!pgActive(pgConv,me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+    const room=msg.roomId?state.rooms.find(r=>r.id===msg.roomId):null;
+    if(room){
+      if(!activeMember(me.id,room.communityId,true))
+        return send(res,403,{error:isMuted(memberOf(me.id,room.communityId))?'أنت مكتوم مؤقتًا في هذا المجتمع':'لازم تكون عضوًا نشطًا في المجتمع'});
+      if(!isRoomJoined(me.id,room))return send(res,403,{error:'انضم للدردشة أولًا'});
+      if((room.mutedUsers||[]).includes(me.id))return send(res,403,{error:'أنت مكتوم في هذه الغرفة'});
+      if(room.archived)return send(res,403,{error:'الغرفة مؤرشفة'});
+    }
+    if(dmConv){const otherId=dmConv.userIds.find(id=>id!==me.id);
+      if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      if(dmConv.inviteStatus==='declined'||dmAnyLeft(dmConv))return send(res,403,{error:'المحادثة مقفلة'});}
+    const rawText=String(body.body||'');
+    if(rawText.length>1000)return send(res,400,{error:'الرسالة طويلة — الحد 1000 حرف'});
+    const text=clean(rawText,1000);if(!text)return send(res,400,{error:'اكتب نص الرسالة'});
+    msg.body=text;msg.edited=true;msg.editedAt=now();
+    if(room)queueContentModeration({kind:'message',targetId:msg.id,authorId:me.id,communityId:room.communityId,
+      link:'room:'+room.id,context:'رسالة معدّلة في '+room.name,text});
+    save();
     return send(res,200,{ok:true,message:{id:msg.id,body:msg.body,edited:true,editedAt:msg.editedAt}});
   }
   const msgDelete=route.match(/^messages\/(\d+)\/delete$/);
@@ -13195,6 +13300,13 @@ async function redisCmd(cmd){
       return send(res,403,{error:room?'حذف رسائل الغير للهوست ومساعديه فقط':'ما تقدر تحذف هذه الرسالة'});
     if(room&&!mine&&msg.authorId===room.hostId&&room.hostId!==me.id)
       return send(res,403,{error:'ما تقدر تحذف رسائل الهوست'});
+    if(dmConv||pgConv){const hashes=mediaHashesIn(msg);
+      if(hashes.size){state.revokedMedia=Array.isArray(state.revokedMedia)?state.revokedMedia:[];
+        const pub=new Set();for(const coll of [state.messages,state.posts,state.communities,state.rooms,state.users])
+          for(const item of (coll||[]))mediaHashesIn(item,pub);
+        for(const h of hashes)if(!pub.has(h)&&!state.revokedMedia.includes(h))state.revokedMedia.push(h);
+        state.revokedMedia=state.revokedMedia.slice(-2000);}}
+    privMediaCache.at=0;
     msg.deleted=true;msg.hidden=true;msg.deletedAt=now();msg.deletedBy=me.id;
     msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.video=null;msg.mentions=[];msg.reactions=[];msg.poll=null;msg.pollResult=null;
     state.favMessages=state.favMessages.filter(f=>f.messageId!==msg.id);
@@ -13242,7 +13354,7 @@ async function redisCmd(cmd){
           readOnly:room.archived?'archived':(room.kind==='admin'&&!(me&&canModRoom(me.id,room))?'admin':(!isRoomJoined(me.id,room)?(me&&roomKickBan(room,me.id)?'kick-banned':'join'):(room.viewOnly&&!canModRoom(me.id,room)?'view-only':((room.mutedUsers||[]).includes(me.id)?'muted':(isSupportRoom(room)&&!isSupportStaff(me.id,room)&&!activeSupportSession(room.id,me.id)?'support-start':null))))),
           clearedBeforeId:state.messages.filter(m=>m.roomId===room.id&&m.clearedAll).reduce((mx,m)=>Math.max(mx,m.id),0),
           unread:me&&isRoomJoined(me.id,room)?msgs.filter(m=>m.authorId!==me.id&&m.id>(roomPref(me.id,room.id).lastReadId||0)).length:0,
-          reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),
+          reactionUpdates:reactionUpdatesView(msgs,me&&me.id,room.communityId,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(msgs,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(msgs,me&&me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>msgView(m,me&&me.id))});}
       return send(res,200,{room:roomView(room,me&&me.id),
@@ -13955,6 +14067,7 @@ async function redisCmd(cmd){
       const mentions=resolveMentions(parsed.body,body.mentionIds,candidates);
       const msg={id:nextId('message'),authorId:me.id,...parsed,quoteId:quote?quote.id:null,
         mentions,clientId,read:false,hidden:false,createdAt:now()};
+      privMediaCache.at=0;
       const mergedGroup=tryMergeAlbum(g.messages,msg);
       if(mergedGroup){mem.lastReadId=mergedGroup.id;setTyping('group:'+g.id,me.id,false);
         try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
@@ -14003,7 +14116,7 @@ async function redisCmd(cmd){
     }
     if(!sub&&method==='GET'){
       if(url.searchParams.get('chatClient'))markActiveChat(me.id,url.searchParams.get('chatClient'),'group:'+g.id);
-      const alive=(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0));
+      const alive=pgActive(g,me.id)?(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0)):[]; /* invited: no reading before accept */
       const page=pageMessages(alive,url);
       const read=url.searchParams.get('read')!=='0';
       if(read&&pgActive(g,me.id)){const nr=Math.max(mem.lastReadId||0,page.totalLatestId||0);
@@ -14013,7 +14126,7 @@ async function redisCmd(cmd){
         mentionMembers:[...(aiBotUser()?[publicUser(aiBotUser(),me.id)]:[]),...g.members.filter(m=>['owner','member'].includes(m.status)&&m.userId!==me.id&&!eitherBlocked(me.id,m.userId)).map(m=>publicUser(userById(m.userId),me.id)).filter(Boolean)],
         messages:page.messages.map(m=>pgMsgView(m,me.id,g)),
         hasMore:page.hasMore,hasNewer:page.hasNewer,oldestId:page.oldestId,latestId:page.latestId,totalLatestId:page.totalLatestId,
-        reactionUpdates:reactionUpdatesView(alive,me.id,null,+url.searchParams.get('rxAfter')||0),
+        reactionUpdates:reactionUpdatesView(alive,me.id,null,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(alive,+url.searchParams.get('rxAfter')||0),
         pollUpdates:pollUpdatesView(alive,me.id,+url.searchParams.get('plAfter')||0),
         rxNow:alive.reduce((mx,m)=>Math.max(mx,m.reactionsUpdatedAt||0),0),
         deletedIds:(g.messages||[]).filter(m=>m.deleted).map(m=>m.id).slice(-100),
@@ -14298,7 +14411,7 @@ async function redisCmd(cmd){
       const validCtx=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       if(url.searchParams.get('lite')==='1')
         return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
-          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),
+          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(conv.messages,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
@@ -14340,6 +14453,7 @@ async function redisCmd(cmd){
       const msg={id:nextId('message'),authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',read:false,createdAt:now()};
       setTyping(dmKey,me.id,false);
       const ownPref=dmPref(me.id,other.id,false,scopeCid);if(ownPref.leftAt){const pf2=dmPref(me.id,other.id,true,scopeCid);pf2.leftAt=0;}
+      privMediaCache.at=0;
       const mergedDm=tryMergeAlbum(conv.messages,msg);
       if(mergedDm){try{await persistNow();}catch(e){if(e&&e.code==='STATE_SUPERSEDED')return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});save(0,150);}
         return send(res,201,{message:dmMsgView(mergedDm,validCtx),merged:true});}
@@ -14428,6 +14542,19 @@ async function redisCmd(cmd){
   }
   // Screening/live access: a live id alone must not expose the room's
   // chat, participants or queue to guests or non-members.
+  /* Zombie expiry: host gone >3min (app closed without leave) ends
+     the session so it stops listing/joining as if live. */
+  const expireLive=s=>{
+    if(!s||s.ended)return s;
+    const host=(s.participants||[]).find(p=>p.userId===s.hostId);
+    const hostSeen=host?+host.lastSeen||0:0;
+    if(now()-Math.max(hostSeen,+s.createdAt||0)>180000){
+      (s.participants||[]).forEach(p=>{try{accrueLiveRep(s,p);}catch(e){}});
+      s.ended=true;s.endedAt=now();s.signals=[];save(20000,20000);
+    }
+    return s;
+  };
+  const expireAllLive=()=>{(state.live||[]).forEach(expireLive);};
   const liveAccessError=s=>{
     if(!me)return 'سجّل دخولك أولًا';
     if(s.roomId)return roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));
@@ -14463,7 +14590,7 @@ async function redisCmd(cmd){
   }
   // Go Live
   if(route==='live'&&method==='GET'){
-    if(needAuth())return;
+    if(needAuth())return;expireAllLive();
     const cid=url.searchParams.get('communityId');
     return send(res,200,{live:state.live.filter(l=>!l.ended&&!liveAccessError(l)&&canSeeCommunity(state.communities.find(c=>c.id===l.communityId),me.id)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id))});
   }
@@ -14489,6 +14616,7 @@ async function redisCmd(cmd){
     }
     if(type==='screen'&&!room)return send(res,400,{error:'المشاهدة تصير داخل شات — اختر الشات أولًا'});
     if(room){
+      expireAllLive();
       const existing=state.live.find(l=>!l.ended&&l.roomId===room.id&&l.type===type);
       if(existing){
         if(type==='screen'&&Array.isArray(body.queue)&&body.queue.length&&existing.hostId===me.id){
@@ -14537,7 +14665,7 @@ async function redisCmd(cmd){
   }
   const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite|invite-respond))?$/);
   if(lm){
-    const s=state.live.find(x=>x.id===+lm[1]); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
+    const s=expireLive(state.live.find(x=>x.id===+lm[1])); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
     if(method==='GET'&&!lm[3]){
       const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
       const mySignals=me?s.signals.filter(x=>x.toId===me.id):[];
@@ -14547,6 +14675,7 @@ async function redisCmd(cmd){
     if(needAuth())return;
     const sub=lm[3]; let part=s.participants.find(p=>p.userId===me.id);
     if(sub==='join'){
+      if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
@@ -14557,12 +14686,16 @@ async function redisCmd(cmd){
       part.lastSeen=now();
     }
     if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); }
+    if(['presence','role','video','signal'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
     if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});accrueLiveRep(s,part);part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
     if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t)t.role=body.role==='speaker'?'speaker':'listener'; }
     if(sub==='message'){
+      if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
       if(s.type==='screen')return send(res,400,{error:'المشاهدة ما لها شات خاص — اكتب في الشات نفسه'});
-      if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId),true);if(err)return send(res,403,{error:err});}
+      if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان تكتب'});
+      if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId,true))return send(res,403,{error:'أنت مكتوم أو محظور في هذا المجتمع'});
+      part.lastSeen=now();
       const text=clean(body.body,500); if(text)s.messages.push({id:nextId('message'),authorId:me.id,body:text,createdAt:now()});
     }
     if(sub==='video'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'});
@@ -14582,7 +14715,17 @@ async function redisCmd(cmd){
       s.videoUrl=cur?cur.url:'';
       const maxPos=cur&&cur.duration?cur.duration:86400;
       s.videoState={playing:!!cur&&(body.playing===undefined?!!(s.videoState&&s.videoState.playing):!!body.playing),position:Math.min(maxPos,Math.max(0,+body.position||0)),updatedAt:now()}; }
-    if(sub==='signal'){ s.signals.push({fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()}); s.signals=s.signals.slice(-200); }
+    if(sub==='signal'){
+      if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان ترسل إشارات'});
+      const target=(s.participants||[]).find(p=>p.userId===+body.toId);
+      if(!target||now()-target.lastSeen>120000)return send(res,404,{error:'المستلم مو بالجلسة'});
+      let dataJson='';try{dataJson=JSON.stringify(body.data||null);}catch(e){}
+      if(!dataJson||dataJson.length>20000)return send(res,400,{error:'بيانات إشارة غير صالحة'});
+      const recent=(s.signals||[]).filter(x=>x.fromId===me.id&&now()-x.createdAt<60000).length;
+      if(recent>=180)return send(res,429,{error:'إشارات كثيرة — انتظر شوي'});
+      part.lastSeen=now();
+      s.signals.push({fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()}); s.signals=s.signals.slice(-200);
+    }
     if(sub==='invite'){
       if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
       const inviteRoom=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
@@ -14673,7 +14816,7 @@ function pgView(g,meId){
     myStatus:mem?mem.status:null,pinned:!!(mem&&mem.pinned),notify:mem?mem.notify:'all',
     members,memberCount:members.filter(m=>m.status==='owner'||m.status==='member').length,
     invitedCount:members.filter(m=>m.status==='invited').length,
-    lastMessage:last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null,
+    lastMessage:(mem&&mem.status==='invited')?null:(last?{body:last.body||'',type:last.type||'text',sticker:last.sticker||'',createdAt:last.createdAt,authorId:last.authorId,authorName:(userById(last.authorId)||{}).name||'عضو'}:null),
     unread:(mem&&mem.status==='invited'?1:0)+alive.filter(m=>m.authorId!==meId&&m.id>(mem?mem.lastReadId||0:0)).length,
     mentionUnread:alive.filter(m=>m.authorId!==meId&&m.id>(mem?mem.lastReadId||0:0)&&(m.mentions||[]).some(x=>x.userId===meId)).length};
 }
@@ -34608,15 +34751,18 @@ async function serveStatic(req,res,url){
   }
   const imgMatch=/^\/img\/([a-f0-9]{32})$/.exec(url.pathname);
   if(imgMatch){
+    if(!privateMediaAllowed(imgMatch[1],req)){res.writeHead(404,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('not found');}
+    const priv=isPrivateMedia(imgMatch[1]);
     const entry=await loadImage(imgMatch[1]);
     if(!entry){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
     const etag='"'+imgMatch[1]+'"';
-    if(req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
-    res.writeHead(200,{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
+    if(!priv&&req.headers['if-none-match']===etag){res.writeHead(304,{ETag:etag,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable'});return res.end();}
+    res.writeHead(200,priv?{'Content-Type':entry.mime,'Cache-Control':'private, no-store',ETag:etag,'Content-Length':entry.buf.length}:{'Content-Type':entry.mime,'Cache-Control':'public, max-age=31536000, s-maxage=31536000, immutable','CDN-Cache-Control':'public, max-age=31536000, immutable',ETag:etag,'Content-Length':entry.buf.length});
     return res.end(entry.buf);
   }
   const vidMatch=/^\/vid\/([a-f0-9]{40})$/.exec(url.pathname);
   if(vidMatch){
+    if(!privateMediaAllowed(vidMatch[1],req)){res.writeHead(404,{'Content-Type':'text/plain','Cache-Control':'no-store'});return res.end('not found');}
     const meta=videoMetaFor(vidMatch[1]);
     if(!meta){res.writeHead(404,{'Content-Type':'text/plain'});return res.end('not found');}
     if(r2Enabled()){
