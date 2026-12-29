@@ -3009,12 +3009,6 @@ async function openDrafts(cid){
      </span></div>`).join('')
      ||`<div class="drafts-empty">${L('لا مسودات بعد — ابدأ مدونة أو ويكي أو اختبار أو تصويت وستنحفظ مسودتك تلقائيًا أثناء الكتابة','No drafts yet — start a blog, wiki, quiz or poll and it saves as you write')}</div>`}
    </div>
-   <button class="drafts-archive-row" onclick="closeSheet();openStoryArchive(${cid})">
-     <span>${storyArchiveSvg}</span>
-     <span class="draft-main"><b>${L('أرشيف الستوري','Story archive','Archivo de historias','Arquivo de stories','Архив стори')}</b>
-     <span class="draft-body">${L('الستوريات اللي أرشفتها تلقاها هنا','Stories you archived live here','Las historias archivadas están aquí','Stories arquivados ficam aqui','Архивные стори здесь')}</span></span>
-     <span aria-hidden="true">‹</span>
-   </button>
    <button class="drafts-done" onclick="closeSheet()">${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}</button>`,'create-post-sheet drafts-sheet');
   window._draftCache=drafts;
 }
