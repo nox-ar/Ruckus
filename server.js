@@ -2374,13 +2374,16 @@ function applyShowSaudiVideoGames20261228(){
   // Owner request 2026-12-28: show السعودية and فيديو قيمز in search
   // and Explore for guests/new members (Algolia reported zero-result
   // searches for السعودية; guest bootstrap only listed two Arabic
-  // communities). One-time, grant-flagged.
+  // communities). Re-applied 2026-12-29: both had reverted to
+  // hiddenFromNonMembers, so guest bootstrap/search dropped them
+  // again; the new grant flag re-runs the unhide once and pins the
+  // Arabic section so section filtering cannot drop them either.
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
-  if(state.grants.showSaudiVideoGames20261228At)return 0;
-  const targets=state.communities.filter(c=>c&&(c.slug==='saudi-arabia'||c.saudi||c.name==='السعودية'||String(c.name||'').trim()==='فيديو قيمز'));
+  if(state.grants.showSaudiVideoGames20261229At)return 0;
+  const targets=state.communities.filter(c=>c&&(c.slug==='saudi-arabia'||c.saudi||c.name==='السعودية'||String(c.name||'').trim().includes('فيديو قيمز')));
   if(!targets.length)return 0;
-  targets.forEach(c=>{c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';c.listingRejectReason='';c.archived=false;});
-  state.grants.showSaudiVideoGames20261228At=now();
+  targets.forEach(c=>{c.language='Arabic';c.hiddenFromNonMembers=false;c.searchable=true;c.listing='listed';c.listingRejectReason='';c.archived=false;});
+  state.grants.showSaudiVideoGames20261229At=now();
   console.log('Saudi + video games communities shown in search/Explore:',targets.map(c=>c.name).join(', '));
   return 1;
 }
