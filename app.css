@@ -7549,10 +7549,26 @@ body.story-open{overflow:hidden}
 .msg-row .avatar.has-story .avatar-frame-img,.msg-row .avatar.has-story .plus-frame-art,.msg-row .avatar.has-story .plus-frame-logo,
 .dm-row .avatar.has-story .avatar-frame-img,.dm-row .avatar.has-story .plus-frame-art,.dm-row .avatar.has-story .plus-frame-logo{display:none!important}
 
-/* Camera natural field of view (owner 2026-12-29: «رجع الزوم
-   التلقائي»): whole sensor frame shown, no cover crop zooming in.
-   Captured photo fills the editor screen in place, not pushed down. */
-.story-cam-video{object-fit:contain!important;background:#000}
+/* Camera fills the whole screen, no black bars top/bottom
+   (owner 2026-12-29: «فريم الكاميرا مو كامل: أشرطة سوداء فوق وتحت»).
+   Cover crop to the screen aspect; capture crops the same way. */
+.story-cam-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;background:#000}
 .story-stage.editor-full{position:absolute;inset:0;width:100%;height:100%}
 .story-stage.editor-full .story-grid{position:absolute;inset:0;width:100%;height:100%}
 .story-stage.editor-full .story-grid-cell img,.story-stage.editor-full .story-grid-cell video{width:100%;height:100%;object-fit:cover;display:block}
+
+/* Story text editor exit + Done overlap (owner 2026-12-29): the text
+   editor overlay covered the editor ✕ so it never took the tap, and
+   Done sat on top of the Aa tool showing through the dim layer.
+   Own ✕ top-left inside the overlay; editor chrome hidden while
+   typing so nothing shows through or overlaps. */
+.story-te-close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;width:48px;height:48px;background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;text-shadow:0 1px 8px rgba(0,0,0,.7);z-index:4;display:flex;align-items:center;justify-content:center}
+.story-te-done{top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;min-height:48px;padding:0 12px;z-index:4}
+#storyOverlay:has(.story-text-editor) .story-editor-tools,
+#storyOverlay:has(.story-text-editor) .story-editor-top,
+#storyOverlay:has(.story-text-editor) .story-editor-bottom{visibility:hidden}
+/* Flash: white line icon like the rest, not the yellow emoji. Slash
+   while off; filled white while on. */
+.story-flash-ic{display:flex;align-items:center;justify-content:center;color:#fff}
+#storyFlashBtn.on{color:#fff;background:none}
+#storyFlashBtn.on .story-flash-ic svg{fill:currentColor}

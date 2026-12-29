@@ -21691,7 +21691,7 @@ function renderStoryCamera(){
    </div>
    <div class="story-topbar cam">
      <button class="story-round-btn plain" onclick="closeStoryOverlay()" aria-label="${L('إغلاق','Close')}">✕</button>
-     <button class="story-round-btn plain${storyCam&&storyCam.flash?' on':''}" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}"><span class="story-flash-ic">⚡</span></button>
+     <button class="story-round-btn plain${storyCam&&storyCam.flash?' on':''}" id="storyFlashBtn" onclick="toggleStoryFlash()" aria-label="${L('فلاش','Flash')}"><span class="story-flash-ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg></span></button>
      <button class="story-round-btn plain" onclick="openStorySettings()" aria-label="${L('إعدادات الستوري','Story settings')}">${icon('settings',26)}</button>
    </div>
    ${storyCamGridHtml()}
@@ -21820,7 +21820,10 @@ async function startStoryCamera(facing){
     if(fallback){fallback.hidden=false;fallback.style.display='';}return;
   }
   try{
-    const camVideo={facingMode:storyCam.facing};/* natural field of view: no forced 9:16 crop (owner: «رجع الزوم التلقائي») */
+    /* Full-screen frame, no black bars (owner 2026-12-29): ask for the
+       screen's own aspect so the sensor crop matches the display. */
+    const camVideo={facingMode:storyCam.facing,
+      aspectRatio:{ideal:window.innerWidth/Math.max(1,window.innerHeight)}};
     const stream=await navigator.mediaDevices.getUserMedia({
       video:camVideo,
       audio:true}).catch(()=>navigator.mediaDevices.getUserMedia({
@@ -21924,7 +21927,12 @@ function captureStoryPhoto(){
   const cv=document.createElement('canvas');
   const cap=storyCells()>1?720:1080;
   const zoom=(storyCam&&storyCam.zoom)||1;
-  const sw=video.videoWidth/zoom,sh=video.videoHeight/zoom;
+  /* Capture what the full-screen cover preview shows: crop the sensor
+     frame to the screen aspect first, then apply pinch zoom inside it. */
+  const screenAspect=window.innerWidth/Math.max(1,window.innerHeight);
+  let cw=video.videoWidth,ch=video.videoHeight;
+  if(cw/ch>screenAspect)cw=ch*screenAspect;else ch=cw/screenAspect;
+  const sw=cw/zoom,sh=ch/zoom;
   const sx=(video.videoWidth-sw)/2,sy=(video.videoHeight-sh)/2;
   const scale=Math.min(1,cap/Math.max(sw,sh));
   cv.width=Math.round(sw*scale);cv.height=Math.round(sh*scale);
@@ -22514,6 +22522,7 @@ function openStoryTextEditor(){
   const tool=(id,html,label,on)=>`<button class="story-te-tool${on?' on':''}" data-tool="${id}"
     onclick="storyTextTool('${id}')" aria-label="${label}">${html}</button>`;
   el.insertAdjacentHTML('beforeend',`<div class="story-text-editor" id="storyTextEditor">
+    <button class="story-te-close" onclick="exitStoryTextEditor()" aria-label="${L('خروج','Exit')}">✕</button>
     <button class="story-te-done" onclick="closeStoryTextEditor()">Done</button>
     <div class="story-te-size"><input type="range" id="storyTeSize" min="20" max="64" value="${t.size||34}"
       aria-label="${L('حجم النص','Text size')}"></div>
@@ -22596,6 +22605,14 @@ function closeStoryTextEditor(){
   if(window.__storyTeCleanup)window.__storyTeCleanup();
   const ed=document.getElementById('storyTextEditor');if(ed)ed.remove();
   renderStoryEditor();
+}
+/* ✕ inside the text editor: the editor's own ✕ sits under this overlay
+   and never receives the tap, so exit from here back to the camera,
+   exactly where the editor ✕ goes. */
+function exitStoryTextEditor(){
+  if(window.__storyTeCleanup)window.__storyTeCleanup();
+  const ed=document.getElementById('storyTextEditor');if(ed)ed.remove();
+  renderStoryCamera();
 }
 function openStoryLocationForm(ctx){
   const panel=storyPanel('storyLocationPanel',L('الموقع','Location'),`
