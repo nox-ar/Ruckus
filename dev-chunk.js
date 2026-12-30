@@ -1108,7 +1108,7 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="gumroadtest">
      <h2>${L('تجربة الدفع','Payment test','Prueba de pago','Teste de pagamento','Тест оплаты')}</h2>
      <p>${L('منتج تجربة بـ0 ريال يعطي عملة وحدة للحساب اللي ينكتب يوزره عند الدفع، عشان نتأكد إن التوصيل شغال.','A 0-riyal test product that gives one coin to the account whose username is entered at checkout, to verify delivery works.','Un producto de prueba de 0 riales que da una moneda a la cuenta cuyo usuario se escriba al pagar, para verificar la entrega.','Um produto de teste de 0 riais que dá uma moeda à conta cujo usuário for digitado no pagamento, para confirmar a entrega.','Тестовый товар за 0 риялов: даёт одну монету аккаунту, чей юзернейм указан при оплате, чтобы проверить доставку.')}</p>
-     <button class="btn gold" style="width:100%;border-radius:8px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">${L('ابدأ التجربة — 0 ريال','Start the test — 0 riyals','Iniciar la prueba — 0 riales','Iniciar o teste — 0 riais','Начать тест — 0 риялов')}</button>
+     ${isNativeAndroidApp()?'':`<button class="btn gold" style="width:100%;border-radius:8px;padding:14px" onclick="window.open('https://ruckusar.gumroad.com/l/gsmkwo?wanted=true&price=0'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">${L('ابدأ التجربة — 0 ريال','Start the test — 0 riyals','Iniciar la prueba — 0 riales','Iniciar o teste — 0 riais','Начать тест — 0 риялов')}</button>`}
    </div>
 
    <div class="dev-card danger" data-dev-section="maintenance">
