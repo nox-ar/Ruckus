@@ -1321,7 +1321,7 @@ function normalize(){
     category:POST_CATEGORIES.includes(p.category)?p.category:'',background:sanitizeBackground(p.background),coverMedia:sanitizeMedia(p.coverMedia),coverPoster:isImg(p.coverPoster)?p.coverPoster:'',coverDuration:Math.min(30,Math.max(0,+p.coverDuration||0)),inlineImage:isImg(p.inlineImage)?p.inlineImage:'',
     optionImages:Array.isArray(p.optionImages)?p.optionImages:[],pollDurationDays:[1,3,7,14,30].includes(+p.pollDurationDays)?+p.pollDurationDays:7,pollEndsAt:+p.pollEndsAt||0,
     blogBlocks:sanitizeBlogBlocks(p.blogBlocks),visibility:['everyone','members','followers'].includes(p.visibility)?p.visibility:'everyone',
-    expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
+    expiresAt:+p.expiresAt||0,gallery:sanitizeGallery(p.gallery),sensitive:['blood','artistic'].includes(p.sensitive)?p.sensitive:'none',imageFormat43:!!p.imageFormat43,keywords:sanitizeKeywords(p.keywords),infoFields:sanitizeInfoFields(p.infoFields),
     scheduledAt:+p.scheduledAt||0,publishedAt:+p.publishedAt||0,repAwarded:!!p.repAwarded,studioOrder:Number.isFinite(+p.studioOrder)?+p.studioOrder:0,wikiCatalog:sanitizeWikiCatalog(p.wikiCatalog),wikiCatalogCopyOf:Math.max(0,Math.trunc(+p.wikiCatalogCopyOf||0)),wikiContributors:Array.isArray(p.wikiContributors)?[...new Set(p.wikiContributors.map(x=>+x).filter(x=>Number.isInteger(x)&&x>0&&x!==p.authorId))].slice(0,100):[]});
     p.quizQuestions=sanitizeQuizQuestions(p.quizQuestions,{lenient:true}).questions;
     if(p.type==='quiz'&&!p.quizQuestions.length&&(p.options||[]).length>=2)
@@ -1338,7 +1338,7 @@ function normalize(){
     quizQuestions:sanitizeQuizQuestions(d.quizQuestions,{lenient:true}).questions,
     optionImages:Array.isArray(d.optionImages)?d.optionImages.map(x=>isImg(x)?x:''):[],pollDurationDays:[1,3,7,14,30].includes(+d.pollDurationDays)?+d.pollDurationDays:7,
     blogBlocks:sanitizeBlogBlocks(d.blogBlocks),visibility:['everyone','members','followers'].includes(d.visibility)?d.visibility:'everyone',
-    durationDays:[0,1,7,30].includes(+d.durationDays)?+d.durationDays:0,gallery:sanitizeGallery(d.gallery),keywords:sanitizeKeywords(d.keywords),
+    durationDays:[0,1,7,30].includes(+d.durationDays)?+d.durationDays:0,gallery:sanitizeGallery(d.gallery),sensitive:['blood','artistic'].includes(d.sensitive)?d.sensitive:'none',imageFormat43:!!d.imageFormat43,keywords:sanitizeKeywords(d.keywords),
     infoFields:sanitizeInfoFields(d.infoFields),scheduledAt:+d.scheduledAt||0,
     createdAt:d.createdAt||now(),updatedAt:d.updatedAt||d.createdAt||now()}));
   const normMsg=m=>{ if(m.quoteId===undefined)m.quoteId=null; m.type=m.type||'text'; m.sticker=m.sticker||''; m.audio=m.audio||''; m.duration=+m.duration||0; m.hidden=!!m.hidden; };
@@ -5162,7 +5162,7 @@ function sanitizeBlogBlocks(input){
   const out=[];
   for(const b of input.slice(0,30)){
     if(!b||typeof b!=='object')continue;
-    if(b.type==='image'){if(isSmallImg(b.image))out.push({id:clean(b.id,40)||('b'+out.length),type:'image',image:b.image});continue;}
+    if(b.type==='image'){if(isSmallImg(b.image)||isSafeHttpsImg(b.image))out.push({id:clean(b.id,40)||('b'+out.length),type:'image',image:b.image,caption:clean(b.caption,200)});continue;}
     const f=b.format||{};
     out.push({id:clean(b.id,40)||('b'+out.length),type:'text',text:clean(b.text,4000),
       format:{size:['normal','large','heading'].includes(f.size)?f.size:'normal',bold:!!f.bold,italic:!!f.italic,
@@ -5171,7 +5171,8 @@ function sanitizeBlogBlocks(input){
   return out;
 }
 function sanitizeGallery(input){
-  return (Array.isArray(input)?input:[]).filter(isSmallImg).slice(0,8);
+  return (Array.isArray(input)?input:[]).filter(v=>isSmallImg(v)||isSafeHttpsImg(v)
+    ||(typeof v==='string'&&v.length<900000&&/^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(v))).slice(0,8);
 }
 const PROFILE_FONTS=['default','alexandria','baloo','readex','serif','mono'];
 const sanitizeProfileFont=v=>PROFILE_FONTS.includes(v)?v:'default';
@@ -5252,6 +5253,12 @@ function richPostFields(body,type,existing){
     fields.visibility=['everyone','members','followers'].includes(body.visibility)?body.visibility:(ex.visibility||'everyone');
     const days=[0,1,7,30].includes(+body.durationDays)?+body.durationDays:null;
     fields.expiresAt=days===null?(ex.expiresAt||0):(days?now()+days*864e5:0);
+  }
+  if(type==='image'){
+    fields.gallery=body.gallery!==undefined?sanitizeGallery(body.gallery):(ex.gallery||[]);
+    fields.sensitive=['blood','artistic'].includes(body.sensitive)?body.sensitive
+      :(body.sensitive!==undefined?'none':(ex.sensitive||'none'));
+    fields.imageFormat43=body.imageFormat43!==undefined?!!body.imageFormat43:!!ex.imageFormat43;
   }
   if(type==='wiki'){
     fields.gallery=body.gallery!==undefined?sanitizeGallery(body.gallery):(ex.gallery||[]);
@@ -9422,6 +9429,19 @@ async function api(req,res,url){
     if(!storeReady) return send(res,503,dev?{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null}:{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
     if(!dev)return send(res,200,{ok:true,version:appVersion()},{'Cache-Control':'no-store'});
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled(),r2:{enabled:r2Enabled(),...r2Stats}},{'Cache-Control':'no-store'});
+  }
+  if(route==='gif-search'&&method==='GET'){
+    const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    const q=String(url.searchParams.get('q')||'funny').slice(0,80)||'funny';
+    try{
+      const api='https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&extension=gif&page_size=24&filter_dead=false';
+      const r=await fetch(api,{headers:{'User-Agent':'Ruckus/1.0 (+https://ruckusar.site)'},signal:AbortSignal.timeout(12000)});
+      if(!r.ok)throw new Error('openverse '+r.status);
+      const d=await r.json();
+      const images=(d.results||[]).map(x=>({thumb:x.thumbnail||x.url,full:x.url}))
+        .filter(x=>isSafeHttpsImg(x.full)&&isSafeHttpsImg(x.thumb)).slice(0,24);
+      return send(res,200,{images});
+    }catch(e){return send(res,502,{error:'تعذر جلب GIF — جرّب مرة ثانية'});}
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
@@ -13993,7 +14013,7 @@ async function redisCmd(cmd){
       if(!title&&!text&&type!=='image'&&!(rich.fields.blogBlocks||[]).length) return send(res,400,{error:'اكتب شيئًا'});
       if(type==='poll'&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
       if(type==='poll'&&hasDuplicatePollOptions(options)) return send(res,400,{error:DUPLICATE_POLL_OPTIONS_ERROR});
-      if(type==='image'&&!isImg(body.image)) return send(res,400,{error:'اختر صورة للمنشور أولًا'});
+      if(type==='image'&&!isImg(body.image)&&!(rich.fields.gallery||[]).length) return send(res,400,{error:'اختر صورة للمنشور أولًا'});
       if(type==='link'&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(link)) return send(res,400,{error:'الصق رابطًا صحيحًا يبدأ بـ http'});
       if(rich.fields.linkedWikiId){
         const linked=state.posts.find(x=>x.id===rich.fields.linkedWikiId&&x.type==='wiki'&&x.communityId===c.id);
@@ -14003,7 +14023,7 @@ async function redisCmd(cmd){
       const scheduled=type==='wiki'&&rich.fields.scheduledAt>now();
       const p={id:nextId('post'),communityId:c.id,authorId:me.id,type,title,body:text,options,
         correct:type==='quiz'?rich.fields.correct:-1,votes:[],pinned:false,
-        image:isImg(body.image)?body.image:'',link:type==='link'?link:'',featured:false,featuredAt:0,featuredUntil:0,hidden:false,
+        image:isImg(body.image)?body.image:((rich.fields.gallery||[])[0]||''),link:(type==='link'||type==='image'||type==='blog')?link:'',featured:false,featuredAt:0,featuredUntil:0,hidden:false,
         quizQuestions:[],optionImages:[],pollDurationDays:7,pollEndsAt:0,blogBlocks:[],visibility:'everyone',
         expiresAt:0,gallery:[],keywords:[],infoFields:[],scheduledAt:0,publishedAt:scheduled?0:now(),
         repAwarded:false,...rich.fields,createdAt:now()};
@@ -14252,7 +14272,7 @@ async function redisCmd(cmd){
       }
       p.title=title;p.body=text;
       if(body.image!==undefined)p.image=isImg(body.image)?body.image:'';
-      if(p.type==='link')p.link=link;
+      if(['link','image','blog'].includes(p.type)&&body.link!==undefined)p.link=link;
       Object.assign(p,rich.fields);
       if(p.type==='poll'){
         p.options=options;
@@ -15266,7 +15286,7 @@ async function redisCmd(cmd){
       blogBlocks:sanitizeBlogBlocks(body.blogBlocks),
       visibility:['everyone','members','followers'].includes(body.visibility)?body.visibility:'everyone',
       durationDays:[0,1,7,30].includes(+body.durationDays)?+body.durationDays:0,
-      gallery:sanitizeGallery(body.gallery),keywords:sanitizeKeywords(body.keywords),linkedWikiId:Math.max(0,Math.trunc(+body.linkedWikiId||0)),linkedWikiTitle:clean(body.linkedWikiTitle,120),
+      gallery:sanitizeGallery(body.gallery),sensitive:['blood','artistic'].includes(body.sensitive)?body.sensitive:'none',imageFormat43:!!body.imageFormat43,keywords:sanitizeKeywords(body.keywords),linkedWikiId:Math.max(0,Math.trunc(+body.linkedWikiId||0)),linkedWikiTitle:clean(body.linkedWikiTitle,120),
       infoFields:sanitizeInfoFields(body.infoFields),scheduledAt:+body.scheduledAt||0,updatedAt:now()};
     if(!fields.title&&!fields.body&&!fields.image&&!fields.link&&!fields.quizQuestions.length&&!fields.blogBlocks.length&&!fields.gallery.length)
       return send(res,400,{error:'المسودة فارغة'});
