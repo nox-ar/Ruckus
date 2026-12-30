@@ -10669,7 +10669,7 @@ async function redisCmd(cmd){
   if(guestRoom&&method==='GET'){
     const room=state.rooms.find(x=>x.id===+guestRoom[1]);
     const comm=room?state.communities.find(c=>c.id===room.communityId):null;
-    if(!room||!comm||room.archived||comm.archived||comm.privacy!=='public'||room.kind!=='chat'||isHiddenFromNonMembers(comm))
+    if(!room||!comm||room.archived||comm.archived||comm.privacy!=='public'||room.kind!=='chat'||isHiddenFromNonMembers(comm)||comm.searchable===false||(comm.listing&&comm.listing!=='listed'))
       return send(res,404,{error:'هذه الدردشة غير متاحة للمعاينة'});
     const slimAuthor=uid=>{
       const m=memberOf(uid,comm.id),v=m?memberView(m,null):publicUser(userById(uid),null);
@@ -11058,7 +11058,7 @@ async function redisCmd(cmd){
     const cids=ids('communityIds'),uids=ids('userIds');
     return send(res,200,{
       communities:cids.map(id=>state.communities.find(c=>c.id===id)).filter(c=>c&&canSeeCommunity(c,me&&me.id)&&inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&(activeMember(me.id,c.id)||isBannedMember(me.id,c.id))))).map(c=>communityView(c,me&&me.id)),
-      users:uids.map(id=>userById(id)).filter(u=>u&&!u.isTestBot&&userSection(u)===userSection(me)).map(u=>publicUser(u,me&&me.id)),posts:[]});
+      users:uids.map(id=>userById(id)).filter(u=>u&&!u.isTestBot&&!u.deletedAt&&!u.banned&&userSection(u)===userSection(me)).map(u=>publicUser(u,me&&me.id)),posts:[]});
   }
   if(route==='search'&&method==='GET'){
     const normSearch=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
@@ -11068,11 +11068,11 @@ async function redisCmd(cmd){
     if(scopeId&&(!scope||!me||!activeMember(me.id,scopeId)))return send(res,403,{error:'البحث داخل المجتمع للأعضاء فقط'});
     const memberIds=scope?new Set(state.memberships.filter(m=>m.communityId===scope.id&&isActiveMembership(m)).map(m=>m.userId)):null;
     return send(res,200,{scopeCommunityId:scopeId,
-      communities:state.communities.filter(c=>canSeeCommunity(c,me&&me.id)&&(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&(activeMember(me.id,c.id)||isBannedMember(me.id,c.id)))))&&normSearch(c.name+' '+(c.tagline||'')+' '+(c.slug||'')+' '+(c.topics||[]).join(' ')).includes(q.replace(/^.*\/c\//,''))).map(c=>communityView(c,me&&me.id)),
+      communities:state.communities.filter(c=>canSeeCommunity(c,me&&me.id)&&(scope?c.id===scope.id:inMySection(c,me)&&!c.archived&&(c.searchable!==false||(me&&(activeMember(me.id,c.id)||isBannedMember(me.id,c.id)))))&&normSearch(c.name+' '+(c.tagline||'')+' '+(c.description||'')+' '+(c.category||'')+' '+(c.slug||'')+' '+(c.topics||[]).join(' ')).includes(q.replace(/^.*\/c\//,'').split(/[/?#]/)[0])).slice(0,20).map(c=>communityView(c,me&&me.id)),
       /* Empty global query = the registered members list (newest
          first, test bots excluded) shown before typing. */
-      users:state.users.filter(u=>{if(u.isTestBot||!(scope?memberIds.has(u.id):userSection(u)===userSection(me)))return false;const m=scope?memberOf(u.id,scope.id):null;const gp=u.globalProfile||{};return normSearch([u.name,u.username,gp.name,m&&m.localName].filter(Boolean).join(' ')).includes(q);}).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,scope||q?20:100).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
-      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:inMySection(state.communities.find(c=>c.id===p.communityId),me))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&normSearch(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')).includes(q)).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
+      users:state.users.filter(u=>{if(u.isTestBot||u.deletedAt||u.banned||!(scope?memberIds.has(u.id):userSection(u)===userSection(me)))return false;const m=scope?memberOf(u.id,scope.id):null;const gp=u.globalProfile||{};return normSearch([u.name,u.username,gp.name,m&&m.localName].filter(Boolean).join(' ')).includes(q);}).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,scope||q?20:100).map(u=>scope?memberView(memberOf(u.id,scope.id),me.id):publicUser(u,me&&me.id)),
+      posts:state.posts.filter(p=>!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&(scope?p.communityId===scope.id:(inMySection(state.communities.find(c=>c.id===p.communityId),me)&&(()=>{const pc=state.communities.find(c=>c.id===p.communityId);return pc&&(pc.searchable!==false||(me&&(activeMember(me.id,pc.id)||isBannedMember(me.id,pc.id))));})()))&&!((state.communities.find(c=>c.id===p.communityId)||{}).archived)&&(!me||!hasBlocked(me.id,p.authorId))&&normSearch(p.title+' '+p.body+' '+(p.keywords||[]).join(' ')+' '+(p.infoFields||[]).map(f=>f.label+' '+f.value).join(' ')+' '+((p.blogBlocks||[]).map(b=>b.text||b.title||'').join(' '))+' '+((p.quizQuestions||[]).map(x=>x.question+' '+((x.options||[]).join(' '))).join(' '))+' '+(p.poll?p.poll.question+' '+((p.poll.options||[]).join(' ')):'')).includes(q)).sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0)).slice(0,20).map(p=>postView(p,me&&me.id,{list:true}))});
   }
   if(route==='profile/username-available'&&method==='GET'){
     if(needAuth())return;
@@ -11270,12 +11270,12 @@ async function redisCmd(cmd){
   }
   const um=route.match(/^users\/(\d+)(\/(follow|follows|wall|block))?$/);
   if(um){
-    const u=userById(+um[1]); if(!u) return send(res,404,{error:'المستخدم غير موجود'});
+    const u=userById(+um[1]); if(!u||u.deletedAt||u.banned) return send(res,404,{error:'المستخدم غير موجود'});
     if(!um[3]&&method==='GET'){
       const memberships=state.memberships.filter(m=>{if(m.userId!==u.id||!isActiveMembership(m))return false;const c=state.communities.find(x=>x.id===m.communityId);return c&&inMySection(c,me)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id)||isBannedMember(me.id,c.id))));}).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),globalProfile:globalProfileView(u,me&&me.id),memberships,
         posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&inMySection(state.communities.find(c=>c.id===p.communityId),me))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
-        wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
+        wall:state.wall.filter(w=>w.toId===u.id&&(!me||!eitherBlocked(me.id,w.fromId))).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
     }
     if(needAuth())return;
     if(um[3]==='follows'&&method==='GET'){
@@ -11348,7 +11348,8 @@ async function redisCmd(cmd){
     if(targetUserId===me.id) return send(res,400,{error:'ما تقدر تبلّغ عن نفسك'});
     let reportCommunityId=body.communityId?+body.communityId:null;
     if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);reportCommunityId=p?p.communityId:reportCommunityId;}
-    if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);const r=m?state.rooms.find(x=>x.id===m.roomId):null;reportCommunityId=r?r.communityId:reportCommunityId;}
+    if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);const r=m?state.rooms.find(x=>x.id===m.roomId):null;reportCommunityId=r?r.communityId:null;}
+    if(targetType==='user')reportCommunityId=null;
     const snap=(()=>{try{
       if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);return p?{title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id}:null;}
       if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);if(m)return{text:clean(m.body,300),link:'/#chat/'+reportCommunityId+'/'+m.roomId};
@@ -12210,7 +12211,7 @@ async function redisCmd(cmd){
   }
 
   // communities
-  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.filter(c=>inMySection(c,me)&&canSeeCommunity(c,me&&me.id)).map(c=>communityView(c,me&&me.id))});
+  if(route==='communities'&&method==='GET') return send(res,200,{communities:state.communities.filter(c=>inMySection(c,me)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id)||isBannedMember(me.id,c.id))))).map(c=>communityView(c,me&&me.id))});
   if(route==='communities'&&method==='POST'){
     if(needAuth())return;
     const name=clean(body.name,40); if(name.length<2) return send(res,400,{error:'اسم المجتمع قصير'});
@@ -12270,14 +12271,14 @@ async function redisCmd(cmd){
         leftMembers:canLookInside?state.memberships.filter(m=>m.communityId===c.id&&m.status==='left').map(m=>memberView(m,me&&me.id)).filter(Boolean):[],
         // Banned members stay openable by moderation (profile + ban bar +
         // unban) instead of vanishing from the community payload.
-        bannedMembers:me?state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean):[],
+        bannedMembers:(me&&cv.joined&&isLeader(me.id,c.id))?state.memberships.filter(m=>m.communityId===c.id&&m.status==='banned').map(m=>memberView(m,me.id)).filter(Boolean):[],
         // Bottom-nav red dots: real unread counts for this community only.
         unreadNotifications:me?state.notifications.filter(n=>n.toId===me.id&&n.communityId===c.id&&notificationListVisible(n)&&notifPostVisible(n,me.id)&&!n.read).length:0,
         dmUnread:me?state.dms.filter(d=>d.userIds.includes(me.id)&&((+d.communityId||null)===c.id||d.userIds.some(id=>{const u=userById(id);return u&&u.isAiBot;}))
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
-        live:(canLookInside&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
+        live:(cv.joined&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
     }
     if(sub==='online'&&method==='GET'){
       if(needAuth())return;
@@ -12328,7 +12329,7 @@ async function redisCmd(cmd){
       const targetM=memberOf(targetId,c.id),target=userById(targetId);
       if(!target||!targetM||targetM.status==='banned')return send(res,404,{error:'العضو غير موجود في هذا المجتمع'});
       const rep=targetM.rep,level=levelOf(rep),next=REP_LEVELS[level]||REP_LEVELS[19];
-      const postsCount=state.posts.filter(p=>p.authorId===targetId&&p.communityId===c.id).length;
+      const postsCount=state.posts.filter(p=>p.authorId===targetId&&p.communityId===c.id&&canSeePost(p,me.id)).length;
       const followers=state.follows.filter(f=>f.toId===targetId).length, streak=streakOf(targetM);
       const years=Math.floor((now()-targetM.joinedAt)/(365*864e5));
       const badges=[
@@ -12341,7 +12342,7 @@ async function redisCmd(cmd){
         {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
         {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
         {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
-      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:targetM.checkins||[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:targetM.badges||[],peakBadges:(targetM.peakBadges||[]).slice(),peakMilestones:Object.entries(sanitizePeakMilestones(c.peakMilestones)).map(([t,v])=>({threshold:+t,at:v.at})),
+      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:(targetId===me.id||isLeader(me.id,c.id))?(targetM.checkins||[]):[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:targetM.badges||[],peakBadges:(targetM.peakBadges||[]).slice(),peakMilestones:Object.entries(sanitizePeakMilestones(c.peakMilestones)).map(([t,v])=>({threshold:+t,at:v.at})),
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
         repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,20):[]});
     }
@@ -13541,7 +13542,7 @@ async function redisCmd(cmd){
        full post page (body, photos, comments) needs membership. */
     const comm=state.communities.find(c=>c.id===p.communityId);
     const myM=me?memberOf(me.id,p.communityId):null;
-    if(me&&p.authorId!==me.id&&!activeMember(me.id,p.communityId)
+    if((!me||p.authorId!==me.id)&&!(me&&activeMember(me.id,p.communityId))
       &&comm&&comm.privacy!=='closed'&&!comm.archived&&!(myM&&myM.status==='banned'))
       return send(res,403,{error:'لازم تنضم للمجتمع أول!',preview:true});
     if(me&&activeMember(me.id,p.communityId))markPostPresence(p.id,me.id);
@@ -14018,7 +14019,7 @@ async function redisCmd(cmd){
         return send(res,403,{error:'أنت مكتوم في هذه الغرفة'});
       if(hasBlocked(me.id,msg.authorId))return send(res,404,{error:'الرسالة غير موجودة'});
     }else if(dmConv){
-      if(!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+      if(!dmConv.userIds.includes(me.id)||!dmAccepted(dmConv)||dmHasLeft(dmConv,me.id))return send(res,404,{error:'الرسالة غير موجودة'});
       const otherId=dmConv.userIds.find(id=>id!==me.id);
       if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
     }else if(pgConv){
@@ -14054,7 +14055,7 @@ async function redisCmd(cmd){
         return send(res,403,{error:'انضم للشات أولًا'});
       if(hasBlocked(me.id,msg.authorId))return send(res,404,{error:'الرسالة غير موجودة'});
     }else if(dmConv){
-      if(!dmConv.userIds.includes(me.id))return send(res,404,{error:'الرسالة غير موجودة'});
+      if(!dmConv.userIds.includes(me.id)||!dmAccepted(dmConv)||dmHasLeft(dmConv,me.id))return send(res,404,{error:'الرسالة غير موجودة'});
       const otherId=dmConv.userIds.find(id=>id!==me.id);
       if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
     }else if(pgConv){
@@ -14109,7 +14110,7 @@ async function redisCmd(cmd){
         return send(res,403,{error:'أنت مكتوم في هذه الغرفة'});
       if(hasBlocked(me.id,msg.authorId))return send(res,404,{error:'التصويت غير موجود'});
     }else if(dmConv){
-      if(!dmConv.userIds.includes(me.id))return send(res,404,{error:'التصويت غير موجود'});
+      if(!dmConv.userIds.includes(me.id)||!dmAccepted(dmConv)||dmHasLeft(dmConv,me.id))return send(res,404,{error:'التصويت غير موجود'});
       const otherId=dmConv.userIds.find(id=>id!==me.id);
       if(eitherBlocked(me.id,otherId))return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
     }else return send(res,404,{error:'التصويت غير موجود'});
@@ -14336,7 +14337,7 @@ async function redisCmd(cmd){
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const results=visibleRoomMessages(room,me.id)
-        .filter(m=>!bannedMaskedFor(m.authorId,room.communityId,me.id)&&(m.body||'').toLowerCase().includes(q))
+        .filter(m=>!bannedMaskedFor(m.authorId,room.communityId,me.id)&&normSearchText(msgSearchText(m)).includes(normSearchText(q)))
         .slice(-100).reverse().map(m=>msgView(m,me.id));
       return send(res,200,{results});
     }
@@ -14707,7 +14708,7 @@ async function redisCmd(cmd){
       try{await persistNow();}catch(e){save(0,150);return send(res,503,{error:'جارٍ تحديث الخادم — أعد الإرسال'});} /* ack only after the message is durable: a restart/deploy in the save window used to lose it and reuse its id */
       const aiBot=aiBotUser();
       const supportBotTurn=!!(supportSession&&supportSession.status==='bot'&&parsed.type==='text');
-      if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(supportBotTurn||mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
+      if(aiBot&&room.botsEnabled!==false&&parsed.type==='text'&&(!isSupportRoom(room)||supportBotTurn)&&(supportBotTurn||mentions.some(m=>m.userId===aiBot.id)||(quote&&quote.authorId===aiBot.id))){
         const history=supportBotTurn
           ?aiHistory(supportSessionMessages(supportSession),aiBot,room.communityId)
           :aiHistory(state.messages.filter(m=>m.roomId===room.id),aiBot,room.communityId);
@@ -14939,12 +14940,12 @@ async function redisCmd(cmd){
     if(sub==='favorites'&&method==='GET'){
       if(!pgActive(g,me.id))return send(res,403,{error:'اقبل الدعوة أولًا'});
       const favIds=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.privateGroupId===g.id).map(f=>f.messageId));
-      return send(res,200,{messages:(g.messages||[]).filter(m=>favIds.has(m.id)&&!m.deleted).slice(-100).reverse().map(m=>pgMsgView(m,me.id,g))});
+      return send(res,200,{messages:(g.messages||[]).filter(m=>favIds.has(m.id)&&!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0)).slice(-100).reverse().map(m=>pgMsgView(m,me.id,g))});
     }
     if(sub==='search'&&method==='GET'){
       if(!pgActive(g,me.id))return send(res,403,{error:'اقبل الدعوة أولًا'});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
-      const results=q?(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&String(m.body||'').toLowerCase().includes(q))
+      const nq=normSearchText(q);const results=q?(g.messages||[]).filter(m=>!m.deleted&&!m.hidden&&!hasBlocked(me.id,m.authorId)&&m.id>(mem.clearedBeforeId||0)&&normSearchText(msgSearchText(m)).includes(nq))
         .slice(-50).reverse().map(m=>pgMsgView(m,me.id,g)):[];
       return send(res,200,{results});
     }
@@ -15324,7 +15325,7 @@ async function redisCmd(cmd){
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const sValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
-      return send(res,200,{results:conv.messages.filter(m=>!m.deleted&&m.id>(dmPref(me.id,other.id,false,scopeCid).clearedBeforeId||0)&&(m.body||'').toLowerCase().includes(q))
+      return send(res,200,{results:conv.messages.filter(m=>!m.deleted&&m.id>(dmPref(me.id,other.id,false,scopeCid).clearedBeforeId||0)&&normSearchText(msgSearchText(m)).includes(normSearchText(q)))
         .slice(-100).reverse().map(m=>dmMsgView(m,sValid))});
     }
     if(method==='GET'&&!dm[3]){
@@ -15349,7 +15350,7 @@ async function redisCmd(cmd){
           ||(m.storyReply&&+m.storyReply.userId===me.id)))
         :conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0));
       const page=pageMessages(visibleDm,url);
-      const firstUnread=(conv.messages.find(m=>!m.deleted&&m.authorId!==me.id&&!m.read)||{}).id||0;
+      const firstUnread=(visibleDm.find(m=>m.authorId!==me.id&&!m.read)||{}).id||0;
       const wantRead=url.searchParams.get('read')!=='0'
         &&!url.searchParams.get('before')&&!url.searchParams.get('around');
       if(wantRead&&!pendingForMe&&!url.searchParams.get('after')){const upto=page.latestId||0;let readChanged=false;
@@ -15359,13 +15360,13 @@ async function redisCmd(cmd){
         latestId:page.latestId,totalLatestId:page.totalLatestId,firstUnreadId:firstUnread,
         typing:typingUsers(dmKey,me.id),
         readUpTo:conv.messages.filter(m=>!m.deleted&&m.authorId===me.id&&m.read).reduce((mx,m)=>Math.max(mx,m.id),0),
-        unread:conv.messages.filter(m=>!m.deleted&&m.authorId!==me.id&&!m.read).length,
+        unread:visibleDm.filter(m=>m.authorId!==me.id&&!m.read).length,
         deletedIds:conv.messages.filter(m=>m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),rxNow:now()};
       const validCtx=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       if(url.searchParams.get('lite')==='1')
         return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
-          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(visibleDm,+url.searchParams.get('rxAfter')||0),
-          pollUpdates:pollUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,+url.searchParams.get('plAfter')||0),
+          reactionUpdates:reactionUpdatesView(visibleDm,me.id,validCtx,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(visibleDm,+url.searchParams.get('rxAfter')||0),
+          pollUpdates:pollUpdatesView(visibleDm,me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
       const otherMem=validCtx?memberOf(other.id,validCtx):null;
@@ -15756,6 +15757,8 @@ function pgEligible(inviterId,targetId){
 }
 function pgMember(g,uid){return (g.members||[]).find(m=>m.userId===uid)||null;}
 function pgActive(g,uid){const m=pgMember(g,uid);return !!m&&(m.status==='owner'||m.status==='member');}
+const normSearchText=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+const msgSearchText=m=>[m.body||'',m.transcript||'',m.poll?m.poll.question+' '+((m.poll.options||[]).join(' ')):''].join(' ');
 function pgMsgView(m,meId,g){
   const q=m.quoteId?(g.messages||[]).find(x=>x.id===m.quoteId):null;
   const mem=pgMember(g,meId);
@@ -15856,7 +15859,7 @@ function algoliaCommunityRecord(c){
   const visible=!c.archived&&c.searchable!==false&&!isHiddenFromNonMembers(c);
   return {objectID:String(c.id),id:c.id,name:c.name||'',tagline:c.tagline||'',slug:c.slug||'',topics:c.topics||[],category:c.category||'',section:communitySection(c),visibility:visible?'public':'members',memberIds,archived:!!c.archived};
 }
-function algoliaUserRecord(u){return {objectID:String(u.id),id:u.id,name:u.name||'',username:u.username||'',section:userSection(u),visibility:'public',memberIds:[],createdAt:+u.createdAt||0};}
+function algoliaUserRecord(u){return {objectID:String(u.id),id:u.id,name:u.name||'',globalName:(u.globalProfile&&u.globalProfile.name)||'',username:u.username||'',section:userSection(u),visibility:'public',memberIds:[],createdAt:+u.createdAt||0};}
 let algoliaSyncTimer=null,algoliaSyncing=false,algoliaAgain=false,algoliaLastHash='';
 function scheduleAlgoliaSync(delay=1500){
   if(!algoliaEnabled()||!storeReady)return;
@@ -15871,8 +15874,8 @@ async function syncAlgolia(force=false){
   if(!force&&hash===algoliaLastHash)return true;
   algoliaSyncing=true;
   try{
-    for(const [index,records,attrs] of [[ALGOLIA_COMMUNITIES,communities,['name','slug','tagline','topics','category']],[ALGOLIA_USERS,users,['name','username']]]){
-      await algoliaReq('/1/indexes/'+encodeURIComponent(index)+'/settings','PUT',{searchableAttributes:attrs,attributesForFaceting:['filterOnly(section)','filterOnly(visibility)','filterOnly(memberIds)'],customRanking:['desc(createdAt)']});
+    for(const [index,records,attrs] of [[ALGOLIA_COMMUNITIES,communities,['name','slug','tagline','topics','category']],[ALGOLIA_USERS,users,['name','globalName','username']]]){
+      await algoliaReq('/1/indexes/'+encodeURIComponent(index)+'/settings','PUT',{searchableAttributes:attrs,attributesForFaceting:['filterOnly(section)','filterOnly(visibility)','filterOnly(memberIds)'],attributesToRetrieve:['id'],unretrievableAttributes:['memberIds'],customRanking:['desc(createdAt)']});
       // replaceAllObjects via batch clear+add in chunks (small data set)
       const reqs=[{action:'clear'},...records.map(body=>({action:'addObject',body}))];
       for(let i=0;i<reqs.length;i+=500)
