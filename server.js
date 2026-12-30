@@ -2529,6 +2529,23 @@ function stateJsonForPersist(){
   return JSON.stringify(state,(k,v)=>
     (typeof v==='number'&&VOLATILE_STAMPS.has(k))?Math.floor(v/300000)*300000:v);
 }
+/* Partial persistence (2026-12-30): only top-level state keys whose
+   content hash changed are shipped, merged server-side with
+   data = (data - deleted) || patch under the same rev guard, so a
+   chat message no longer re-uploads the whole document. Semantics
+   are identical to the full write; the first write after boot (no
+   key hashes yet) and any partial failure fall back to the full
+   document. Local-file mode keeps the full write (small dev state). */
+let lastKeyHashes=null;
+function stateKeyJsons(){
+  const out=new Map();
+  for(const k of Object.keys(state)){
+    const j=JSON.stringify(state[k],(kk,v)=>
+      (typeof v==='number'&&VOLATILE_STAMPS.has(kk))?Math.floor(v/300000)*300000:v);
+    if(j!==undefined)out.set(k,j);
+  }
+  return out;
+}
 async function persistState(){
   if(persisting){persistAgain=true;return;}
   persisting=true;
@@ -2537,6 +2554,35 @@ async function persistState(){
       persistAgain=false;
       extractStateImages(); extractScreenMedia();
       await persistImages(); await persistScreenMedia(); // media first: state refs must never dangle
+      if(pool&&lastKeyHashes){
+        if(stateSuperseded){const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;}
+        const keyJsons=stateKeyJsons();
+        const patchParts=[];const nextHashes=new Map();let patchBytes=2;
+        for(const [k,j] of keyJsons){
+          const h=crypto.createHash('sha256').update(j).digest('hex');
+          nextHashes.set(k,h);
+          if(lastKeyHashes.get(k)!==h){patchParts.push(JSON.stringify(k)+':'+j);patchBytes+=Buffer.byteLength(j)+k.length+4;}
+        }
+        const deleted=[...lastKeyHashes.keys()].filter(k=>!keyJsons.has(k));
+        if(!patchParts.length&&!deleted.length){neonStats.skipped++;continue;}
+        try{
+          const wr=await pool.query('UPDATE app_state SET data=(data-$3::text[])||$1::jsonb, rev=rev+1 WHERE id=1 AND rev=$2 RETURNING rev',
+            ['{'+patchParts.join(',')+'}',stateRev,deleted]);
+          if(!wr.rows.length){
+            stateSuperseded=true;
+            console.error('persist skipped: a newer instance owns app_state (rev moved past '+stateRev+'); this instance will no longer write state');
+            const e=new Error('state superseded by a newer instance');e.code='STATE_SUPERSEDED';throw e;
+          }
+          stateRev=+wr.rows[0].rev||stateRev+1;
+          neonStats.writes++;neonStats.writeBytes+=patchBytes;neonStats.stateBytes=patchBytes;
+          lastKeyHashes=nextHashes;lastPersistedHash='partial';scheduleAlgoliaSync();
+          continue;
+        }catch(e){
+          if(e.code==='STATE_SUPERSEDED')throw e;
+          console.error('partial persist failed, falling back to full write:',e.message);
+          lastKeyHashes=null; // full write below re-seeds the hashes
+        }
+      }
       const json=stateJsonForPersist(); neonStats.stateBytes=Buffer.byteLength(json);
       const hash=crypto.createHash('sha256').update(json).digest('hex');
       if(hash===lastPersistedHash){neonStats.skipped++;continue;} // presence-only churn: nothing durable changed
@@ -2550,6 +2596,7 @@ async function persistState(){
         }
         stateRev=+wr.rows[0].rev||stateRev+1;
         neonStats.writes++;neonStats.writeBytes+=neonStats.stateBytes;
+        lastKeyHashes=new Map([...stateKeyJsons()].map(([k,j])=>[k,crypto.createHash('sha256').update(j).digest('hex')]));
       }
       else await fs.promises.writeFile(DATA_FILE,json);
       lastPersistedHash=hash; scheduleAlgoliaSync();
@@ -8185,12 +8232,12 @@ let indexCache=null;
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
 let appVersionCache=null,appVersionCheckedAt=0;
-const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','story-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
+const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','story-chunk.js','editors-chunk.js','chat-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
 /* Per-asset content hash: each asset URL is pinned to ITS OWN hash,
    so a server-only (or CSS-only) deploy no longer busts the cache
    of every other asset. appVersion() stays the deploy identity
    for health/update checks. */
-const CHUNK_FILES={store:'store-chunk.js',games:'games-chunk.js',rcm:'rcm-chunk.js',dev:'dev-chunk.js',intro:'intro-chunk.js',intros:'intros-chunk.js',maint:'maint-chunk.js',maint2:'maint2-chunk.js',story:'story-chunk.js'};
+const CHUNK_FILES={store:'store-chunk.js',games:'games-chunk.js',rcm:'rcm-chunk.js',dev:'dev-chunk.js',intro:'intro-chunk.js',intros:'intros-chunk.js',maint:'maint-chunk.js',maint2:'maint2-chunk.js',story:'story-chunk.js',editors:'editors-chunk.js',chat:'chat-chunk.js'};
 const assetVersionCache=new Map();
 function assetVersion(file){
   try{
@@ -36456,7 +36503,7 @@ const STATIC_ROUTES={'/app.js':'app.js','/app.css':'app.css',
   '/chunk/rcm.js':'rcm-chunk.js','/chunk/dev.js':'dev-chunk.js',
   '/chunk/intro.js':'intro-chunk.js','/chunk/intros.js':'intros-chunk.js',
   '/chunk/maint.js':'maint-chunk.js','/chunk/maint2.js':'maint2-chunk.js',
-  '/chunk/story.js':'story-chunk.js'};
+  '/chunk/story.js':'story-chunk.js','/chunk/editors.js':'editors-chunk.js','/chunk/chat.js':'chat-chunk.js'};
 const staticAssetCache=new Map();
 function staticAssetEtag(route,file){
   const st=fs.statSync(file);
@@ -36834,7 +36881,14 @@ http.createServer(async(req,res)=>{
   /* Baseline CSP: inline app script/style still allowed (single-page
      app), but plugins, base-tag hijack, framing and form exfiltration
      are closed, and objects/embeds can never execute. */
-  res.setHeader('Content-Security-Policy',"default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'");
+  /* Tightened gradually (2026-12-30): script/style/connect/frame/font
+     are allowlisted to the services the app actually loads (Google
+     sign-in, Turnstile, AdSense, PostHog, Cloudflare analytics,
+     Algolia, fonts, YouTube/Twitch/Kick/Spotify/SoundCloud embeds).
+     img/media stay https: because member content legitimately points
+     at arbitrary image/video hosts; inline script/style stay until
+     the single-page app drops inline handlers. */
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://adservice.google.com https://static.cloudflareinsights.com https://eu-assets.i.posthog.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://eu.i.posthog.com https://cloudflareinsights.com https://*.algolia.net https://*.algolianet.com https://accounts.google.com https://challenges.cloudflare.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://ik.imagekit.io wss:; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://player.twitch.tv https://player.kick.com https://open.spotify.com https://w.soundcloud.com https://*.googlesyndication.com https://*.doubleclick.net https://ruckusar.gumroad.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://ruckusar.gumroad.com; frame-ancestors 'self'");
   const url=new URL(req.url,'http://localhost');
   const origin=appOrigin(req);
   if(origin){
