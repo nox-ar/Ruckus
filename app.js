@@ -1021,6 +1021,7 @@ layers:'<path d="m12 3.4 8.4 4.6L12 12.6 3.6 8Z" fill="currentColor" fill-opacit
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/>',
 alert:'<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
 eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/>',
+'eye-visitor':'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="10.4" r="1.8" style="fill:currentColor" stroke="none"/><path d="M8.4 16.4c.7-2 2-3 3.6-3s2.9 1 3.6 3"/>',
 palette:'<path d="M12 3a9 9 0 1 0 0 18c3 0 1-3 2.5-4.5S21 17 21 12c0-5-4-9-9-9Z"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="currentColor"/>',
 grip:'<path d="M4 8h16M4 12h16M4 16h16"/>',
 ruler:'<rect x="2.8" y="9" width="18.4" height="6.4" rx="1.6" transform="rotate(-24 12 12)"/><path d="m7.2 13.8 1.4-2.4M10.6 12.2l1.4-2.4M14 10.6l1.4-2.4"/>',
@@ -15766,7 +15767,7 @@ function recordProfileVisit(uid,cid=null){
   post('/api/profile/visit',{userId:uid,communityId:cid||null}).catch(()=>{});
 }
 function profileVisitorsBtn(count,cls='',cid=null){
-  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors data-visitors-scope="${cid||'global'}" aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors(${cid||'null'})">${icon('eye',20)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
+  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors data-visitors-scope="${cid||'global'}" aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors(${cid||'null'})">${icon('eye-visitor',24)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
 }
 function visitTimeLabel(ts){
   if(!ts)return '';
