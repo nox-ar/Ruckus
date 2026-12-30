@@ -3122,6 +3122,9 @@ function fetchJson(url,headers={}){
   });
 }
 const normalizeUsername=v=>'@'+String(v||'').trim().replace(/^@+/,'').toLowerCase();
+const RESERVED_USERNAMES=new Set(['@ruckus','@ruckusar','@ruckus_official','@aqeel','@nox','@admin','@support','@official','@jojo','@jojo_ai','@ruckus_ai','@muse_qa_20261222_1531']);
+const usernameReserved=(name,uid)=>RESERVED_USERNAMES.has(normalizeUsername(name))
+  &&!state.users.some(u=>u.id===uid&&normalizeUsername(u.username)===normalizeUsername(name));
 const validUsername=v=>/^@[a-z0-9_]{3,24}$/.test(v);
 function hashPass(p,s){return crypto.scryptSync(p,s,64).toString('hex');}
 /* App settings (gear beside the global-profile menu): font size, reduce
@@ -6206,6 +6209,8 @@ function notifyRoomMessage(room,msg,author){
   const authorNick=nicknameOf(author.id,room.communityId);
   state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&m.userId!==author.id).forEach(m=>{
     if(eitherBlocked(author.id,m.userId))return;
+    if(isSupportRoom(room)&&msg.supportForUserId
+       &&m.userId!==msg.supportForUserId&&!isSupportStaff(m.userId,room))return;
     const u=userById(m.userId); if(!u)return;
     const pref=roomPref(m.userId,room.id);
     const mentioned=(msg.mentions||[]).some(x=>x.userId===m.userId);
@@ -7390,7 +7395,10 @@ function privateMediaMap(){
   if(Date.now()-privMediaCache.at<30000)return privMediaCache.map;
   const pub=new Set();
   for(const coll of [state.messages,state.posts,state.communities,state.rooms,state.users])
-    for(const item of (coll||[]))mediaHashesIn(item,pub);
+    for(const item of (coll||[])){
+      if(item&&(item.deleted||item.hidden||item.clearedAll))continue;
+      mediaHashesIn(item,pub);
+    }
   const map=new Map();
   const add=(hashes,users)=>{for(const h of hashes){if(pub.has(h))continue;
     if(!map.has(h))map.set(h,new Set());users.forEach(u=>map.get(h).add(u));}};
@@ -7402,6 +7410,17 @@ function privateMediaMap(){
     const users=(g.members||[]).filter(m=>m.status==='owner'||m.status==='member').map(m=>m.userId);
     for(const m of (g.messages||[]))if(!m.deleted)add(mediaHashesIn(m),users);
   }
+  /* Community/archived story media, support tickets and drafts are
+     private too: a leaked /img link must not open them signed-out. */
+  for(const st of (state.stories||[])){
+    if(!st.communityId&&!st.archivedAt)continue;
+    const users=st.archivedAt?[st.userId]
+      :[st.userId,...state.memberships.filter(m=>m.communityId===st.communityId&&isActiveMembership(m)).map(m=>m.userId)];
+    add(mediaHashesIn(st),users);
+  }
+  const staffIds=state.users.filter(u=>u.supportTeam||isDeveloperAccount(u)).map(u=>u.id);
+  for(const t of (state.supportTickets||[]))add(mediaHashesIn(t),[t.userId,...staffIds]);
+  for(const d of (state.drafts||[]))add(mediaHashesIn(d),[d.userId||d.authorId].filter(Boolean));
   privMediaCache={at:Date.now(),map};
   return map;
 }
@@ -7409,7 +7428,7 @@ function privateMediaAllowed(hash,req){
   if((state.revokedMedia||[]).includes(hash))return false;
   const users=privateMediaMap().get(hash);
   if(!users)return true; /* public media */
-  try{return savedSessions(req).some(x=>users.has(x.user.id));}catch(e){return false;}
+  try{const active=savedSessions(req)[0];return !!active&&users.has(active.user.id)&&!active.user.banned&&!active.user.deletedAt;}catch(e){return false;}
 }
 function isPrivateMedia(hash){return privateMediaMap().has(hash);}
 
@@ -8583,6 +8602,14 @@ function applyGameMove(match,me,move){
    blocked either way hides them. Old written "story" posts are a
    separate post type and stay untouched. */
 const STORY_TTL_MS=24*3600e3;
+const storyRate=new Map();
+function storyRateHit(key,limit,windowMs){
+  const t=now(),arr=(storyRate.get(key)||[]).filter(x=>t-x<windowMs);
+  if(arr.length>=limit){storyRate.set(key,arr);return true;}
+  arr.push(t);storyRate.set(key,arr);
+  if(storyRate.size>5000)for(const [k,v] of storyRate)if(!v.some(x=>t-x<windowMs))storyRate.delete(k);
+  return false;
+}
 const STORY_FILTERS=['none','warm','cool','mono','vivid','fade','noir','1977','aden','amaro','ashby','brannan','brooklyn','charmes','clarendon','crema','dogpatch','earlybird','gingham','ginza','hefe','helena','hudson','inkwell','juno','kelvin','lark','lofi','ludwig','maven','mayfair','moon','nashville','perpetua','poprocket','reyes','rise','sierra','skyline','slumber','stinson','sutro','toaster','valencia','vesper','walden','willow','xpro-ii'];
 const STORY_FONTS=['modern','classic','signature','editor','poster','bubble','deco','typewriter','strong','default','bold','round','mono'];
 /* Instagram-style layout grids: template id -> cell count. Legacy
@@ -8596,9 +8623,24 @@ function storyLayoutId(raw){
 }
 function pruneStories(){
   if(!Array.isArray(state.stories))state.stories=[];
-  const t=now(),before=state.stories.length;
-  state.stories=state.stories.filter(x=>x&&(x.archivedAt||+x.expiresAt>t));
-  if(state.stories.length!==before)save(60000,60000);
+  const t=now();let changed=false;
+  /* Instagram: expired stories move to the archive, not deletion. */
+  for(const x of state.stories){
+    if(x&&!x.archivedAt&&+x.expiresAt<=t){x.archivedAt=+x.expiresAt||t;changed=true;}
+  }
+  const byUser=new Map();
+  for(const x of state.stories){
+    if(!x||!x.archivedAt)continue;
+    if(!byUser.has(x.userId))byUser.set(x.userId,[]);
+    byUser.get(x.userId).push(x);
+  }
+  const drop=new Set();
+  for(const list of byUser.values()){
+    list.sort((a,b)=>b.archivedAt-a.archivedAt);
+    for(const x of list.slice(100))drop.add(x);
+  }
+  if(drop.size){state.stories=state.stories.filter(x=>!drop.has(x));changed=true;}
+  if(changed)save(60000,60000);
   /* Countdown reminders fire even after the story itself expires. */
   if(Array.isArray(state.storyCountdowns)){
     let changed=false;
@@ -8779,7 +8821,7 @@ function storyView(st,me){
   return {id:st.id,userId:st.userId,communityId:+st.communityId||null,author:storyAuthorView(userById(st.userId),me&&me.id),
     items:st.items,layout:st.layout,filter:st.filter,text:st.text||null,
     caption:st.caption||'',muted:!!st.muted,
-    music:st.music||null,mentions:st.mentions||[],
+    music:st.music||null,
     stickers:(st.stickers||[]).map(x=>storyStickerView(x,st,me)),
     drawStrokes:st.drawStrokes||[],
     createdAt:st.createdAt,expiresAt:st.expiresAt,archived:!!st.archivedAt,archivedAt:st.archivedAt||null,
@@ -8790,7 +8832,7 @@ function storyView(st,me){
         const a=storyAuthorView(u,me.id);
         return {...a,liked:(st.likes||[]).includes(id)};})
       .filter(Boolean)
-      .sort((a,b)=>(b.liked?1:0)-(a.liked?1:0)):undefined,
+      .sort((a,b)=>(b.liked?1:0)-(a.liked?1:0)).slice(0,500):undefined,
     seen:!!me&&(st.views||[]).includes(me.id),mine:!!me&&st.userId===me.id};
 }
 function sanitizeStoryItems(raw,layout){
@@ -10264,7 +10306,7 @@ async function redisCmd(cmd){
     const salt=crypto.randomBytes(16).toString('hex');
     let username=normalizeUsername(body.username||email.split('@')[0].replace(/[^a-z0-9_]/gi,'_'));
     if(!validUsername(username)) username='@user'+(state.seq.user+1);
-    if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',errorCode:'username_taken',field:'username'});
+    if(usernameReserved(username)||state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',errorCode:'username_taken',field:'username'});
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,profileSetupPending:true,profileSetupAt:0,language:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',section:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
@@ -10593,7 +10635,7 @@ async function redisCmd(cmd){
       const {id,name,localName,username,avatar,color,accent,accentLocal,frame,frameLocal,plus,level,role,profileReset}=v;
       return {id,name,localName:localName||'',username:username||'',avatar:avatar||'',color,accent,accentLocal:accentLocal||'',frame,frameLocal:frameLocal||'',plus:!!plus,level:level||1,role:role||null,profileReset:!!profileReset};
     };
-    const msgs=visibleRoomMessages(room,null).slice(-50).map(m=>{
+    const msgs=visibleRoomMessages(room,null).filter(m=>!bannedMaskedFor(m.authorId,comm.id,null)).slice(-50).map(m=>{
       const q=m.quoteId?state.messages.find(x=>x.id===m.quoteId):null;
       return {id:m.id,authorId:m.authorId,type:m.type||'text',
         body:m.type==='view-once'?'':(m.body||''),
@@ -10603,7 +10645,7 @@ async function redisCmd(cmd){
         author:slimAuthor(m.authorId),
         poll:pollView(m,null),
         reactions:reactionsView(m,null,comm.id).map(r=>({emoji:r.emoji,count:r.count})),
-        quote:q?{id:q.id,body:(q.deleted||q.clearedAll||q.hidden)?'رسالة محذوفة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,comm.id)}:null};
+        quote:q?{id:q.id,body:(q.deleted||q.clearedAll||q.hidden||bannedMaskedFor(q.authorId,comm.id,null))?'رسالة محذوفة':q.body,authorId:q.authorId,authorName:nicknameOf(q.authorId,comm.id)}:null};
     });
     return send(res,200,{guest:true,
       room:{id:room.id,communityId:comm.id,name:room.name,cover:room.cover||'',
@@ -10693,6 +10735,7 @@ async function redisCmd(cmd){
     if(needAuth())return;
     if(isRuckusOfficial(me))return send(res,403,{error:'حساب التطبيق الرسمي ما ينزّل ستوري'});
     pruneStories();
+    if(storyRateHit('pub:'+me.id,20,3600e3))return send(res,429,{error:'نزّلت ستوريات كثيرة — انتظر شوي'});
     const mine=state.stories.filter(x=>x.userId===me.id&&!x.archivedAt);
     if(mine.length>=30)return send(res,429,{error:'وصلت حد الستوريات اليوم — احذف واحدًا أولًا'});
     const layout=storyLayoutId(body.layout);
@@ -10768,6 +10811,7 @@ async function redisCmd(cmd){
       if(mine)return send(res,400,{error:'هذا سؤالك — الإجابات عندك'});
       const text=clean(body.value,200);
       if(!text)return send(res,400,{error:'اكتب إجابة أولًا'});
+      if(storyRateHit('ans:'+me.id+':'+st.id,10,3600e3))return send(res,429,{error:'إجابات كثيرة — انتظر شوي'});
       stk.answers=(stk.answers||[]).filter(a=>a.userId!==me.id);
       stk.answers.push({userId:me.id,username:me.username||'',text,at:now()});
       stk.answers=stk.answers.slice(-200);
@@ -10807,8 +10851,13 @@ async function redisCmd(cmd){
       return send(res,200,{ok:true,archived:true});
     }
     if(storyAct[2]==='unarchive'){
+      const active=state.stories.filter(x=>x.userId===me.id&&!x.archivedAt&&+x.expiresAt>now());
+      if(st.archivedAt&&active.length>=30)
+        return send(res,400,{error:'عندك 30 ستوري نشط — انتظر ينتهي واحد'});
+      if(st.archivedAt&&storyRateHit('unarch:'+me.id,20,24*3600e3))
+        return send(res,429,{error:'إلغاء أرشفة كثير اليوم — انتظر'});
       st.archivedAt=null;
-      if(+st.expiresAt<=now())st.expiresAt=now()+STORY_TTL_MS;
+      st.expiresAt=now()+STORY_TTL_MS;
       await persistNow();
       return send(res,200,{ok:true,archived:false,story:storyView(st,me)});
     }
@@ -10988,7 +11037,7 @@ async function redisCmd(cmd){
     const username=normalizeUsername(url.searchParams.get('username')||'');
     const valid=validUsername(username);
     const mine=valid&&normalizeUsername(me.username)===username;
-    const taken=valid&&!mine&&state.users.some(u=>u.id!==me.id&&normalizeUsername(u.username)===username);
+    const taken=valid&&!mine&&(usernameReserved(username,me.id)||state.users.some(u=>u.id!==me.id&&normalizeUsername(u.username)===username));
     return send(res,200,{username,valid,mine,available:valid&&!taken});
   }
   // profile (global)
@@ -11004,7 +11053,7 @@ async function redisCmd(cmd){
     if(body.username!==undefined){
       nextUsername=normalizeUsername(body.username);
       if(!validUsername(nextUsername))return send(res,400,{error:'اسم المستخدم الأساسي: 3-24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _',field:'username'});
-      if(state.users.some(u=>u.id!==me.id&&normalizeUsername(u.username)===nextUsername))
+      if(usernameReserved(nextUsername,me.id)||state.users.some(u=>u.id!==me.id&&normalizeUsername(u.username)===nextUsername))
         return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',field:'username'});
     }
     if(body.frame!==undefined){
@@ -11226,16 +11275,26 @@ async function redisCmd(cmd){
   }
   if(route==='report'&&method==='POST'){
     if(needAuth())return;
+    if(storyRateHit('report:'+me.id,20,3600e3))return send(res,429,{error:'بلاغات كثيرة — انتظر شوي'});
     const targetType=['post','user','message','game-chat','room'].includes(body.targetType)?body.targetType:'';
     const targetId=+body.targetId, reason=clean(body.reason,300)||'إبلاغ عام';
     if(!targetType||!targetId) return send(res,400,{error:'حدد العنصر المُبلّغ عنه'});
     let targetUserId=null,exists=false;
     if(targetType==='user'){exists=!!userById(targetId);targetUserId=targetId;}
-    if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);exists=!!r;targetUserId=r?r.hostId:null;if(r)body.communityId=r.communityId;}
-    if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);exists=!!p;targetUserId=p?p.authorId:null;}
+    if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);
+      exists=!!r&&!!activeMember(me.id,r.communityId);targetUserId=r?r.hostId:null;if(r)body.communityId=r.communityId;}
+    if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);
+      exists=!!p&&!!activeMember(me.id,p.communityId);targetUserId=p?p.authorId:null;}
     if(targetType==='message'){
-      const m=state.messages.find(x=>x.id===targetId)||state.dms.flatMap(d=>d.messages||[]).find(x=>x.id===targetId);
-      exists=!!m;targetUserId=m?m.authorId:null;
+      const m=state.messages.find(x=>x.id===targetId);
+      if(m){const r=state.rooms.find(x=>x.id===m.roomId);
+        exists=!!r&&!!activeMember(me.id,r.communityId);targetUserId=m.authorId;}
+      else{
+        const dm=state.dms.find(d=>(d.userIds||[]).includes(me.id)
+          &&(d.messages||[]).some(x=>x.id===targetId));
+        const mm=dm&&(dm.messages||[]).find(x=>x.id===targetId);
+        exists=!!mm;targetUserId=mm?mm.authorId:null;
+      }
     }
     if(targetType==='game-chat'){
       const match=state.gameMatches.find(x=>x.id===+body.matchId);
@@ -11251,7 +11310,7 @@ async function redisCmd(cmd){
     const snap=(()=>{try{
       if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);return p?{title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id}:null;}
       if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);if(m)return{text:clean(m.body,300),link:'/#chat/'+reportCommunityId+'/'+m.roomId};
-        const dm=state.dms.find(d=>(d.messages||[]).some(x=>x.id===targetId));const mm=dm&&(dm.messages||[]).find(x=>x.id===targetId);return mm?{text:clean(mm.body,300),link:''}:null;}
+        const dm=state.dms.find(d=>(d.userIds||[]).includes(me.id)&&(d.messages||[]).some(x=>x.id===targetId));const mm=dm&&(dm.messages||[]).find(x=>x.id===targetId);return mm?{text:clean(mm.body,300),link:''}:null;}
       if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);return r?{title:r.name,text:clean(r.description,300),link:'/#chat/'+r.communityId+'/'+r.id}:null;}
       if(targetType==='user'){const u=userById(targetId);return u?{title:u.name,text:'@'+String(u.username||'').replace(/^@/,''),link:''}:null;}
       return null;}catch(e){return null;}})();
@@ -14095,7 +14154,7 @@ async function redisCmd(cmd){
         state.revokedMedia=state.revokedMedia.slice(-2000);}}
     privMediaCache.at=0;
     msg.deleted=true;msg.hidden=true;msg.deletedAt=now();msg.deletedBy=me.id;
-    msg.body='';msg.image='';msg.audio='';msg.sticker='';msg.video=null;msg.mentions=[];msg.reactions=[];msg.poll=null;msg.pollResult=null;
+    msg.body='';msg.image='';msg.images=[];msg.audio='';msg.sticker='';msg.video=null;msg.mentions=[];msg.reactions=[];msg.poll=null;msg.pollResult=null;msg.viewOnce=null;msg.transcript='';msg.storyReply=null;msg.linkPreview=null;msg.quoteId=null;
     state.favMessages=state.favMessages.filter(f=>f.messageId!==msg.id);
     reverseRep('chat:'+msg.id);
     if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
@@ -14109,6 +14168,8 @@ async function redisCmd(cmd){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))
         return send(res,403,{error:'لازم تنضم للمجتمع أول عشان تدخل الدردشات'});
+      if(roomKickBan(room,me.id)&&!canManageRoom(me.id,room))
+        return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا',code:'room-kick-permanent'});
       if(isRoomJoined(me.id,room))markRoomPresence(room.id,me.id);
       if(url.searchParams.get('chatClient'))markActiveChat(me.id,url.searchParams.get('chatClient'),'room:'+room.id);
       settleExpiredPolls(state.messages.filter(x=>x.roomId===room.id),(m,r)=>{
@@ -14151,6 +14212,7 @@ async function redisCmd(cmd){
     if(sub==='info'&&method==='GET'){
       if(needAuth())return;
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      if(roomKickBan(room,me.id)&&!canManageRoom(me.id,room))return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا'});
       const members=state.memberships.filter(m=>m.communityId===room.communityId&&isActiveMembership(m)&&isRoomJoined(m.userId,room))
         .map(m=>memberView(m,me.id)).filter(Boolean)
         .sort((a,b)=>(b.id===room.hostId)-(a.id===room.hostId)||(b.online-a.online)||(b.rep-a.rep));
@@ -14225,6 +14287,7 @@ async function redisCmd(cmd){
     }
     if(sub==='search'&&method==='GET'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
+      if(roomKickBan(room,me.id)&&!canManageRoom(me.id,room))return send(res,403,{error:'انطردت من هذه الغرفة طردًا مؤبدًا'});
       const q=clean(url.searchParams.get('q'),80).toLowerCase();
       if(!q)return send(res,200,{results:[]});
       const results=visibleRoomMessages(room,me.id)
@@ -14549,6 +14612,8 @@ async function redisCmd(cmd){
       if(clientId){const dup=state.messages.find(x=>x.roomId===room.id&&x.authorId===me.id&&x.clientId===clientId);
         if(dup)return send(res,200,{message:msgView(dup,me.id),duplicate:true});}
       if(room.viewOnly&&!canModRoom(me.id,room))return send(res,403,{error:'هذه الغرفة للعرض فقط — الإرسال للهوست ومساعديه ووكيل المجتمع والقادة والمنسقين'});
+      if(room.blocked&&!canModRoom(me.id,room))return send(res,403,{error:'هذه الغرفة محجوبة — للقراءة فقط'});
+      if(storyRateHit('room-msg:'+me.id,60,60000))return send(res,429,{error:'رسائل كثيرة بسرعة — انتظر شوي'});
       const supportSession=isSupportRoom(room)?activeSupportSession(room.id,me.id):null;
       const supportStaff=isSupportRoom(room)&&isSupportStaff(me.id,room);
       if(isSupportRoom(room)&&!supportStaff&&!supportSession)
@@ -15187,13 +15252,21 @@ async function redisCmd(cmd){
         mentions:[],quoteId:null,clientId:'',read:false,createdAt:now()});
       save();return send(res,200,{ok:true,invite:dmInviteView(conv,me.id)});
     }
+    const dmVisibleForMe=()=>{
+      if(eitherBlocked(me.id,other.id)||conv.inviteStatus==='declined')return [];
+      const pref=dmPref(me.id,other.id,false,scopeCid);
+      if(conv.inviteStatus==='pending'&&+conv.inviteFrom!==me.id)
+        return conv.messages.filter(m=>!m.deleted&&(m.id===conv.inviteMessageId
+          ||(m.storyReply&&+m.storyReply.userId===me.id)));
+      return conv.messages.filter(m=>!m.deleted&&m.id>(pref.clearedBeforeId||0));
+    };
     if(dm[3]==='favorites'&&method==='GET'){
       const ids=new Set(state.favMessages.filter(f=>f.userId===me.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid).map(f=>f.messageId));
       const fValid=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
-      return send(res,200,{messages:conv.messages.filter(m=>ids.has(m.id)&&!m.deleted).sort((a,b)=>b.createdAt-a.createdAt).map(m=>dmMsgView(m,fValid))});
+      return send(res,200,{messages:dmVisibleForMe().filter(m=>ids.has(m.id)).sort((a,b)=>b.createdAt-a.createdAt).map(m=>dmMsgView(m,fValid))});
     }
     if(dm[3]==='favorites'&&method==='POST'){
-      const msg=conv.messages.find(x=>x.id===+body.messageId&&!x.deleted);
+      const msg=dmVisibleForMe().find(x=>x.id===+body.messageId);
       if(!msg)return send(res,404,{error:'الرسالة غير موجودة'});
       const i=state.favMessages.findIndex(f=>f.userId===me.id&&f.messageId===msg.id&&f.dmOtherId===other.id&&(+f.communityId||null)===scopeCid);
       const want=body.favorite===undefined?i<0:!!body.favorite;
@@ -15246,7 +15319,7 @@ async function redisCmd(cmd){
       const validCtx=scopeCid&&memberOf(other.id,scopeCid)?scopeCid:null;
       if(url.searchParams.get('lite')==='1')
         return send(res,200,{communityId:scopeCid,invite:dmInviteView(conv,me.id),...meta,myPrefs:dmPrefsView(me.id,other.id,scopeCid),other:validCtx?memberView(memberOf(other.id,validCtx),me.id):publicUser(other,me.id),blocked:false,
-          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(conv.messages,+url.searchParams.get('rxAfter')||0),
+          reactionUpdates:reactionUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,validCtx,+url.searchParams.get('rxAfter')||0),editedUpdates:editedUpdatesView(visibleDm,+url.searchParams.get('rxAfter')||0),
           pollUpdates:pollUpdatesView(conv.messages.filter(m=>!m.deleted&&m.id>(myDmPref.clearedBeforeId||0)),me.id,+url.searchParams.get('plAfter')||0),
           messages:page.messages.map(m=>dmMsgView(m,validCtx))});
       const otherNick=nicknameOf(other.id,validCtx);
@@ -15263,6 +15336,10 @@ async function redisCmd(cmd){
     }
     if(method==='POST'&&!dm[3]){
       if(eitherBlocked(me.id,other.id)) return send(res,403,{error:'المراسلة موقوفة بسبب الحظر'});
+      if(storyRateHit('dm-msg:'+me.id,60,60000))return send(res,429,{error:'رسائل كثيرة بسرعة — انتظر شوي'});
+      if(conv.inviteStatus==='pending'&&+conv.inviteFrom===me.id
+         &&storyRateHit('dm-pending:'+me.id+':'+other.id,10,24*3600e3))
+        return send(res,429,{error:'الدعوة معلّقة — انتظر قبولها قبل رسائل أكثر'});
       if(conv.inviteStatus==='declined')
         return send(res,403,{error:'انرفضت دعوة المحادثة',invite:dmInviteView(conv,me.id)});
       if(conv.inviteStatus==='accepted'&&dmAnyLeft(conv))
@@ -36027,6 +36104,15 @@ http.createServer(async(req,res)=>{
     res.writeHead(403,{'Content-Length':'0'});return res.end();
   }
   try{
+    if(url.pathname.startsWith('/api/')&&['POST','PUT','PATCH','DELETE'].includes(req.method)
+       &&url.pathname!=='/api/gumroad/ping'){
+      const o=String(req.headers.origin||'');
+      if(o&&!APP_ORIGINS.has(o)){
+        let ok=false;
+        try{ok=new URL(o).host===String(req.headers.host||'');}catch(e){}
+        if(!ok)return send(res,403,{error:'طلب من مصدر غير مسموح'});
+      }
+    }
     if(url.pathname.startsWith('/api/')){
       // Health and version answer during boot; everything else waits
       // for the stored state so no request sees the empty boot state.
