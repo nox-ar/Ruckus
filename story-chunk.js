@@ -572,7 +572,8 @@ function renderStoryCamera(){
   const el=storyOverlayShell(`
    ${storyCells()>1?'':`<div class="story-cam-wrap${storyFilterClass(d.filter)}"><video id="storyCamVideo" class="story-cam-video" autoplay playsinline muted></video></div>`}
    <div class="story-cam-fallback" id="storyCamFallback" hidden>
-     <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story')}</p>
+     <p>${L('الكاميرا مو متاحة — اختر من المعرض أو سوِّ ستوري نصي','Camera unavailable — pick from gallery or make a text story','Cámara no disponible: elige de la galería o crea una historia de texto','Câmera indisponível — escolha da galeria ou faça um story de texto','Камера недоступна — выберите из галереи или сделайте текстовое стори')}</p>
+     <button type="button" class="story-cam-retry" onclick="retryStoryCamera()">${L('حاول الكاميرا والمايك مجددًا','Retry camera & microphone','Reintentar cámara y micrófono','Tentar câmera e microfone de novo','Повторить камеру и микрофон')}</button>
    </div>
    <div class="story-topbar cam">
      <button class="story-round-btn plain" onclick="exitStoryCreator()" aria-label="${L('إغلاق','Close')}">✕</button>
@@ -776,10 +777,17 @@ async function startStoryCamera(facing){
        below ×1 reveals the whole frame; capture matches preview. */
     const camVideo={facingMode:storyCam.facing,
       width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
-    /* Camera+mic in ONE request, once. If the mic was refused
-       before, never ask for it again — go straight to video only. */
+    /* Camera+mic in ONE request, once. A mic refusal is remembered
+       only for a week (timestamped) — never forever: after that, or
+       on an explicit retry tap, we ask again. The legacy permanent
+       '1' flag counts as expired. */
     let micRefused=false;
-    try{micRefused=localStorage.getItem('rk-story-mic-refused')==='1';}catch(e){}
+    try{
+      const raw=localStorage.getItem('rk-story-mic-refused');
+      const at=+raw||0;
+      micRefused=at>0&&(Date.now()-at)<7*864e5;
+      if(raw&&!micRefused)localStorage.removeItem('rk-story-mic-refused');
+    }catch(e){}
     let stream=null;
     if(!micRefused){
       try{
@@ -788,7 +796,7 @@ async function startStoryCamera(facing){
         try{localStorage.removeItem('rk-story-mic-refused');}catch(e){}
       }catch(e){
         if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){
-          try{localStorage.setItem('rk-story-mic-refused','1');}catch(e2){}
+          try{localStorage.setItem('rk-story-mic-refused',String(Date.now()));}catch(e2){}
         }
       }
     }
@@ -811,6 +819,14 @@ async function startStoryCamera(facing){
   }catch(e){
     if(fallback){fallback.hidden=false;fallback.style.display='';}
   }
+}
+function retryStoryCamera(){
+  /* Explicit user request: forget any remembered mic refusal and ask
+     for camera+mic again right now. */
+  try{localStorage.removeItem('rk-story-mic-refused');}catch(e){}
+  const fb=document.getElementById('storyCamFallback');
+  if(fb){fb.hidden=true;fb.style.display='none';}
+  startStoryCamera(storyCam?storyCam.facing:'user');
 }
 function flipStoryCamera(){
   if(storyCam&&storyCam.rec&&storyCam.rec.state==='recording')return;
@@ -1012,12 +1028,14 @@ function captureStoryPhoto(){
    loop rendered to a clip. Falls back to a short recording where
    canvas capture is unavailable. */
 async function startStoryBoomerang(){
+  const cam=storyCam;
+  const alive=()=>storyCreatorOpen&&storyCam===cam&&!!storyDraft;
   const video=document.getElementById('storyCamVideo');
   if(!video||!video.videoWidth||typeof MediaRecorder==='undefined'
      ||!HTMLCanvasElement.prototype.captureStream){
     startStoryRecording();setTimeout(()=>stopStoryRecording(),1600);return;
   }
-  if(storyCam.boomerangBusy)return;storyCam.boomerangBusy=true;
+  if(!cam||cam.boomerangBusy)return;cam.boomerangBusy=true;
   const bar=document.getElementById('storyRecBar'),fill=document.getElementById('storyRecFill');
   if(bar)bar.hidden=false;
   try{
@@ -1034,9 +1052,11 @@ async function startStoryBoomerang(){
       f.getContext('2d').drawImage(cv,0,0);frames.push(f);
     };
     for(let i=0;i<12;i++){
+      if(!alive())return; /* exited mid-boomerang: stop quietly */
       grab();if(fill)fill.style.width=((i+1)/24*100)+'%';
       await new Promise(r=>setTimeout(r,100));
     }
+    if(!alive())return;
     const seq=[...frames,...frames.slice(1,-1).reverse()];
     const stream=cv.captureStream(12);
     const mime=['video/mp4;codecs=avc1','video/mp4','video/webm']
@@ -1047,11 +1067,13 @@ async function startStoryBoomerang(){
     const done=new Promise(r=>{rec.onstop=r;});
     rec.start(200);
     for(let i=0;i<seq.length;i++){
+      if(!alive()){try{rec.stop();}catch(e){}return;}
       cx.filter='none';cx.drawImage(seq[i],0,0);
       if(fill)fill.style.width=(50+(i+1)/seq.length*50)+'%';
       await new Promise(r=>setTimeout(r,84));
     }
     rec.stop();await done;
+    if(!alive())return;
     const type=(rec.mimeType||'video/webm').split(';')[0];
     const blob=new Blob(chunks,{type});
     if(blob.size<2000)throw new Error('empty');
@@ -1059,9 +1081,9 @@ async function startStoryBoomerang(){
     addStoryItem({type:'video',src:URL.createObjectURL(blob),file,
       duration:Math.round(seq.length*84)/1000});
   }catch(e){
-    toast(L('تعذر البوميرانغ — جرّب مرة ثانية','Boomerang failed — try again','El boomerang falló — inténtalo otra vez','O boomerang falhou — tente de novo','Бумеранг не удался — попробуйте ещё раз'));
+    if(alive())toast(L('تعذر البوميرانغ — جرّب مرة ثانية','Boomerang failed — try again','El boomerang falló — inténtalo otra vez','O boomerang falhou — tente de novo','Бумеранг не удался — попробуйте ещё раз'));
   }finally{
-    storyCam.boomerangBusy=false;hideStoryRecBar();
+    cam.boomerangBusy=false;hideStoryRecBar();
   }
 }
 function startStoryRecording(){

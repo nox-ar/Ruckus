@@ -20,7 +20,7 @@ textarea{resize:vertical}
 .err{color:#ff8a8a;font-size:calc(12px*var(--fs,1));min-height:15px;margin-bottom:6px}
 h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
 /* Ruckus badge: fixed standalone design — never inherits the phone font or the optional iPhone font, in every position. */
-.ruckus-app-badge{font-family:Alexandria,Arial,Helvetica,sans-serif!important;font-synthesis:style weight;direction:ltr;position:absolute;left:50%;bottom:-8%;transform:translateX(-50%);z-index:10;pointer-events:none;background:linear-gradient(145deg,#c084fc,#9333ea 55%,#7c3aed);color:#fff;font-weight:900;font-style:italic;line-height:1.15;padding:1px 5px;border-radius:8px;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.1px}.ruckus-app-badge.pink{background:linear-gradient(145deg,#f9a8d4,#ec4899 55%,#db2777);box-shadow:0 3px 10px #ec489988}.coord-under-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.coord-under-row.center{justify-content:center} /* Frame layer always above the profile picture, in every spot (all
+.ruckus-app-badge{font-family:Alexandria,Arial,Helvetica,sans-serif!important;font-synthesis:style weight;direction:ltr;position:absolute;left:50%;bottom:-8%;transform:translateX(-50%);z-index:10;pointer-events:none;background:linear-gradient(145deg,#9333ea,#7c3aed 55%,#6d28d9);color:#fff;font-weight:900;font-style:italic;line-height:1.15;padding:1px 5px;border-radius:8px;box-shadow:0 3px 10px #7c3aed88;white-space:nowrap;letter-spacing:.1px}.ruckus-app-badge.pink{background:linear-gradient(145deg,#db2777,#be185d 55%,#9d174d);box-shadow:0 3px 10px #ec489988}.coord-under-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.coord-under-row.center{justify-content:center} /* Frame layer always above the profile picture, in every spot (all
    avatars render through avatar()); Ruckus badge stays above the frame. */
 .avatar{isolation:isolate}.avatar-frame-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;max-width:none}.avatar .online-dot{z-index:6}
 .plus-frame-art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 3px #0009) drop-shadow(0 0 7px #f5d90a55)} .plus-frame-logo{position:absolute;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000d) drop-shadow(0 0 4px #000b) drop-shadow(0 0 7px #f5d90a66);animation:plusFrameLogoSway 7s ease-in-out infinite;will-change:transform} @keyframes plusFrameLogoSway{0%,50%,100%{transform:translate(-50%,0) rotate(0deg)}25%{transform:translate(calc(-50% - var(--sway,10px)),-24%) rotate(-7deg)}75%{transform:translate(calc(-50% + var(--sway,10px)),-24%) rotate(7deg)}} @media (prefers-reduced-motion:reduce){.plus-frame-art .splus-shine{display:none}.plus-frame-logo{animation:none}}
@@ -86,19 +86,19 @@ html.intro-theme #splash::before{display:none}
 html.intro-theme #splash>*{display:none!important}
 html.intro-theme #splash::after{content:"Ruckus";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-family:Outfit,Alexandria,Arial,sans-serif;font-size:clamp(44px,13vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1;white-space:nowrap}
 html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb;}
-html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777;}
+html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#d11f6e;}
 html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf;}
 html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c;}
 html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed;}
 html.intro-theme[data-intro-theme="night-grad"] #splash{background:linear-gradient(180deg,#8b5cf6,#7c3aed 55%,#5b21b6);}
-html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f;}
+html.intro-theme[data-intro-theme="green"] #splash{background-color:#087a53;}
 html.deep-link #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
 html[data-app-theme="rk-magenta"] #appUpdateVeil{--uv-theme:#a21caf;--uv-dark:#701a75;--uv-light:#e879f9;--uv-glow:#d946ef;--uv-core:#fdf0ff;--uv-dim:#2e1a33}
 html[data-app-theme="rk-coral"] #appUpdateVeil{--uv-theme:#e63b2e;--uv-dark:#b91c1c;--uv-light:#ff7a5c;--uv-glow:#ff5a3d;--uv-core:#fff3f0;--uv-dim:#331a1a}
 html[data-app-theme="rk-night"] #appUpdateVeil{--uv-theme:#7c3aed;--uv-dark:#5b21b6;--uv-light:#a78bfa;--uv-glow:#8b5cf6;--uv-core:#f5f0ff;--uv-dim:#241a3f}
-html[data-app-theme="rk-green"] #appUpdateVeil{--uv-theme:#0b8a5f;--uv-dark:#065f46;--uv-light:#6ee7b7;--uv-glow:#10b981;--uv-core:#ecfdf5;--uv-dim:#0a2a20}
+html[data-app-theme="rk-green"] #appUpdateVeil{--uv-theme:#087a53;--uv-dark:#065f46;--uv-light:#6ee7b7;--uv-glow:#10b981;--uv-core:#ecfdf5;--uv-dim:#0a2a20}
 #appUpdateVeil.on{opacity:1;visibility:visible;pointer-events:auto}
 html.app-updating #appUpdateVeil{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #appUpdateVeil .uv-screen{position:absolute;inset:0;display:none;overflow:hidden;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center}
@@ -1954,12 +1954,12 @@ html[data-appearance="light"] .profile-visitors-btn{background:#ffffffcc;border-
 .profile2-avatar{position:relative;display:inline-block;filter:drop-shadow(0 14px 28px #0008)}.profile2-avatar .avatar{box-shadow:0 0 0 3px #ffffff2b,0 0 34px #7c5cff66}
 .profile2-avatar .note-bubble{top:-18px;inset-inline-start:-34px;max-width:110px;font-size:calc(11px*var(--fs,1))}
 .profile2-avatar .online-dot{width:13px;height:13px;left:0;right:auto;bottom:14px;border:2.5px solid #1d1547;z-index:3}.profile2-name{position:relative;z-index:5;font-size:calc(19px*var(--fs,1));font-weight:900;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;padding:0 6px;text-shadow:0 0 18px #7c5cff88,0 2px 8px #0008}
-.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#3a2a00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0ea5e9,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.support-team{background:linear-gradient(145deg,#16a34a,#166534);color:#dcfce7;box-shadow:0 3px 10px #16653488}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid #a855f7;color:#c084fc;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
+.name-badges{display:inline-flex;align-items:center;gap:3px;margin-inline-start:4px;vertical-align:middle;flex-wrap:wrap}.name-badge{min-height:18px;border-radius:8px;border:1px solid #ffffff55;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:calc(10.5px*var(--fs,1));font-weight:900;line-height:1.15;vertical-align:middle;flex:none;padding:2px 7px;white-space:nowrap;font-family:inherit}.name-badge.agent{background:linear-gradient(145deg,#f5d90a,#d97706);color:#2a1e00;border-color:#fff7cc;box-shadow:0 3px 12px #d9770688}.name-badge.leader{background:linear-gradient(145deg,#7c3aed,#4c1d95);color:#fde68a;box-shadow:0 3px 10px #4c1d9588}.name-badge.curator{background:linear-gradient(145deg,#0277bd,#0369a1);box-shadow:0 3px 10px #0369a188}.name-badge.support-team{background:linear-gradient(145deg,#15803d,#166534);color:#fff;box-shadow:0 3px 10px #16653488}.name-badge.coordinator{background:transparent;color:#c084fc;border:1.5px solid #a855f7;box-shadow:0 0 10px #a855f755;gap:4px}.name-badge.coordinator .coord-check{width:13px;height:13px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid #a855f7;color:#c084fc;display:inline-flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:900;line-height:1}.name-badge.plus{width:18px;height:15px;min-height:15px;border:0;border-radius:0;padding:0;background:none;box-shadow:none;overflow:visible}
 .name-badge.official-account{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#ffe082,#f5b301 55%,#d97706);color:#3a2a00;border-color:#fff3c4;box-shadow:0 2px 8px #d9770688}
 .name-badge.official-account svg{width:11px;height:11px;display:block}
 .name-badge.official-account.profile{width:19px;height:19px;min-height:19px;padding:0}
 .name-badge.official-account.profile svg{width:12px;height:12px}
-.name-badge.blue-check{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#7dd3fc,#1d9bf0 55%,#1d4ed8);color:#fff;border-color:#bae6fd;box-shadow:0 2px 8px #1d9bf088}
+.name-badge.blue-check{width:17px;height:17px;min-height:17px;padding:0;border-radius:50%;background:linear-gradient(145deg,#0284c7,#0277bd 55%,#1d4ed8);color:#fff;border-color:#bae6fd;box-shadow:0 2px 8px #1d9bf088}
 .name-badge.blue-check svg{width:11px;height:11px;display:block}
 .name-badge.blue-check.profile{width:19px;height:19px;min-height:19px;padding:0}
 .name-badge.blue-check.profile svg{width:12px;height:12px}.name-badge.profile{min-height:19px;font-size:calc(10.5px*var(--fs,1));padding:2px 8px;cursor:pointer}.name-badge.plus.profile{width:21px;height:18px;min-height:18px;padding:0}.profile2-name .name-badges{margin-inline-start:0;justify-content:center}
@@ -4548,11 +4548,11 @@ html[dir="ltr"] .studio-chev{transform:scaleX(-1)}
 .studio-role-row{display:flex;align-items:center;gap:9px;width:100%;padding:10px 2px;text-align:start;background:#fff;color:#23233a}
 .studio-role-row:active{background:#f7f7fb}
 .studio-role-name{display:block;font-size:calc(15.5px*var(--fs,1));font-weight:650;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.studio-role-row .lv-badge{flex:none}
-.studio-role-chip{flex:none;border-radius:8px;padding:5px 13px;font-size:calc(14px*var(--fs,1));font-weight:700;color:#fff;background:#00c853}
-.studio-role-chip.curator{background:#2f9df4}
-.studio-role-chip.agent{background:#9aa0a6}
+.studio-role-chip{flex:none;border-radius:8px;padding:5px 13px;font-size:calc(14px*var(--fs,1));font-weight:700;color:#fff;background:#00803a}
+.studio-role-chip.curator{background:#0b6cb8}
+.studio-role-chip.agent{background:#5f666d}
 .studio-role-pending{display:block;color:#b45309;font-size:calc(11.5px*var(--fs,1));font-weight:800;margin-top:2px}
-.studio-role-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 10px;color:#1e9bf0;font-size:calc(16px*var(--fs,1));font-weight:650;background:#fff}
+.studio-role-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 10px;color:#0a64ff;font-size:calc(16px*var(--fs,1));font-weight:650;background:#fff}
 .studio-role-add .plus{font-size:calc(30px*var(--fs,1));line-height:1;font-weight:800}
 .studio-role-add:active{background:#f0f8ff}
 .studio-role-empty{text-align:center;padding:19vh 18px 30px}
@@ -4629,11 +4629,11 @@ html[data-app-theme="natgreen"]{--at-bg:#04301f;--at-bg2:#0a4530;--at-surface:#0
    the splash and --rk-logo swaps in that color's recolored R logo
    (background and letter tinted to match) at every logo spot. */
 html[data-app-theme="rk-blue"]{--rk-logo:url(/ruckus-logo-blueviolet.webp);--rk-logo-glow:#2563eb66;--at-bg:#0d1526;--at-bg2:#16213a;--at-surface:#16213a;--at-surface2:#1e2c4d;--at-text:#f8fafc;--at-muted:#b9c6e4;--at-primary:#2563eb;--at-accent2:#60a5fa;--at-border:#60a5fa40;--accent:#2563eb;--at-on-primary:#ffffff;--rk-splash-a:#2451e6;--rk-splash-b:#1e2a8a;--rk-splash-c:#0b1026}
-html[data-app-theme="rk-hotpink"]{--rk-logo:url(/ruckus-logo-hotpink.webp);--rk-logo-glow:#db277766;--at-bg:#1e0714;--at-bg2:#2e0e20;--at-surface:#2e0e20;--at-surface2:#3d1530;--at-text:#fff5f9;--at-muted:#ebc3d6;--at-primary:#db2777;--at-accent2:#f9a8d4;--at-border:#f78fbf40;--accent:#db2777;--at-on-primary:#ffffff;--rk-splash-a:#f43f8e;--rk-splash-b:#c2185b;--rk-splash-c:#500724}
+html[data-app-theme="rk-hotpink"]{--rk-logo:url(/ruckus-logo-hotpink.webp);--rk-logo-glow:#d11f6e66;--at-bg:#1e0714;--at-bg2:#2e0e20;--at-surface:#2e0e20;--at-surface2:#3d1530;--at-text:#fff5f9;--at-muted:#ebc3d6;--at-primary:#d11f6e;--at-accent2:#f9a8d4;--at-border:#f78fbf40;--accent:#d11f6e;--at-on-primary:#ffffff;--rk-splash-a:#d11f6e;--rk-splash-b:#c2185b;--rk-splash-c:#500724}
 html[data-app-theme="rk-magenta"]{--rk-logo:url(/ruckus-logo-pink.webp);--rk-logo-glow:#a21caf66;--at-bg:#170826;--at-bg2:#241038;--at-surface:#241038;--at-surface2:#30184a;--at-text:#faf5ff;--at-muted:#d8c7f2;--at-primary:#a21caf;--at-accent2:#e879f9;--at-border:#e08cff40;--accent:#a21caf;--at-on-primary:#ffffff;--rk-splash-a:#b517c9;--rk-splash-b:#7e22ce;--rk-splash-c:#2e1065}
 html[data-app-theme="rk-coral"]{--rk-logo:url(/ruckus-logo-coral.webp);--rk-logo-glow:#e63b2e66;--at-bg:#1f0a08;--at-bg2:#2e1210;--at-surface:#2e1210;--at-surface2:#3d1a16;--at-text:#fff7f5;--at-muted:#f0c9c2;--at-primary:#e63b2e;--at-accent2:#fca5a5;--at-border:#ff9d8f40;--accent:#e63b2e;--at-on-primary:#ffffff;--rk-splash-a:#ff5a4e;--rk-splash-b:#dc2626;--rk-splash-c:#450a0a}
 html[data-app-theme="rk-night"]{--rk-logo:url(/ruckus-logo-electric.webp);--rk-logo-glow:#7c3aed66;--at-bg:#0b0618;--at-bg2:#17102b;--at-surface:#17102b;--at-surface2:#211740;--at-text:#f5f3ff;--at-muted:#c9bee8;--at-primary:#7c3aed;--at-accent2:#a78bfa;--at-border:#b79cff40;--accent:#7c3aed;--at-on-primary:#ffffff;--rk-splash-a:#2e1065;--rk-splash-b:#170826;--rk-splash-c:#05010f}
-html[data-app-theme="rk-green"]{--rk-logo:url(/ruckus-logo-green.webp);--rk-logo-glow:#0b8a5f66;--at-bg:#051a14;--at-bg2:#0a2a20;--at-surface:#0f3a2c;--at-surface2:#164636;--at-text:#f2fdf7;--at-muted:#b7dccb;--at-primary:#0b8a5f;--at-accent2:#6ee7b7;--at-border:#6ee7b740;--accent:#0b8a5f;--at-on-primary:#ffffff;--rk-splash-a:#0b8a5f;--rk-splash-b:#065f46;--rk-splash-c:#03120d}
+html[data-app-theme="rk-green"]{--rk-logo:url(/ruckus-logo-green.webp);--rk-logo-glow:#087a5366;--at-bg:#051a14;--at-bg2:#0a2a20;--at-surface:#0f3a2c;--at-surface2:#164636;--at-text:#f2fdf7;--at-muted:#b7dccb;--at-primary:#087a53;--at-accent2:#6ee7b7;--at-border:#6ee7b740;--accent:#087a53;--at-on-primary:#ffffff;--rk-splash-a:#087a53;--rk-splash-b:#065f46;--rk-splash-c:#03120d}
 html[data-app-theme] #app{background:linear-gradient(180deg,var(--at-bg2),var(--at-bg) 45%);color:var(--at-text)}
 html[data-app-theme] .card,html[data-app-theme] .comm-card,html[data-app-theme] .dev-card,html[data-app-theme] .dev-tile,html[data-app-theme] .store-card{background:var(--at-surface);border-color:var(--at-border);color:var(--at-text);box-shadow:0 2px 10px #00000014}
 html[data-app-theme] .muted,html[data-app-theme] .dev-sub,html[data-app-theme] .dev-theme-desc{color:var(--at-muted)}
@@ -6520,8 +6520,6 @@ svg.ui-icon[data-icon-name="back"],svg.ui-icon[data-icon-name="x"]{stroke-width:
 .studio svg.ui-icon,.studio svg.ui-icon *{
   stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
 
-.comm-primary-content{background:transparent}
-.comm-blur-zone{background:#1b1035}
 
 .drawer-levelbar{width:94px;margin-inline:auto}
 
@@ -9183,3 +9181,117 @@ html body .gp-card button.profile-visitors-btn.gp svg.ui-icon circle{color:#ffff
 /* Leaderboards/Boosts buttons: shadow follows the theme color,
    not fixed purple/blue (owner 2026-12-30). */
 .comm-purple-btn{box-shadow:0 5px 14px color-mix(in srgb,var(--at-primary,#9333ea) 33%,transparent)}
+
+/* ===== Contrast audit fixes 2026-12-30 (visual sweep) =====
+   1) Role badges: app.js paints agent/leader/curator inline as
+      linear-gradient(color-mix(colour 68%,#fff), colour, dark) with
+      white text, so the light end was 1.69-3.16:1 for 9 of the 10
+      preset colours (only #111827 passed). CSS cannot read the inline
+      colour, so a uniform inset shadow darkens the whole gradient
+      under the text: hue and the member's chosen colour survive, the
+      light end becomes 4.70-11.58:1 across all 10 presets. */
+.name-badge.agent,.name-badge.leader,.name-badge.curator{
+  box-shadow:inset 0 0 0 999px rgba(0,0,0,.42),0 3px 12px rgba(0,0,0,.35)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.45)}
+/* 2) rk-green / rk-hotpink (and rk-blue's gradient end): primary was
+      deepened in the theme definitions above (green #0b8a5f->#087a53,
+      white 4.36->5.36; hotpink #db2777->#d11f6e, white 4.60->5.08)
+      and the primary->accent2 gradient end now mixes only 10%
+      accent2 for these two (green end #12855d white 4.63, was 3.39;
+      hotpink end #d52d78 white 4.69, was 3.88). Blue's end mixes 16%
+      (#2e6eed, white 4.60, was 4.40). Magenta/night/coral ends were
+      already >=4.67 and keep the 22% mix. */
+html[data-app-theme="rk-green"] :is(.profile2-follow,.auth-wrap .btn.primary,.mc-head,.am-head,.wiki-cat-head,.ns-continue,.ag-next,.store-balance,.gp-coins,.game-card,.profile2-tabs button.on,.cc-preview,.gp-cover),
+html[data-app-theme="rk-hotpink"] :is(.profile2-follow,.auth-wrap .btn.primary,.mc-head,.am-head,.wiki-cat-head,.ns-continue,.ag-next,.store-balance,.gp-coins,.game-card,.profile2-tabs button.on,.cc-preview,.gp-cover){
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 10%,var(--at-primary)))!important;
+  color:var(--at-on-primary,#fff)}
+html[data-app-theme="rk-blue"] :is(.profile2-follow,.auth-wrap .btn.primary,.mc-head,.am-head,.wiki-cat-head,.ns-continue,.ag-next,.store-balance,.gp-coins,.game-card,.profile2-tabs button.on,.cc-preview,.gp-cover){
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 16%,var(--at-primary)))!important;
+  color:var(--at-on-primary,#fff)}
+html[data-app-theme="rk-green"] #nav button.on .ic,
+html[data-app-theme="rk-hotpink"] #nav button.on .ic{
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 10%,var(--at-primary)));color:#fff}
+html[data-app-theme="rk-blue"] #nav button.on .ic{
+  background:linear-gradient(135deg,var(--at-primary),color-mix(in srgb,var(--at-accent2) 16%,var(--at-primary)));color:#fff}
+
+/* 4) White menus resist inline/theme colour leaks in all six themes.
+   Theme variables are neutralised inside white surfaces (primary is
+   kept: it is 5.08-6.32:1 on white in every theme now), menu text is
+   forced to ink, links/icons take the theme primary, and the known
+   exceptions (danger, muted, cancel, chevron, iOS-blue action rows,
+   primary buttons, badges, avatars) are re-asserted after. */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu){
+  --at-bg:#ffffff;--at-bg2:#f5f6fc;--at-surface:#ffffff;--at-surface2:#f5f6fc;
+  --at-text:#14172e;--at-muted:#5f5b7d;--at-border:#e6e9f5;color-scheme:light}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(h1,h2,h3,h4,h5,h6,p,span,div,li,label,small,b,strong,button,a){
+  color:#14172e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  a:not(.nm-row):not(.sheet-item){color:var(--at-primary,#7c3aed)!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(svg.ui-icon,svg.ui-icon *){stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important;
+  --mi-base:var(--at-primary,#7c3aed);--mi-accent:var(--at-primary,#7c3aed);--mi-accent2:var(--at-primary,#7c3aed)}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(input,textarea,select){background:#ffffff!important;color:#14172e!important;border-color:#d9ddf0}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.white-menu)
+  :is(input,textarea)::placeholder{color:#646b88!important;opacity:1}
+/* rows: no inline dark background may survive on a white menu */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-row{background:transparent!important}
+html :is(.lang-dd-menu) .lang-dd-opt{background:#ffffff!important}
+html .sheet.msg-menu-sheet .sheet-item{background:transparent!important}
+/* exceptions, in order */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(.muted,.hint,.nm-extra){color:#5f5b7d!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) :is(.nm-chev,.nm-x){color:#646b88!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-cancel{color:#3d4463!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-cancel .nm-ic{color:#646b88!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(.danger,.nm-row.danger,button.danger){color:#c81e1e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-row.danger .nm-ic{color:#c81e1e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.white-menu)
+  :is(.nm-row.danger,.danger) :is(svg.ui-icon,svg.ui-icon *){stroke:#c81e1e!important;color:#c81e1e!important}
+/* iOS-blue action rows keep their designed label colour (4.91:1),
+   unless converted to the Noura template, which stays ink */
+html :is(.comm-menu-group,.role-action-card,.cp-actions) :is(.comm-menu-row,.role-action-row,.cp-action),
+html .chat-list-menu:not(.noura-menu) button{color:#0a64ff!important}
+html :is(.comm-menu-group,.role-action-card,.cp-actions) :is(.comm-menu-row.danger,.role-action-row.danger),
+html .chat-list-menu:not(.noura-menu) button.danger{color:#c81e1e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-row{color:#14172e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-row.danger{color:#c81e1e!important}
+/* filled buttons, badges and avatars keep their own foregrounds */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.white-menu)
+  .btn.primary{background:var(--at-primary,#7c3aed)!important;color:#fff!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.white-menu)
+  :is(.btn.primary,.btn.green,.btn.red) :is(span,svg.ui-icon,svg.ui-icon *){color:#fff!important;stroke:#fff!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.white-menu)
+  .name-badge{color:#fff!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.white-menu)
+  .name-badge.official-account{color:#2a1e00!important}
+/* coordinator chip is transparent: its light purple was 2.64:1 on white */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.white-menu)
+  .name-badge.coordinator{color:#7e22ce!important;border-color:#7e22ce!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.white-menu)
+  .name-badge.coordinator .coord-check{color:#7e22ce!important;border-color:#7e22ce!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.sheet.rkp-sheet,.sheet.rkp-sub:not(.notif-sheet),.white-menu)
+  .avatar{color:#fff!important}
+/* unconverted option sheets (white via :has(>.sheet-item)) */
+html .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet):not(.msg-menu-sheet):not(.cw-sheet):not(.frame-preview-sheet):not(.notif-sheet):has(>.sheet-item){
+  --at-bg:#ffffff;--at-bg2:#f5f6fc;--at-surface:#ffffff;--at-surface2:#f5f6fc;
+  --at-text:#14172e;--at-muted:#5f5b7d;--at-border:#e6e9f5;color-scheme:light}
+html .sheet:not(.msg-menu-sheet):has(>.sheet-item) :is(h3,.sheet-item){color:#14172e!important}
+html .sheet:not(.msg-menu-sheet):has(>.sheet-item) .sheet-item.danger{color:#c81e1e!important}
+html .sheet:not(.msg-menu-sheet):has(>.sheet-item) :is(svg.ui-icon,svg.ui-icon *){
+  stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important;
+  --mi-base:var(--at-primary,#7c3aed);--mi-accent:var(--at-primary,#7c3aed);--mi-accent2:var(--at-primary,#7c3aed)}
+html .sheet:not(.msg-menu-sheet):has(>.sheet-item) :is(input,textarea){
+  background:#ffffff!important;color:#14172e!important;border-color:#d9ddf0}
+/* danger/cancel labels live in child spans: colour the children too,
+   then re-assert the grey chevron/close/cancel icons over them */
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu,.sheet.msg-menu-sheet,.pm-drop,.lang-dd-menu,.comm-menu-group,.role-action-card,.cp-actions,.white-menu)
+  :is(.danger,.nm-row.danger) :is(span,div,b,strong){color:#c81e1e!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-cancel :is(span,div,b,strong){color:#3d4463!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu)
+  :is(.nm-chev,.nm-x,.nm-cancel .nm-ic){color:#646b88!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu)
+  :is(.nm-chev,.nm-x,.nm-cancel .nm-ic) :is(svg.ui-icon,svg.ui-icon *){stroke:#646b88!important;color:#646b88!important}
+html :is(.sheet.noura-menu,.chat-list-menu.noura-menu) .nm-row.danger .nm-ic{color:#c81e1e!important}

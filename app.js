@@ -198,9 +198,53 @@ const PHRASE_PATTERNS=[
  [/^أخذت \+(\d+) عملة$/,'You got +$1 coins',/^You got \+(\d+) coins$/,'أخذت +$1 عملة'],
  [/^سجلت حضورك سلسلتك (\d+) يوم$/,'Checked in — streak $1 days',/^Checked in — streak (\d+) days$/,'سجلت حضورك سلسلتك $1 يوم'],
  [/^انتظرت (\d+) ثانية$/,'Waited $1s',/^Waited (\d+)s$/,'انتظرت $1 ثانية'],
- [/^بروفايلي في (.+)$/,'My profile in $1',/^My profile in (.+)$/,'بروفايلي في $1'],
- [/^دستور (.+)$/,'$1 constitution',/^(.+) constitution$/,'دستور $1'],
+  [/^بروفايلي في (.+)$/,'My profile in $1',/^My profile in (.+)$/,'بروفايلي في $1'],
+  [/^دستور (.+)$/,'$1 constitution',/^(.+) constitution$/,'دستور $1'],
 ];
+/* Dynamic templates for es/pt/ru: PHRASE_PATTERNS above only converts
+   ar<->en, so counted/templated strings rendered in English stayed
+   English in the other three languages. These run on the English (or
+   Arabic) rendered text and produce the target language. */
+const PHRASE_PATTERNS_X={
+  es:[
+    [/^(\d+) members?$/i,'$1 miembros'],[/^(\d+) coins?$/i,'$1 monedas'],
+    [/^Online (\d+)$/,'En línea $1'],[/^Last seen (.+)$/,'Última vez $1'],
+    [/^You got \+(\d+) coins$/,'Recibiste +$1 monedas'],
+    [/^Daily cap (\d+)$/,'Límite diario $1'],
+    [/^Drafts \((\d+)\)$/,'Borradores ($1)'],
+    [/^Send invite \((\d+)\)$/,'Enviar invitación ($1)'],
+    [/^Send challenge \((\d+)\)$/,'Enviar desafío ($1)'],
+    [/^Waited (\d+)s$/,'Esperaste $1 s'],
+    [/^Level (\d+)$/,'Nivel $1'],
+    [/^(\d+) (?:visits?|زيارة)$/,'$1 visitas'],
+    [/^Published • \+(\d+) REP$/,'Publicado • +$1 de popularidad'],
+  ],
+  pt:[
+    [/^(\d+) members?$/i,'$1 membros'],[/^(\d+) coins?$/i,'$1 moedas'],
+    [/^Online (\d+)$/,'Online $1'],[/^Last seen (.+)$/,'Visto por último $1'],
+    [/^You got \+(\d+) coins$/,'Você ganhou +$1 moedas'],
+    [/^Daily cap (\d+)$/,'Limite diário $1'],
+    [/^Drafts \((\d+)\)$/,'Rascunhos ($1)'],
+    [/^Send invite \((\d+)\)$/,'Enviar convite ($1)'],
+    [/^Send challenge \((\d+)\)$/,'Enviar desafio ($1)'],
+    [/^Waited (\d+)s$/,'Esperou $1 s'],
+    [/^Level (\d+)$/,'Nível $1'],
+    [/^(\d+) (?:visits?|زيارة)$/,'$1 visitas'],
+    [/^Published • \+(\d+) REP$/,'Publicado • +$1 de popularidade'],
+  ],
+  ru:[
+    [/^(\d+) members?$/i,'$1 участников'],[/^(\d+) coins?$/i,'$1 монет'],
+    [/^Online (\d+)$/,'В сети $1'],[/^Last seen (.+)$/,'Был(а) $1'],
+    [/^You got \+(\d+) coins$/,'Вы получили +$1 монет'],
+    [/^Daily cap (\d+)$/,'Дневной лимит $1'],
+    [/^Drafts \((\d+)\)$/,'Черновики ($1)'],
+    [/^Send invite \((\d+)\)$/,'Отправить приглашение ($1)'],
+    [/^Send challenge \((\d+)\)$/,'Отправить вызов ($1)'],
+    [/^Waited (\d+)s$/,'Ожидание $1 с'],
+    [/^Level (\d+)$/,'Уровень $1'],
+    [/^(\d+) (?:visits?|زيارة)$/,'$1 визитов'],
+    [/^Published • \+(\d+) REP$/,'Опубликовано • +$1 популярности'],
+  ]};
 
 /* Whole-text labels from chunks that render English in every UI
    language (RCM headings, audit item 11) plus pattern transforms for
@@ -314,6 +358,13 @@ function translatePhrase(s){
     for(const [reEn,toEn,reAr,toAr] of PHRASE_PATTERNS){
       const re=lang==='ar'?reAr:reEn,rep=lang==='ar'?toAr:toEn;
       if(re.test(trimmed)){out=trimmed.replace(re,rep);break;}
+    }
+  }
+  if((out===undefined||out===trimmed)&&PHRASE_PATTERNS_X[lang]){
+    for(const [re,rep] of PHRASE_PATTERNS_X[lang]){
+      if(re.test(trimmed)){out=trimmed.replace(re,rep);break;}
+      const en=PHRASE_TO_EN[trimmed];
+      if(en&&re.test(en)){out=en.replace(re,rep);break;}
     }
   }
   if(out===undefined||out===trimmed)return s;
@@ -1794,6 +1845,40 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   });
   navigator.serviceWorker.register('/sw.js',{updateViaCache:'none',scope:'/'})
     .then(reg=>{
+      /* Prune version-pinned assets from older deploys: the worker's
+         single cache keeps every /app.js?v=…, /app.css?v=…, /chunk/…
+         and /i18n-… URL it ever served, so each deploy added a full
+         copy forever. Keep only the newest entry per asset path (the
+         one this page is running, identified by its script/style
+         URLs when visible) plus the unversioned shell/icons. */
+      const pruneOldCaches=async()=>{
+        try{
+          if(!('caches' in window))return;
+          const current=new Set();
+          document.querySelectorAll('script[src],link[rel="stylesheet"][href]')
+            .forEach(el=>{try{current.add(new URL(el.src||el.href,location.origin).pathname
+              +(new URL(el.src||el.href,location.origin).search||''));}catch(e){}});
+          for(const name of await caches.keys()){
+            const cache=await caches.open(name);
+            const reqs=await cache.keys();
+            const byPath=new Map();
+            for(const req of reqs){
+              const u=new URL(req.url);
+              if(!/^(\/app\.js|\/app\.css|\/chunk\/|\/i18n-)/.test(u.pathname))continue;
+              if(!u.searchParams.has('v')&&!u.searchParams.has('retry'))continue;
+              const list=byPath.get(u.pathname)||[];list.push(req);byPath.set(u.pathname,list);
+            }
+            for(const [path,list] of byPath){
+              if(list.length<2)continue;
+              const keep=list.find(r=>current.has(path+new URL(r.url).search))
+                ||list[list.length-1];
+              await Promise.all(list.filter(r=>r!==keep).map(r=>cache.delete(r)));
+            }
+          }
+        }catch(e){}
+      };
+      pruneOldCaches();
+      navigator.serviceWorker.addEventListener('controllerchange',pruneOldCaches);
       const poke=()=>{try{reg.update().catch(()=>{});}catch(e){}};
       poke();
       reg.addEventListener('updatefound',()=>{
@@ -1936,20 +2021,49 @@ function chunkLoadFailed(retry,opts){
         toast(L('تم التحميل — جرّب مرة ثانية','Loaded — try again','Cargado: inténtalo de nuevo','Carregado — tente de novo','Загружено — попробуйте ещё раз'));
       }).catch(()=>{});}}:null);
 }
+/* A chunk that EXECUTED and threw (or loaded without registering its
+   global) can never be re-executed in this page: its top-level
+   let/const/function declarations already exist, so a second <script>
+   dies with "already declared" and every retry fails the same way.
+   Remember those sources, never re-run them, and offer a clean page
+   reload instead. A pure network failure (script onerror, nothing
+   executed) is still safe to retry in place. */
+const __chunkRuntimeFailed=new Set();
 function loadLazyChunk(src,globalName,opts){
   opts=opts||{};
   if(globalName&&window[globalName])return Promise.resolve(window[globalName]);
+  const key=src.split('?')[0];
+  if(__chunkRuntimeFailed.has(key)){
+    const err=new Error('chunk-runtime');
+    chunkLoadFailed(()=>location.reload(),opts);
+    return Promise.reject(err);
+  }
   const attempt=n=>new Promise((resolve,reject)=>{
     const sc=document.createElement('script');
+    let runtimeError=false;
+    const onErr=e=>{if(e&&e.filename&&e.filename.includes(key))runtimeError=true;};
+    window.addEventListener('error',onErr,true);
+    const done=fn=>{window.removeEventListener('error',onErr,true);fn();};
     sc.src=n?src+(src.includes('?')?'&':'?')+'retry='+n:src;
-    sc.onload=()=>{if(!globalName||window[globalName])resolve(globalName?window[globalName]:true);
-      else{sc.remove();reject(new Error('chunk'));}};
-    sc.onerror=()=>{sc.remove();reject(new Error('chunk'));};
+    sc.onload=()=>done(()=>{
+      if(globalName&&!window[globalName])runtimeError=true;
+      if(runtimeError&&!(globalName&&window[globalName])){
+        __chunkRuntimeFailed.add(key);sc.remove();
+        const err=new Error('chunk-runtime');err.runtime=true;reject(err);
+      }else resolve(globalName?window[globalName]:true);
+    });
+    sc.onerror=()=>done(()=>{sc.remove();reject(new Error('chunk'));});
     document.head.appendChild(sc);
   });
   return attempt(0)
-    .catch(()=>new Promise(r=>setTimeout(r,500)).then(()=>attempt(1)))
-    .catch(err=>{chunkLoadFailed(opts.retry,opts);throw err;});
+    .catch(err=>{
+      if(err&&err.runtime)throw err; /* never re-execute a thrown chunk */
+      return new Promise(r=>setTimeout(r,500)).then(()=>attempt(1));
+    })
+    .catch(err=>{
+      chunkLoadFailed(err&&err.runtime?()=>location.reload():opts.retry,opts);
+      throw err;
+    });
 }
 
 /* ===== Site announcement + temporary maintenance =====
@@ -2240,11 +2354,28 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
 })();
 (function(){const s=$('#splash');if(!s)return;let gone=false;
   const kill=()=>{if(gone)return;gone=true;s.style.pointerEvents='none';s.style.opacity=0;setTimeout(()=>s.remove(),450);};
-  const skipBtn=document.createElement('button');skipBtn.type='button';skipBtn.textContent=L('تخطي','Skip','Saltar');
+  const skipBtn=document.createElement('button');skipBtn.type='button';skipBtn.textContent=L('تخطي','Skip','Saltar','Pular','Пропустить');
   skipBtn.style.cssText='position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);inset-inline-end:16px;z-index:9;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font-family:inherit;font-size:13px;font-weight:800;padding:7px 16px;border-radius:999px;cursor:pointer';
   s.appendChild(skipBtn);
   s.addEventListener('pointerdown',kill);
-  setTimeout(kill,4000);})();
+  /* Minimum display ~4s, but never drop the splash into a blank page
+     on a slow network: hold until the app has actually rendered
+     something (boot data or a non-empty view / auth screen), with a
+     hard cap so it can never trap the member either. */
+  const t0=Date.now();
+  const ready=()=>{
+    const v=document.getElementById('view');
+    return !!((typeof boot!=='undefined'&&boot)
+      ||(v&&v.children.length&&v.textContent.trim())
+      ||document.querySelector('#email,.guest-explore,.chat-screen'));
+  };
+  const tick=()=>{
+    if(gone||!s.isConnected)return;
+    const waited=Date.now()-t0;
+    if((waited>=4000&&ready())||waited>=14000){kill();return;}
+    setTimeout(tick,250);
+  };
+  setTimeout(tick,4000);})();
 /* Drake intro: lazy chunk, only when the launch flip picked it or the
    developer test button asks. Any tap skips (in the chunk), a hard
    9.5s safety cap ends it, and a failed chunk/image load enters the app at once
@@ -2420,7 +2551,7 @@ const nameBadge=(u,role,profile=false)=>{
   if(showRole&&u){const coords=[...new Set([...(Array.isArray(u.coordinators)?u.coordinators:[]),...(u.coordinator?[u.coordinator]:[])])];
     coords.forEach(label=>items.push({cls:'coordinator',body:`<span class="coord-check">✓</span>${esc(label)}`,label}));}
   if(showRole&&u&&u.supportTeam)items.push({cls:'support-team',body:L('الدعم الفني','Support','Soporte'),label:L('فريق الدعم الفني','Support team','Equipo de soporte')});
-  if(u&&u.plus&&u.plusLogoVisible!==false&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
+  if(u&&u.plus&&u.plusLogoVisible!==false)items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
     ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${esc(x.label)}" aria-label="${esc(x.label)}" onclick="event.stopPropagation();toast(${jsArg(x.label)})">${x.body}</button>`
@@ -2447,7 +2578,7 @@ const plusBadge=u=>u&&u.plus&&u.plusLogoVisible!==false?nameBadge({...u,role:nul
 /* Inside chats (rooms, private groups, DMs) the name line stays clean:
    no R+ membership mark and no verification check beside the name.
    Role chips stay, and both marks remain everywhere else. */
-const chatNameBadge=u=>'';
+const chatNameBadge=u=>u?nameBadge({...u,plus:false,officialAccount:false,blueCheck:false}):'';
 /* Default member name color in chats is white; a color the member
    picked themself (anything but the stock purples) still shows. */
 const displayNameColorValue=c=>!c||['#7c5cff','#7c3aed','#cfc9f5'].includes(String(c).toLowerCase())?'#fff':c;
@@ -3346,10 +3477,37 @@ function decorateNouraMenu(sh){
     return true;
   });
   if(extras.some(e=>!e.classList.contains('rx-bar')&&e.querySelector&&e.querySelector('button,input,textarea,select')))return;
+  /* Inline colours from the many hand-built menus must not fight the
+     white template (white/pale text or a dark fill on white = invisible
+     rows). Danger is recognised by any red-ish inline colour, then all
+     colour/background/border-colour inline styles are stripped from the
+     row and its descendants — except the icon tile's tint, which the
+     template reuses as the icon box background. */
+  const isRedish=v=>{
+    const m=String(v||'').match(/#([0-9a-f]{3}|[0-9a-f]{6})\b|rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if(!m)return /\b(crimson|firebrick|darkred|indianred|tomato|orangered)\b/i.test(v||'');
+    let r,g,b;
+    if(m[1]){let h=m[1];if(h.length===3)h=h.split('').map(c=>c+c).join('');
+      r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16);}
+    else{r=+m[2];g=+m[3];b=+m[4];}
+    return r>150&&r>g*1.6&&r>b*1.6;
+  };
+  const stripInlineColors=(el,keepBg)=>{
+    [el,...el.querySelectorAll('*')].forEach(n=>{
+      if(!n.style)return;
+      n.style.removeProperty('color');
+      if(n!==keepBg){n.style.removeProperty('background');
+        n.style.removeProperty('background-color');}
+      n.style.removeProperty('border-color');
+      if(!n.getAttribute('style'))n.removeAttribute('style');
+    });
+  };
   const prep=(btn,isCancelRow)=>{
     btn.classList.add('nm-row');
-    if(btn.classList.contains('danger')||/e5484d|c81e1e/i.test(btn.getAttribute('style')||''))btn.classList.add('danger');
-    if(/e5484d|c81e1e/i.test(btn.getAttribute('style')||''))btn.removeAttribute('style');
+    const inlineStyle=btn.getAttribute('style')||'';
+    if(btn.classList.contains('danger')||isRedish(inlineStyle)
+       ||[...btn.querySelectorAll('[style]')].some(n=>isRedish(n.getAttribute('style'))))
+      btn.classList.add('danger');
     const label=document.createElement('span');label.className='nm-label';
     let ic=null,icBg='';
     [...btn.childNodes].forEach(n=>{
@@ -3362,6 +3520,7 @@ function decorateNouraMenu(sh){
       if(!ic&&n.nodeType===1&&!n.textContent.trim()&&n.querySelector&&n.querySelector('svg,img')){ic=n;return;}
       label.appendChild(n);
     });
+    stripInlineColors(btn,ic&&ic!==btn&&ic.nodeType===1?ic:null);
     btn.textContent='';
     const box=document.createElement('span');box.className='nm-ic';
     if(icBg)box.style.background=icBg;
@@ -3387,7 +3546,7 @@ function decorateNouraMenu(sh){
   if(cancel){cancel.classList.add('nm-cancel');frag.appendChild(prep(cancel,true));}
   sh.textContent='';sh.appendChild(frag);sh.classList.add('noura-menu');
 }
-function openSheet(html,cls,white){const gen=++sheetGen;if(typeof closePostMenuDrop==='function')closePostMenuDrop();const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';if(typeof cls==='string')cls.split(/\s+/).forEach(c=>{if(/^[a-z0-9-]+$/i.test(c))sh.classList.add(c);});if(white===true)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;decorateNouraMenu(sh);sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
+function openSheet(html,cls,white){const gen=++sheetGen;if(typeof closePostMenuDrop==='function')closePostMenuDrop();const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';if(typeof cls==='string')cls.split(/\s+/).forEach(c=>{if(/^[a-z0-9-]+$/i.test(c))sh.classList.add(c);});if(white===true)sh.classList.add('rkp-sub');if(white===false)sh.classList.add('sheet-not-white');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;if(white!==false)decorateNouraMenu(sh);sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('chatListMenuWrap')){closeChatListMenu();return;}if($('#createMenu')){closeCreateMenu();return;}const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
@@ -4166,7 +4325,7 @@ function openConfirmSheet(opts){
   openSheet(`<div class="mod-ban-title">${esc(pendingConfirmSheet.title||'')}</div>
    ${pendingConfirmSheet.text?`<div class="mod-ban-text">${esc(pendingConfirmSheet.text)}</div>`:''}
    <button type="button" class="mod-ban-row danger" data-confirm-sheet="yes" onclick="confirmSheetYes()">${esc(pendingConfirmSheet.confirmLabel||L('تأكيد','Confirm','Confirmar'))}</button>
-   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet',!!pendingConfirmSheet.white);
+   <button type="button" class="mod-ban-row cancel" data-confirm-sheet="no" onclick="confirmSheetNo()">${L('إلغاء','Cancel','Cancelar')}</button>`,'mod-ban-sheet',pendingConfirmSheet.white);
 }
 async function confirmSheetYes(){
   const p=pendingConfirmSheet;pendingConfirmSheet=null;closeSheet();
@@ -5394,6 +5553,13 @@ async function renderGuestExplore(refresh=false){
 
 async function bootApp(){
   resetPageShift();
+  /* First paint in the real language: wait (bounded) for the es/pt/ru
+     dictionary instead of rendering English and re-rendering when it
+     lands. The splash covers this; a slow dictionary never blocks
+     entry for more than ~1.8s. */
+  if(['es','pt','ru'].includes(lang))
+    await Promise.race([ensureLangDict(lang),
+      new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
   if(!profileSetupReturn&&(/\/(c)\//.test(location.pathname)||/^#(post|chat|member|community|frame|user)\//.test(location.hash||'')))profileSetupReturn=location.pathname+(location.hash||'');
   startSitePoll();
   try{await refreshBoot(emailVerifyPromptPending);}
@@ -5418,6 +5584,9 @@ async function bootApp(){
       lang=me.language;try{localStorage.setItem('saudimino-lang',lang);}catch(e){}
     }
     applyLanguageDirection();applyI18n(document.body);syncLanguageSwitchers();
+    if(['es','pt','ru'].includes(lang))
+      await Promise.race([ensureLangDict(lang),
+        new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
   }
   if(me)startHeartbeat();else stopHeartbeat();
   syncEmailVerifyBanner();
@@ -12221,7 +12390,9 @@ async function openRoom(roomId,cid,highlightId=null){
   clearTimers();quoteMsg=null;
   const st=chatInitState('room',roomId,cid);
   const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
-  const d=await api('/api/rooms/'+roomId+q+chatPresenceQuery());const r=d.room,c=d.community;
+  let d;try{d=await api('/api/rooms/'+roomId+q+chatPresenceQuery());}
+  catch(e){if(chatState===st)cleanupChat();toast(e.message||L('تعذر فتح الغرفة','Could not open the room','No se pudo abrir la sala','Não foi possível abrir a sala','Не удалось открыть комнату'));return;}
+  const r=d.room,c=d.community;
   if(chatState!==st)return;
   if(!validateCommunityAccess(c)){clearTimers();if(!isCommunityLocked())openCommunityInfo(c.id);return;}
   curComm=c;syncGlobalNav();curRoomFx={roomId,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false};
@@ -13843,7 +14014,7 @@ async function openDM(userId,context=null,highlightId=null){
   recordScreen({type:'dm',cid:navCid,uid:userId,returnTo});
   const st=chatInitState('dm',userId,ctxCid);
   const q=(highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80')+(ctxCid?'&communityId='+ctxCid:'');
-  let d;try{d=await api('/api/dms/'+userId+q+chatPresenceQuery());}catch(e){clearChatPresence(st);toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat'));return;}
+  let d;try{d=await api('/api/dms/'+userId+q+chatPresenceQuery());}catch(e){if(chatState===st)cleanupChat();toast(e.message||L('تعذر فتح المحادثة الخاصة','Could not open the private chat','No se pudo abrir el chat privado','Não foi possível abrir o chat privado','Не удалось открыть личный чат'));return;}
   const o=d.other;
   if(chatState!==st)return;
   st.other=o;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];st.invite=d.invite||{status:'accepted'};chatApplyPage(st,d,'initial');
@@ -13892,7 +14063,7 @@ async function openPrivateGroup(groupId,highlightId=null){
   const st=chatInitState('group',groupId,null);
   const q=highlightId?'?around='+highlightId+'&limit=80&read=0':'?limit=80';
   let d;try{d=await api('/api/private-groups/'+groupId+q+chatPresenceQuery());}
-  catch(e){clearChatPresence(st);toast(e.message||L('تعذر فتح القروب','Could not open the group'));return;}
+  catch(e){if(chatState===st)cleanupChat();toast(e.message||L('تعذر فتح القروب','Could not open the group','No se pudo abrir el grupo','Não foi possível abrir o grupo','Не удалось открыть группу'));return;}
   if(chatState!==st)return;
   const g=d.group;st.group=g;st.myPrefs=d.myPrefs||{};st.mentionMembers=d.mentionMembers||[];
   chatApplyPage(st,d,'initial');
@@ -15583,13 +15754,14 @@ function rtcStartPoll(){
     }catch(e){if(/403|410|انتهت/.test(e.message||''))stopVoice();}
   },2500);
 }
-function stopVoice(){if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null;}const vd=$('#voiceDock');if(vd){vd.classList.remove('on');vd.innerHTML='';vd._sig='';}
+function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null;}const vd=$('#voiceDock');if(vd){vd.classList.remove('on');vd.innerHTML='';vd._sig='';}
   Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};rtc.pcPromises={};rtc.makingOffer={};rtc.iceQueue={};
   Object.values(rtc.audioEls).forEach(a=>{try{a.pause();a.srcObject=null;a.remove();}catch(e){}});rtc.audioEls={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;rtc.liveId=null;rtc.muted=true;rtc.hand=false;rtc.iceServers=null;rtc.icePromise=null;rtc.seenSignals=new Set();}
 async function startHostVideo(liveId,mode){
+  const gen=rtc.gen||0;
   try{
     if(mode==='screen'){
       if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('مشاركة الشاشة غير مدعومة في هذا المتصفح');
@@ -15598,6 +15770,7 @@ async function startHostVideo(liveId,mode){
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('الكاميرا غير مدعومة في هذا المتصفح');
       var stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
     }
+    if(gen!==(rtc.gen||0)){stream.getTracks().forEach(t=>t.stop());return;}
     if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
     rtc.videoStream=stream;
     const lv=$('#localVideo');if(lv)lv.srcObject=stream;
@@ -15654,9 +15827,12 @@ async function ensureMic(){
     rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);return rtc.stream;
   }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error(L('المايك غير مدعوم في هذا المتصفح','Microphone not supported in this browser'));
+  const gen=rtc.gen||0;
   if(!rtc.micPromise)rtc.micPromise=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
     .finally(()=>{rtc.micPromise=null;});
-  rtc.stream=await rtc.micPromise;
+  const micStream=await rtc.micPromise;
+  if(gen!==(rtc.gen||0)){micStream.getTracks().forEach(t=>t.stop());throw new Error(L('توقف الميكروفون','Microphone stopped'));}
+  rtc.stream=micStream;
   rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
   Object.values(rtc.pcs).forEach(pc=>rtcAttachMic(pc));
   return rtc.stream;
@@ -15793,8 +15969,33 @@ function recordProfileVisit(uid,cid=null){
   profileVisitSent[key]=t;
   post('/api/profile/visit',{userId:uid,communityId:cid||null}).catch(()=>{});
 }
+/* The badge is NEW visitors since the owner last opened the list
+   today — not today's total, which sat there like a permanent unread
+   notification and came back on every render after opening. The
+   seen-today count is kept per scope+day on this device; opening the
+   list marks today's total as seen, so only genuinely new visitors
+   re-light the badge. */
+function visitorsSeenKey(cid){
+  const d=new Date();
+  return 'rk-visitors-seen:'+(cid||'global')+':'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function visitorsUnseenToday(today,cid){
+  today=Math.max(0,+today||0);
+  let seen=0;
+  try{seen=+localStorage.getItem(visitorsSeenKey(cid))||0;}catch(e){}
+  return Math.max(0,today-seen);
+}
+function visitorsMarkSeen(today,cid){
+  try{localStorage.setItem(visitorsSeenKey(cid),String(Math.max(0,+today||0)));}catch(e){}
+}
 function profileVisitorsBtn(count,cls='',cid=null){
-  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors data-visitors-scope="${cid||'global'}" aria-label="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" title="${L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil')}" onclick="openProfileVisitors(${cid||'null'})">${icon('eye-visitor',24)}${count?`<span class="profile-visitors-count">${count>99?'99+':count}</span>`:''}</button>`;
+  const today=Math.max(0,+count||0),unseen=visitorsUnseenToday(today,cid);
+  const label=L('زوار بروفايلي: '+today+' اليوم'+(unseen?'، '+unseen+' جدد ما شفتهم':''),
+    'My profile visitors: '+today+' today'+(unseen?', '+unseen+' new unseen':''),
+    'Visitantes de mi perfil: '+today+' hoy'+(unseen?', '+unseen+' nuevos sin ver':''),
+    'Visitantes do meu perfil: '+today+' hoje'+(unseen?', '+unseen+' novos não vistos':''),
+    'Посетители профиля: '+today+' сегодня'+(unseen?', '+unseen+' новых':''));
+  return `<button type="button" class="profile-visitors-btn ${cls}" data-profile-visitors data-visitors-scope="${cid||'global'}" data-visitors-today="${today}" aria-label="${label}" title="${label}" onclick="openProfileVisitors(${cid||'null'})">${icon('eye-visitor',24)}${unseen?`<span class="profile-visitors-count">${unseen>99?'99+':unseen}</span>`:''}</button>`;
 }
 function visitTimeLabel(ts){
   if(!ts)return '';
@@ -15804,12 +16005,16 @@ function rkpHead(title,badgeCls,iconName,iconColor){
   return `<div class="rkp-handle" aria-hidden="true"></div><div class="rkp-head start"><span class="rkp-badge lg ${badgeCls}" aria-hidden="true">${icon(iconName,24,iconColor)}</span><h3 class="rkp-title">${title}</h3><button type="button" class="rkp-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',16,'#4b5270')}</button></div>`;
 }
 async function openProfileVisitors(cid=null){
-  document.querySelectorAll('[data-profile-visitors][data-visitors-scope="'+(cid||'global')+'"] .profile-visitors-count').forEach(e=>e.remove());
+  document.querySelectorAll('[data-profile-visitors][data-visitors-scope="'+(cid||'global')+'"]').forEach(b=>{
+    visitorsMarkSeen(+b.dataset.visitorsToday||0,cid);
+    const c=b.querySelector('.profile-visitors-count');if(c)c.remove();
+  });
   openSheet(`${rkpHead(L('زوار بروفايلي','My profile visitors','Visitantes de mi perfil'),'sky','eye','#1d8fe1')}<div class="rkp-empty"><div class="rkp-empty-sub">${L('جارٍ التحميل…','Loading…','Cargando…')}</div></div>`,'rkp-sheet');
   try{renderProfileVisitors(await api('/api/profile/visitors'+(cid?'?communityId='+cid:'')),cid);}
   catch(e){toast(L('تعذر جلب الزوار','Could not load visitors'));closeSheet();}
 }
 function renderProfileVisitors(d,cid=null){
+  visitorsMarkSeen(d.today||0,cid);
   const list=(d.visitors||[]).map(v=>`<button type="button" class="pv-row" onclick="closeSheet();${cid?`openMemberProfile(${cid},${v.id})`:`openGlobalProfile(${v.id})`}">
       ${avatar(v,42)}
       <span class="pv-main"><b>${esc(v.name)}</b><small dir="ltr">${esc(v.username||'')}</small><small> · ${visitTimeLabel(v.lastAt)}</small></span>
@@ -15836,7 +16041,9 @@ async function toggleProfileVisitVisible(btn,cid=null){
     renderProfileVisitors(d,cid);
     document.querySelectorAll('[data-profile-visitors][data-visitors-scope="'+(cid||'global')+'"]').forEach(b=>{
       const old=b.querySelector('.profile-visitors-count');if(old)old.remove();
-      if(on&&d.unseen)b.insertAdjacentHTML('beforeend',`<span class="profile-visitors-count">${d.unseen>99?'99+':d.unseen}</span>`);
+      const unseen=on?visitorsUnseenToday(d.today||0,cid):0;
+      b.dataset.visitorsToday=d.today||0;
+      if(unseen)b.insertAdjacentHTML('beforeend',`<span class="profile-visitors-count">${unseen>99?'99+':unseen}</span>`);
     });
   }catch(e){toast(L('تعذر الحفظ','Could not save'));openProfileVisitors(cid);}
 }
@@ -16993,7 +17200,39 @@ async function openAccountSwitch(){
     </div>
     <button type="button" class="acct-logout" data-account="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`,'profile-menu-sheet acct-switch-sheet',true);
 }
+/* Account switch / logout / add-account: stop every live surface
+   IMMEDIATELY (before the session changes server-side) — voice/watch
+   WebRTC + mic + camera, story creator/viewer + camera, profile song,
+   chat voice recording, and any playing media element — and tell the
+   server we left the live room while still authenticated as the old
+   account. Idempotent; safe when nothing is running. */
+function stopAllMediaForAccountChange(){
+  const liveIds=new Set();
+  try{if(typeof rtc!=='undefined'&&rtc&&rtc.liveId)liveIds.add(rtc.liveId);}catch(e){}
+  try{if(typeof voiceLiveCache!=='undefined'&&voiceLiveCache&&voiceLiveCache.id)liveIds.add(voiceLiveCache.id);}catch(e){}
+  try{if(typeof scrLiveCache!=='undefined'&&scrLiveCache&&scrLiveCache.id)liveIds.add(scrLiveCache.id);}catch(e){}
+  liveIds.forEach(id=>{try{post('/api/live/'+id+'/leave').catch(()=>{});}catch(e){}});
+  try{if(typeof stopVoice==='function')stopVoice();}catch(e){}
+  try{if(typeof scrDockClear==='function')scrDockClear();}catch(e){}
+  try{if(typeof stopProfileAudio==='function')stopProfileAudio();}catch(e){}
+  try{if(window.__rkCancelVoiceRec)window.__rkCancelVoiceRec();}catch(e){}
+  try{if(typeof stopStoryMusicPreview==='function')stopStoryMusicPreview();}catch(e){}
+  try{
+    if(typeof closeStoryOverlay==='function'){
+      try{if(typeof saveStoryDraft==='function'&&storyDraft)saveStoryDraft();}catch(e){}
+      storyCreatorOpen=false;storyDraft=null;
+      closeStoryOverlay(); /* nulls viewer state + releases camera */
+    }
+  }catch(e){}
+  try{document.querySelectorAll('video,audio').forEach(el=>{
+    try{el.pause();}catch(e){}
+    try{if(el.srcObject){el.srcObject.getTracks().forEach(t=>t.stop());el.srcObject=null;}}catch(e){}
+  });}catch(e){}
+  try{if(typeof cleanupChat==='function')cleanupChat();}catch(e){}
+  try{voiceLiveCache=null;voiceRoomSig='';}catch(e){}
+}
 function resetAccountClientState(){
+  stopAllMediaForAccountChange();
   if(typeof algoliaCfg!=='undefined'){algoliaCfg=null;algoliaCfgAt=0;}
   appSettings={...appSettings,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};applyAppSettings();
   clearTimers();if(typeof scrDockClear==='function')scrDockClear();
@@ -17008,6 +17247,7 @@ function resetAccountClientState(){
   assistantShowing=false;clearTimeout(assistantTimer);
 }
 async function switchAccount(uid){
+  stopAllMediaForAccountChange();
   try{
     const d=await post('/api/accounts/switch',{userId:uid});
     resetAccountClientState();me=d.user;emailVerifyPromptPending=true;
@@ -17017,6 +17257,7 @@ async function switchAccount(uid){
   }catch(e){toast(e.message);}
 }
 function addAccount(){
+  stopAllMediaForAccountChange();
   addingAccount=true;closeSheet();clearTimers();syncGlobalNav();
   const nav=$('#nav');if(nav)nav.classList.add('hidden');
   renderAuth();
@@ -18132,7 +18373,7 @@ async function openGlobalProfile(uid,opts={}){
       <button class="gp-icon-btn gp-menu-btn" data-global-profile-menu aria-label="${L('خيارات البروفايل','Profile options')}" title="${L('خيارات البروفايل','Profile options')}" onclick="globalProfileMenu(${uid})">•••</button>
     </div>
     <div class="gp-card${official?' gp-official':''}">
-      <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>Ruckus+</span></button>`:''}</div>
+      <div class="gp-cover" style="${coverStyle}">${isMe?profileVisitorsBtn(u.visitorsToday||0,'gp'):''}${isMe?`<button type="button" class="gp-plus-btn" aria-label="${L('اشتراك Ruckus+','Ruckus+ subscription')}" onclick="openPlusSheet()">${plusMark()}<span>${u.plus?L('جدّد Ruckus+','Renew Ruckus+','Renovar Ruckus+','Renovar Ruckus+','Продлить Ruckus+'):'Ruckus+'}</span></button>`:''}</div>
       <div class="gp-body">
         <div class="gp-avatar"><span${isMe?' onpointerdown="acctLongPressStart(event)" onpointerup="acctLongPressEnd()" onpointerleave="acctLongPressEnd()" onpointercancel="acctLongPressEnd()" oncontextmenu="event.preventDefault();openAccountSwitch()" title="'+L('اضغط مطوّلًا لتبديل الحساب','Long-press to switch account')+'"':''}>${isMe?avatar(gu,92,'',{noDot:true}):`<button type="button" class="profile-avatar-tap" title="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" aria-label="${L('عرض صورة البروفايل','View profile photo','Ver foto de perfil')}" onclick="openOtherProfilePhoto('global',null,${uid})">${avatar(gu,92,'',{noDot:true})}</button>`}</span></div>
         <div class="gp-name"><span style="color:${esc(displayNameColorValue(gu.accent))};${styleCss(u.nameStyle)};${effectCss(u.effect)};${profileFontCss(gp.font)}">${isRuckusOfficialUser(u)?`<span class="rk-official-name">${esc(gu.name)}</span>`:esc(gu.name)}</span>${nameBadge({...u,role:null,coordinators:[],coordinator:'',supportTeam:false},null,true)}</div>${coordinatorUnder(u,false)}
@@ -18611,6 +18852,7 @@ function doLogout(){
     <button class="btn confirm-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button></div>`,'upe-sheet',true);
 }
 async function doLogoutNow(){
+  stopAllMediaForAccountChange();
   stopHeartbeat();await heartbeatBeat({visible:true});
   let pushEndpoint='';
   try{const sub=await currentPushSub();if(sub)pushEndpoint=sub.endpoint;}catch(e){}
@@ -19398,11 +19640,15 @@ function bindLeaderboardSwipe(cid,keys){
   },{passive:true});
 }
 let lbTab='active24';
+let lbExpandedGroups=new Set(),lbGen=0,lbTimer=null;
 async function openLeaderboards(cid){
   const lbEntry=!document.querySelector('[data-lb-cid]');
+  const gen=++lbGen;
+  const prevScrollY=lbEntry?0:window.scrollY;
   clearTimers();
   const d=await api(`/api/communities/${cid}/leaderboard`);
   const comm=await api('/api/communities/'+cid);
+  if(gen!==lbGen)return; /* a newer open/poll superseded this one */
   if(!validateCommunityAccess(comm.community)){
     if(comm.community.previewable&&!isCommunityLocked())previewCommunityId=cid;
     else{clearTimers();if(!isCommunityLocked())openCommunityInfo(cid);return;}
@@ -19437,15 +19683,15 @@ async function openLeaderboards(cid){
     rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7
       ?L(`سلسلة ${w} ${w===1?'أسبوع':w===2?'أسبوعين':'أسابيع'}`,`${w} Week Streak`,`Racha de ${w} semanas`,`Sequência de ${w} semanas`,`Серия ${w} нед.`)
       :streakLabel(r.streak);(groups[label]=groups[label]||[]).push(r);});
-    body=Object.entries(groups).map(([label,ms])=>`
+    body=Object.entries(groups).map(([label,ms])=>{const expanded=lbExpandedGroups.has(cid+':'+label);return `
       <div class="card" style="background:#ffffff22;text-align:center">
         <div style="font-size:calc(30px*var(--fs,1))">${icon('star',24).repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
         <b>${esc(label)}</b>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
-        ${ms.map((m,mi)=>`<div class="${mi>=20?'lb-streak-extra ':''}${me&&m.id===me.id?'lb-my-cell':''}" style="${mi>=20?'display:none;':''}cursor:pointer" onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
+        ${ms.map((m,mi)=>`<div class="${mi>=20?'lb-streak-extra ':''}${me&&m.id===me.id?'lb-my-cell':''}" style="${mi>=20&&!expanded?'display:none;':''}cursor:pointer" onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
           <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${lbNameHtml(m,m.level)}</div></div>`).join('')}
-    </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
-      </div>`).join('')||`<div class="card muted">${L('لا سلاسل حضور بعد','No check-in streaks yet','Aún no hay rachas de registro','Ainda não há sequências de check-in','Пока нет серий отметок')}</div>`;
+    </div>${ms.length>20&&!expanded?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="lbExpandGroup(${cid},this)">${L('عرض الكل','See All','Ver todo','Ver tudo','Показать всех')} (${ms.length})</button>`:''}
+      </div>`;}).join('')||`<div class="card muted">${L('لا سلاسل حضور بعد','No check-in streaks yet','Aún no hay rachas de registro','Ainda não há sequências de check-in','Пока нет серий отметок')}</div>`;
   }else{
     const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
     body=`<div class="podium">${top.map((r,i)=>r?`<div onclick="openMemberProfile(${cid},${r.id})" style="cursor:pointer">
@@ -19471,7 +19717,19 @@ async function openLeaderboards(cid){
   </div>`;
   bindLeaderboardSwipe(cid,tabs.map(t=>t[0]));
   if(lbEntry)pageScrollTo(0);
-  every(10000,async()=>{if(isCommunityLocked()&&lockedCommunityId===cid)openLeaderboards(cid);});
+  else if(prevScrollY)window.scrollTo(0,prevScrollY);
+  /* Exactly one poll timer: concurrent opens (poll + manual refresh)
+     used to each register one because clearTimers ran before the
+     awaits. Replace, never stack. */
+  if(lbTimer&&lbTimer.clear)lbTimer.clear();
+  lbTimer=every(10000,async()=>{if(isCommunityLocked()&&lockedCommunityId===cid)openLeaderboards(cid);});
+}
+function lbExpandGroup(cid,btn){
+  const card=btn.closest('.card');
+  const label=card&&card.querySelector('b')?card.querySelector('b').textContent.trim():'';
+  lbExpandedGroups.add(cid+':'+label);
+  if(card)card.querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');
+  btn.remove();
 }
 /* Games load on first open (chunk). Shared game state is declared
    here: screen-restore reads it before the chunk ever loads. */
@@ -19684,21 +19942,40 @@ function renderWalletSubscriptions(){
       <h2>${L('Ruckus+ مفعّلة','Ruckus+ active','Ruckus+ activo','Ruckus+ ativo','Ruckus+ активен')}</h2><p>${L('فعّالة حتى','Active until','Activo hasta','Ativo até','Активен до')} ${new Date(w.plusUntil).toLocaleDateString(locale(),{dateStyle:'long'})}</p>
       <ul><li>${L('شارة S+ الذهبية اللامعة بجانب اسمك','Shiny golden S+ badge next to your name','Insignia dorada S+ junto a tu nombre','Distintivo dourado S+ ao lado do seu nome','Золотой значок S+ рядом с именем')}</li><li>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</li><li>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta diaria con premios de monedas y popularidad','Roleta diária com prêmios de moedas e popularidade','Ежедневное колесо с призами монет и популярности')}</li></ul>
       ${canRenew?'':`<p>${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from','La renovación abre en los últimos 3 días antes de vencer, desde','A renovação abre nos últimos 3 dias antes de vencer, a partir de','Продление открывается за 3 дня до окончания, с')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`}
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">${L('تجديد بـ'+plan.price+' عملة','Renew for '+plan.price+' coins','Renovar por '+plan.price+' monedas','Renovar por '+plan.price+' moedas','Продлить за '+plan.price+' монет')}</button>
-      <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month')}</button></div>`
+      <button class="wallet-store-btn" onclick="walletRenewPlus(this)">${L('تجديد بـ'+plan.price+' عملة','Renew for '+plan.price+' coins','Renovar por '+plan.price+' monedas','Renovar por '+plan.price+' moedas','Продлить за '+plan.price+' монет')}</button>
+      <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('جدّد بالبطاقة — 9.99 ريال شهريًا','Renew by card — SAR 9.99/month','Renovar con tarjeta — 9,99 SAR/mes','Renovar no cartão — 9,99 SAR/mês','Продлить картой — 9,99 SAR/месяц')}</button></div>`
     :`<p class="wallet-empty">${L('ما عندك اشتراكات بعد.','You don’t have any subscriptions yet.','Aún no tienes suscripciones.','Você ainda não tem assinaturas.','У вас пока нет подписок.')}</p>
       <div class="wallet-sub-card"><span class="wallet-plus-badge">${plusMark()}Ruckus+</span>
-      <h2>Ruckus+</h2><p>${L(plan.price+' عملة أو 9.99 ريال بالبطاقة لمدة '+plan.days+' يومًا.',plan.price+' coins or SAR 9.99 by card for '+plan.days+' days.',plan.price+' monedas por '+plan.days+' días: solo monedas del sitio, sin pago real.',plan.price+' moedas por '+plan.days+' dias: só moedas do site, sem pagamento real.',plan.price+' монет на '+plan.days+' дн. — только монеты сайта, без реальной оплаты.')}</p>
+      <h2>Ruckus+</h2><p>${L(plan.price+' عملة أو 9.99 ريال بالبطاقة لمدة '+plan.days+' يومًا.',plan.price+' coins or SAR 9.99 by card for '+plan.days+' days.',plan.price+' monedas o 9,99 SAR con tarjeta por '+plan.days+' días.',plan.price+' moedas ou 9,99 SAR no cartão por '+plan.days+' dias.',plan.price+' монет или 9,99 SAR картой на '+plan.days+' дн.')}</p>
       <ul><li>${L('شارة S+ الذهبية اللامعة بجانب اسمك','Shiny golden S+ badge next to your name','Insignia dorada S+ junto a tu nombre','Distintivo dourado S+ ao lado do seu nome','Золотой значок S+ рядом с именем')}</li><li>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</li><li>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta diaria con premios de monedas y popularidad','Roleta diária com prêmios de moedas e popularidade','Ежедневное колесо с призами монет и популярности')}</li></ul>
-      <button class="wallet-store-btn" onclick="walletRenewPlus()">${L('اشترك بـ'+plan.price+' عملة','Subscribe for '+plan.price+' coins','Suscribirse por '+plan.price+' monedas','Assinar por '+plan.price+' moedas','Подписаться за '+plan.price+' монет')}</button>
+      <button class="wallet-store-btn" onclick="walletRenewPlus(this)">${L('اشترك بـ'+plan.price+' عملة','Subscribe for '+plan.price+' coins','Suscribirse por '+plan.price+' monedas','Assinar por '+plan.price+' moedas','Подписаться за '+plan.price+' монет')}</button>
       <button class="wallet-store-btn" style="background:#111827;margin-top:9px" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month','Suscribirse con tarjeta — 9,99 SAR/mes','Assinar com cartão — 9,99 SAR/mês','Подписка картой — 9,99 SAR/месяц')}</button></div>`}
   </div>`;
   window.scrollTo(0,0);
 }
 function plusRenewalBlocked(){if(me&&me.plus&&(+me.plusUntil||0)-Date.now()>3*864e5){toast(L('ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية','You can only renew within three days of membership expiry','Solo puedes renovar dentro de los tres días previos al vencimiento','Você só pode renovar nos três dias antes do fim da assinatura','Продлить можно только за три дня до окончания подписки'));return true;}return false;}
-async function walletRenewPlus(){if(plusRenewalBlocked())return;
-  try{const d=await post('/api/store/plus');me=d.user;await walletReload('subscriptions');showPlusCelebration();}
-  catch(e){toast(e.message);}
+let plusBuyBusy=false;
+function confirmPlusCoinBuy(plan,onConfirm,onCancel){
+  openConfirmSheet({
+    title:L('تأكيد الشراء بالعملات','Confirm coin purchase','Confirmar compra con monedas','Confirmar compra com moedas','Подтвердить покупку за монеты'),
+    text:L('بينخصم '+plan.price+' عملة من رصيدك مقابل Ruckus+ لمدة '+plan.days+' يومًا. متأكد؟',
+      plan.price+' coins will be deducted from your balance for '+plan.days+' days of Ruckus+. Continue?',
+      'Se descontarán '+plan.price+' monedas de tu saldo por '+plan.days+' días de Ruckus+. ¿Continuar?',
+      plan.price+' moedas serão descontadas do seu saldo por '+plan.days+' dias de Ruckus+. Continuar?',
+      'С баланса спишется '+plan.price+' монет за '+plan.days+' дн. Ruckus+. Продолжить?'),
+    confirmLabel:L('اشترِ بـ'+plan.price+' عملة','Buy for '+plan.price+' coins','Comprar por '+plan.price+' monedas','Comprar por '+plan.price+' moedas','Купить за '+plan.price+' монет'),
+    white:true,onConfirm,onCancel});
+}
+async function walletRenewPlus(btn){if(plusRenewalBlocked()||plusBuyBusy)return;
+  const plan=(walletData&&walletData.plusPlan)||(boot&&boot.plusPlan)||{price:500,days:30};
+  confirmPlusCoinBuy(plan,async()=>{
+    if(plusBuyBusy)return;plusBuyBusy=true;
+    const b=btn&&btn.isConnected?btn:document.querySelector('.wallet-sub-card .wallet-store-btn');
+    if(b){b.disabled=true;b.dataset.plusBusy='1';}
+    try{const d=await post('/api/store/plus');me=d.user;await walletReload('subscriptions');showPlusCelebration();}
+    catch(e){toast(e.message);if(b&&b.isConnected)b.disabled=false;}
+    finally{plusBuyBusy=false;}
+  });
 }
 
 /* Store item names follow the app language (lang), never the section:

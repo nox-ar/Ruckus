@@ -142,8 +142,8 @@ async function edPublish(publishNow=false,btn=null){
     if(ED.postId)await post(`/api/posts/${ED.postId}/edit`,p);
     else{const r=await post(`/api/communities/${ED.cid}/posts`,{...p,draftId:ED.draftId});scheduled=!!r.scheduled;applyRepUpdate(ED.cid,me.id,r.myRep,r.myLevel);if(r.repAwarded)ED.repAwarded=r.repAwarded;}
     const cid=ED.cid,kind=ED.kind,repAwardedToast=ED.repAwarded||0;ED=null;resetNavToCommunityHome(cid,kind==='wiki'?'wiki':'trend');
-    toast(scheduled?L('انحفظ الويكي مجدولًا وبينشر في وقته','Wiki scheduled — it will publish on time')
-      :L('نُشر بنجاح','Published')+(repAwardedToast?' • +'+repAwardedToast+' '+L('شعبية','REP'):''));
+    toast(scheduled?L('انحفظ الويكي مجدولًا وبينشر في وقته','Wiki scheduled — it will publish on time','Wiki programado: se publicará a su hora','Wiki agendado — será publicado na hora','Вики запланировано — опубликуется вовремя')
+      :L('نُشر بنجاح','Published','Publicado','Publicado','Опубликовано')+(repAwardedToast?' • +'+repAwardedToast+' '+L('شعبية','REP','de popularidad','de popularidade','популярности'):''));
     openCommunity(cid,kind==='wiki'?'wiki':'trend',true);
   }catch(e){toast(e.message);}
 }

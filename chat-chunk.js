@@ -291,7 +291,7 @@ function chatOnScrollNow(){
   st.atBottom=chatIsNearBottom();
   if(st.atBottom&&!wasBottom){st.newCount=0;chatUpdatePill(st);chatMarkRead(st);}
   else chatUpdatePill(st);
-  const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder&&!st.detached)loadOlderChat();
+  const el=chatScrollEl();if(el&&el.scrollTop<320&&st.hasMore&&!st.loadingOlder)loadOlderChat();
 }
 function cleanupChat(clearPresence=true){
   if(typeof closeStickerPanel==='function')closeStickerPanel();
@@ -323,6 +323,38 @@ function chatInitState(target,id,cid){
   document.body.classList.add('chat-open');
   return st;
 }
+/* DOM/memory window cap: loading older pages (80 at a time) used to
+   grow st.messages and the rendered DOM without limit. Keep at most
+   CHAT_WINDOW messages: trimming the newest side (while browsing
+   older) switches to the existing detached mode with its
+   jump-to-latest pill; trimming the oldest side (while at the
+   bottom, live appends) just re-arms load-older. */
+const CHAT_WINDOW=400;
+function chatTrimWindow(st,side){
+  let excess=st.messages.length-CHAT_WINDOW;
+  if(excess<=0)return;
+  if(side==='newest'){
+    const kept=[];
+    for(let i=st.messages.length-1;i>=0;i--){
+      const m=st.messages[i];
+      if(excess>0&&typeof m.id==='number'){excess--;st.ids.delete(m.id);
+        st.totalLatestId=Math.max(st.totalLatestId||0,m.id);continue;}
+      kept.unshift(m);
+    }
+    st.messages=kept;st.detached=true;st.hasNewer=true;
+  }else{
+    const kept=[];
+    for(const m of st.messages){
+      if(excess>0&&typeof m.id==='number'){excess--;st.ids.delete(m.id);continue;}
+      kept.push(m);
+    }
+    if(kept.length<st.messages.length)st.hasMore=true;
+    st.messages=kept;
+  }
+  const real=st.messages.filter(m=>typeof m.id==='number');
+  st.oldestId=real.length?real[0].id:0;
+  st.latestId=real.length?real[real.length-1].id:0;
+}
 function chatApplyPage(st,d,mode){
   st.hasMore=!!d.hasMore;st.hasNewer=!!d.hasNewer;
   st.totalLatestId=d.totalLatestId||st.totalLatestId;
@@ -338,6 +370,7 @@ function chatApplyPage(st,d,mode){
     const fresh=(d.messages||[]).filter(m=>!st.ids.has(m.id));
     fresh.forEach(m=>st.ids.add(m.id));
     st.messages=fresh.concat(st.messages);
+    chatTrimWindow(st,'newest');
   }
   const real=st.messages.filter(m=>typeof m.id==='number');
   st.oldestId=real.length?real[0].id:0;
@@ -378,6 +411,10 @@ function chatAppendMessages(st,incoming){
     if(m.type==='donation')showHostDonationFx(m);
     if(m.authorId!==me.id)others++;
     if(typeof m.id==='number')st.latestId=Math.max(st.latestId,m.id);
+  }
+  if(added&&st.atBottom&&st.messages.length>CHAT_WINDOW){
+    chatTrimWindow(st,'oldest');
+    chatRenderAll(st);chatScrollBottom(false);
   }
   if(added){
     if(st.atBottom){chatScrollBottom(true);if(others){st.unreadPending=true;chatMarkRead(st);}}
@@ -1837,6 +1874,8 @@ async function recordVoice(target,id){
     <button type="button" class="voice-record-cancel" id="recCancel">${L('إلغاء','Cancel')}</button></div></div>`);
   const cleanup=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());};
   const stopRec=()=>{try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}};
+  /* Account switch/logout stops the mic at once (app.js teardown). */
+  window.__rkCancelVoiceRec=()=>{cancelled=true;holding=false;stopRec();cleanup();};
   $('#recCancel').onclick=()=>{cancelled=true;stopRec();cleanup();closeSheet();};
   const startRec=async()=>{
     if(holding)return;holding=true;

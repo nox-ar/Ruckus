@@ -1381,10 +1381,10 @@ function openPlusSheet(){
    <div class="plus-feat"><i></i>${L('إطار وفقاعة حصريان','Exclusive frame & bubble','Marco y burbuja exclusivos','Moldura e bolha exclusivas','Эксклюзивные рамка и пузырь')}</div>
    <div class="plus-feat"><i></i>${L('عجلة حظ يومية بجوائز ريالات وشعبية','Daily lucky wheel with coin and popularity prizes','Ruleta de la suerte diaria con premios de monedas y popularidad','Roleta da sorte diária com prêmios de moedas e popularidade','Ежедневное колесо удачи с призами монетами и популярностью')}</div></div>
    <p class="plus-price">${L('السعر:','Price:','Precio:','Preço:','Цена:')} ${plan.price} ${L('عملة','coins','monedas','moedas','монет')} ${L('أو 9.99 ريال بالبطاقة','or SAR 9.99 by card','o 9,99 SAR con tarjeta','ou 9,99 SAR no cartão','или 9,99 SAR картой')} ${L('لمدة','for','por','por','на')} ${plan.days} ${L('يومًا','days','días','dias','дней')}</p>
-   <p class="plus-note">${L('اختر: 500 عملة من رصيدك، أو 9.99 ريال بالبطاقة.','Choose: 500 coins from your balance, or SAR 9.99 by card.','Elige: 500 monedas de tu saldo o 9,99 SAR con tarjeta.','Escolha: 500 moedas do seu saldo ou 9,99 SAR no cartão.','Выберите: 500 монет с баланса или 9,99 SAR картой.')}</p>
+   <p class="plus-note">${L('اختر: '+plan.price+' عملة من رصيدك، أو 9.99 ريال بالبطاقة.','Choose: '+plan.price+' coins from your balance, or SAR 9.99 by card.','Elige: '+plan.price+' monedas de tu saldo o 9,99 SAR con tarjeta.','Escolha: '+plan.price+' moedas do seu saldo ou 9,99 SAR no cartão.','Выберите: '+plan.price+' монет с баланса или 9,99 SAR картой.')}</p>
    ${active&&!canRenew?`<p class="plus-note">${L('التجديد يفتح بآخر 3 أيام قبل الانتهاء، من','Renewal opens in the last 3 days before expiry, from','La renovación se abre en los últimos 3 días antes de vencer, desde','A renovação abre nos últimos 3 dias antes de expirar, a partir de','Продление открывается в последние 3 дня перед истечением, с')} ${new Date(renewOpensAt).toLocaleDateString(locale(),{dateStyle:'long'})}</p>`:''}
-   <button class="btn gold" style="width:100%" onclick="renewGlobalPlus()">${active?L('تجديد الاشتراك','Renew subscription','Renovar suscripción','Renovar assinatura','Продлить подписку'):L('اشترك الآن','Subscribe now','Suscribirse ahora','Assinar agora','Подписаться сейчас')}</button>
-   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month','Suscribirse con tarjeta — 9,99 SAR/mes','Assinar com cartão — 9,99 SAR/mês','Подписка картой — 9,99 SAR/месяц')}</button>
+   <button class="btn gold" style="width:100%" onclick="renewGlobalPlus(this)">${active?L('جدّد الاشتراك بـ'+plan.price+' عملة','Renew for '+plan.price+' coins','Renovar por '+plan.price+' monedas','Renovar por '+plan.price+' moedas','Продлить за '+plan.price+' монет'):L('اشترك الآن بـ'+plan.price+' عملة','Subscribe now for '+plan.price+' coins','Suscribirse ahora por '+plan.price+' monedas','Assinar agora por '+plan.price+' moedas','Подписаться сейчас за '+plan.price+' монет')}</button>
+   <button class="btn" style="width:100%;margin-top:9px;border-radius:12px;padding:14px;background:#111827;color:#fff" onclick="if(!plusRenewalBlocked())window.open('https://ruckusar.gumroad.com/l/ebatlc?wanted=true'+(me&&me.email?'&email='+encodeURIComponent(me.email):''),'_blank')">🔒 ${active?L('جدّد بالبطاقة — 9.99 ريال شهريًا','Renew by card — SAR 9.99/month','Renovar con tarjeta — 9,99 SAR/mes','Renovar no cartão — 9,99 SAR/mês','Продлить картой — 9,99 SAR/месяц'):L('اشترك بالبطاقة — 9.99 ريال شهريًا','Subscribe by card — SAR 9.99/month','Suscribirse con tarjeta — 9,99 SAR/mes','Assinar com cartão — 9,99 SAR/mês','Подписка картой — 9,99 SAR/месяц')}</button>
    <p class="plus-note">${L('دفع آمن وموثوق عبر Gumroad، بيانات بطاقتك ما تمر علينا. اكتب يوزرك عند الدفع.','Safe trusted checkout via Gumroad; your card details never pass through us. Enter your username at checkout.','Pago seguro y confiable vía Gumroad; los datos de tu tarjeta nunca pasan por nosotros. Escribe tu usuario al pagar.','Pagamento seguro e confiável via Gumroad; os dados do seu cartão nunca passam por nós. Digite seu usuário no pagamento.','Безопасная оплата через Gumroad; данные вашей карты не проходят через нас. Укажите имя пользователя при оплате.')}</p>
    <button class="plus-cancel" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</button></div>`);
 }
@@ -1420,9 +1420,17 @@ function showPlusCelebration(){
   playPlusSparkle();
   setTimeout(()=>{if(el.isConnected)el.remove();},3200);
 }
-async function renewGlobalPlus(){if(plusRenewalBlocked())return;
- try{const d=await post('/api/store/plus');me=d.user;closeSheet();await openGlobalProfile(me.id);showPlusCelebration();}
- catch(e){toast(e.message);}
+async function renewGlobalPlus(btn){
+ if(plusRenewalBlocked()||plusBuyBusy)return;
+ const plan=(boot&&boot.plusPlan)||{price:500,days:30};
+ confirmPlusCoinBuy(plan,async()=>{
+  if(plusBuyBusy)return;plusBuyBusy=true;
+  const b=btn&&btn.isConnected?btn:document.querySelector('.plus-sheet .btn.gold');
+  if(b)b.disabled=true;
+  try{const d=await post('/api/store/plus');me=d.user;closeSheet();await openGlobalProfile(me.id);showPlusCelebration();}
+  catch(e){toast(e.message);if(b&&b.isConnected)b.disabled=false;}
+  finally{plusBuyBusy=false;}
+ },()=>openPlusSheet());
 }
 async function buyEquip(itemId){
   if(!me){guestGoAuth('signup');return;}

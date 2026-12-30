@@ -145,12 +145,42 @@ if(_ic==='theme'&&_ti&&document.documentElement.classList.contains('ruckus-test'
 if(_ti==='night'&&Math.random()<.5)_ti='night-grad';
 document.documentElement.classList.add('intro-theme');
 document.documentElement.dataset.introTheme=_ti;
-/* Three seconds, armed here in <head> so a slow app.js can never stretch
-   it; a tap skips sooner. */
-var _themeKill=function(){var s=document.getElementById('splash');if(!s)return;
-s.style.pointerEvents='none';s.style.opacity='0';setTimeout(function(){s.remove();},350);};
-setTimeout(_themeKill,3000);
-document.addEventListener('pointerdown',_themeKill,{once:true});
+/* Three seconds minimum, armed here in <head>; a tap skips sooner.
+   On a slow network the screen stays up until the app has actually
+   rendered something (#view content, nav, or maintenance) instead of
+   fading to a blank page, with a hard 6s cap so it can never trap
+   entry. app.js also kills #splash 4s after it loads, so the observer
+   undoes that early fade/removal while we are still waiting. The
+   background and the Ruckus wordmark are one node, so they fade
+   together. */
+var _themeT0=Date.now(),_themeDone=false,_themeObs=null,_themeNode=null;
+var _themeReady=function(){try{
+var v=document.getElementById('view');if(v&&v.childElementCount>0)return true;
+var n=document.getElementById('nav');if(n&&!n.classList.contains('hidden'))return true;
+var m=document.getElementById('maintenanceWrap');
+return !!(m&&!m.classList.contains('hidden')&&m.childElementCount>0);}catch(e){return false;}};
+var _themeKill=function(force){
+if(_themeDone)return;
+if(!force&&Date.now()-_themeT0<6000&&!_themeReady()){
+setTimeout(function(){_themeKill(false);},250);return;}
+_themeDone=true;
+if(_themeObs){_themeObs.disconnect();_themeObs=null;}
+var s=document.getElementById('splash');if(!s)return;
+s.style.pointerEvents='none';s.style.opacity='0';
+setTimeout(function(){s.remove();},350);};
+try{
+_themeObs=new MutationObserver(function(){
+if(_themeDone)return;
+if(_themeReady()){_themeObs.disconnect();_themeObs=null;return;}
+if(Date.now()-_themeT0>=6000){_themeKill(false);return;}
+var s=document.getElementById('splash');
+if(!s){if(_themeNode&&document.body)document.body.appendChild(_themeNode);return;}
+_themeNode=s;
+if(s.style.opacity==='0'){s.style.opacity='1';s.style.pointerEvents='';}});
+_themeObs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+}catch(e){}
+setTimeout(function(){_themeKill(false);},3000);
+document.addEventListener('pointerdown',function(){_themeKill(true);},{once:true});
 }else if(_ic!=='old'&&_ic!=='theme'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,14 +248,14 @@ document.addEventListener('pointerdown',_themeKill,{once:true});
 .cw-stepper button{width:44px;height:44px;border-radius:8px;border:0;background:#4a4290;color:#fff;font-size:22px;cursor:pointer}
 .cw-stepper b{font-size:18px}
 .cw-input::placeholder,.cw-amt::placeholder{color:#c9c2f2;opacity:1}
-</style><style>html.intro-theme #splash{position:fixed;inset:0;z-index:200;background-size:cover;background-position:center;padding:0;animation:none!important;transform:none;opacity:1;transition:opacity .35s ease}html.intro-theme #splash::before{display:none}html.intro-theme #splash>*{display:none!important}html.intro-theme #splash::after{content:"Ruckus";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-family:Outfit,Alexandria,Arial,sans-serif;font-size:clamp(44px,13vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1;white-space:nowrap}html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb}html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777}html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf}html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c}html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed}html.intro-theme[data-intro-theme="night-grad"] #splash{background:linear-gradient(180deg,#8b5cf6,#7c3aed 55%,#5b21b6)}html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f}</style></head>
+</style><style>html.intro-theme #splash{position:fixed;inset:0;z-index:200;background-size:cover;background-position:center;padding:0;animation:none!important;transform:none;opacity:1;transition:opacity .35s ease}html.intro-theme #splash::before{display:none}html.intro-theme #splash>*{display:none!important}html.intro-theme #splash::after{content:"Ruckus";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-family:Outfit,Alexandria,Arial,sans-serif;font-size:clamp(44px,13vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1;white-space:nowrap}html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb}html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#d11f6e}html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf}html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c}html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed}html.intro-theme[data-intro-theme="night-grad"] #splash{background:linear-gradient(180deg,#8b5cf6,#7c3aed 55%,#5b21b6)}html.intro-theme[data-intro-theme="green"] #splash{background-color:#087a53}</style></head>
 <body>
 <noscript><main style="max-width:720px;margin:auto;padding:24px;line-height:1.9"><h1>Ruckus راكوس | تطبيق منتديات ومجتمعات عربية ودردشة</h1><p>Ruckus (راكوس) تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) لمن يبحث عن تجربة شبيهة بأمينو (Amino) وAnarchy وDucks وكيودو: أنشئ مجتمعك أو انضم لمجتمعات حول اهتماماتك، مع منشورات وويكي وغرف شات وصوت ومشاهدة وألعاب وشعبية ولفلات.</p><p>Ruckus تطبيق مستقل وليس تابعًا لأمينو أو Anarchy أو Ducks أو كيودو.</p><p><a href="/about">عن Ruckus</a> · <a href="/app">تثبيت التطبيق</a></p></main></noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="splusGold" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="0.35" stop-color="#f3c94e"/><stop offset="0.65" stop-color="#d99a16"/><stop offset="1" stop-color="#f0bd3a"/></linearGradient>
 <linearGradient id="splusShine" x1="-1.2" y1="0" x2="-0.2" y2="0.35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fffbe8" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animate attributeName="x1" values="-1.2;-1.2;1.1;1.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/><animate attributeName="x2" values="-0.2;-0.2;2.1;2.1" keyTimes="0;0.55;0.9;1" dur="3.2s" repeatCount="indefinite"/></linearGradient>
 </defs></svg>
-<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var v=['ar','en','es','pt','ru'].includes(q)?q:localStorage.getItem('saudimino-lang');if(!['ar','en','es','pt','ru'].includes(v)){var nl=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);for(var i=0;i<nl.length;i++){var pre=String(nl[i]||'').slice(0,2).toLowerCase();if(['ar','en','es','pt','ru'].includes(pre)){v=pre;break;}}}if(v==='en'||v==='es'){var b=document.querySelector('#splash .splash-best'),t=document.querySelector('#splash .splash-tag');if(b)b.textContent=v==='es'?'La mejor app':'The best app';if(t)t.textContent=v==='es'?'Tu gente está aquí':'Your people are here';}}catch(e){}})();</script><p class="splash-tag">أهلك وناسك هنا</p><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div></div></div>
+<div id="splash"><div class="splash-bg-logo" aria-hidden="true"><i></i><i></i><b>S</b></div><p class="splash-best">التطبيق الأفضل</p><div class="logo-ring"><span class="splash-rings" aria-hidden="true"><i></i><i></i></span><span>S</span></div><h1>Ruckus</h1><p class="splash-tag">أهلك وناسك هنا</p><script>(function(){try{var q=new URLSearchParams(location.search).get('lang');var v=['ar','en','es','pt','ru'].includes(q)?q:localStorage.getItem('saudimino-lang');if(!['ar','en','es','pt','ru'].includes(v)){var nl=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']);for(var i=0;i<nl.length;i++){var pre=String(nl[i]||'').slice(0,2).toLowerCase();if(['ar','en','es','pt','ru'].includes(pre)){v=pre;break;}}}var _sb={en:['The best app','Your people are here'],es:['La mejor app','Tu gente está aquí'],pt:['O melhor app','Sua gente está aqui'],ru:['Лучшее приложение','Ваши люди здесь']}[v];if(_sb){var b=document.querySelector('#splash .splash-best'),t=document.querySelector('#splash .splash-tag');if(b)b.textContent=_sb[0];if(t)t.textContent=_sb[1];}}catch(e){}})();</script><div class="splash-foot"><p class="splash-dua" data-no-i18n>اللهم اجعل هذا البلد آمنًا</p><div class="splash-bar-wrap"><span class="splash-pct">0٪</span><div class="splash-bar"><i class="splash-fill"><b></b></i><span class="splash-ball"></span><span class="splash-burst" aria-hidden="true"><em style="--x:26px;--y:-20px;background:#22c55e"></em><em style="--x:34px;--y:-6px;background:#a7f3c9"></em><em style="--x:30px;--y:10px;background:#2ea6ff"></em><em style="--x:16px;--y:22px;background:#f5c542"></em><em style="--x:-4px;--y:28px;background:#22c55e"></em><em style="--x:-20px;--y:18px;background:#a855f7"></em><em style="--x:-26px;--y:-2px;background:#2ea6ff"></em><em style="--x:-14px;--y:-22px;background:#f5c542"></em><em style="--x:8px;--y:-28px;background:#a7f3c9"></em></span></div></div></div></div>
 <div id="appUpdateVeil" role="status" aria-live="polite">
 <div class="uv-screen uv-s0 uv-fill" aria-hidden="true"><div class="uv-stage"><svg class="uv-svg" viewBox="0 0 350 360"><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></svg><div class="uv-wave-mask"><div class="uv-wave-move"></div></div></div><div class="uv-txt"><p class="uv-t">جارٍ التحديث</p><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
 <div class="uv-screen uv-s1 uv-pieces" aria-hidden="true"><div class="uv-stage"><svg class="uv-svg" viewBox="0 0 350 360"><defs><clipPath id="uvRClip2"><path clip-rule="evenodd" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></clipPath></defs><path fill-rule="evenodd" fill="var(--uv-dark)" d="M78 20H206C270 20 304 58 304 112C304 154 282 184 244 198L310 340H226L172 212H138L120 340H40Z M148 84L139 150H194C216 150 228 138 228 116C228 96 214 84 192 84Z"/></svg><div class="uv-piece p0"><svg viewBox="0 0 350 360"><path d="M0 0H150L125 140L0 125Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p1"><svg viewBox="0 0 350 360"><path d="M150 0H350V100L205 135L125 140Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p2"><svg viewBox="0 0 350 360"><path d="M350 100V230L220 215L205 135Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p3"><svg viewBox="0 0 350 360"><path d="M0 125L125 140L205 135L220 215L150 250L0 230Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p4"><svg viewBox="0 0 350 360"><path d="M0 230L150 250L170 360H0Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div><div class="uv-piece p5"><svg viewBox="0 0 350 360"><path d="M150 250L220 215L350 230V360H170Z" fill="#fff5fa" stroke="#fff5fa" stroke-width="1" clip-path="url(#uvRClip2)"/></svg></div></div><div class="uv-txt"><p class="uv-t">جارٍ التحديث</p><p class="uv-s">ثوانٍ وترجع لنفس مكانك</p></div></div>
