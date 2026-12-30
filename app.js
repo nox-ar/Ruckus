@@ -12325,8 +12325,9 @@ async function refreshChat(){
       const kept=st.messages.filter(m=>
         !goneIds.has(m.id)
         &&!(clearedBefore&&typeof m.id==='number'&&m.id<=clearedBefore));
+      const freshClientIds=new Set(fresh.map(m=>m.clientId).filter(Boolean));
       const byId=new Map();
-      kept.concat(fresh).forEach(m=>{const old=byId.get(m.id);
+      kept.filter(m=>!((m.pending||m.failed)&&m.clientId&&freshClientIds.has(m.clientId))).concat(fresh).forEach(m=>{const old=byId.get(m.id);
         byId.set(m.id,old&&old.quote&&!m.quote?{...m,quote:old.quote}:m);});
       st.messages=[...byId.values()].sort((a,b)=>
         (typeof a.id==='number'&&typeof b.id==='number')?a.id-b.id:(a.createdAt||0)-(b.createdAt||0));
@@ -22669,7 +22670,7 @@ async function startStoryBoomerang(){
     addStoryItem({type:'video',src:URL.createObjectURL(blob),file,
       duration:Math.round(seq.length*84)/1000});
   }catch(e){
-    toast(L('تعذر البوميرانغ — جرّب مرة ثانية','Boomerang failed — try again'));
+    toast(L('تعذر البوميرانغ — جرّب مرة ثانية','Boomerang failed — try again','El boomerang falló — inténtalo otra vez','O boomerang falhou — tente de novo','Бумеранг не удался — попробуйте ещё раз'));
   }finally{
     storyCam.boomerangBusy=false;hideStoryRecBar();
   }

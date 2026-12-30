@@ -96,7 +96,7 @@ if(_idn==='ruckus'){
   var _rl='/ruckus-logo-'+_rkLogos[_at]+'.webp';
   document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href=_rl;l.type='image/webp';});
   var _mf=document.querySelector('link[rel="manifest"]');
-  if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_bgc,theme_color:_bgc,icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'}]})],{type:'application/manifest+json'}));}
+  if(_mf&&window.URL&&URL.createObjectURL){_mf.href=URL.createObjectURL(new Blob([JSON.stringify({name:'Ruckus',short_name:'Ruckus',start_url:'/',display:'standalone',background_color:_bgc,theme_color:_bgc,id:'/',scope:'/',lang:'ar',dir:'rtl',orientation:'portrait',icons:[{src:location.origin+_rl,sizes:'512x512',type:'image/webp',purpose:'any'},{src:location.origin+'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:location.origin+'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]})],{type:'application/manifest+json'}));}
 }else{
   _at=(_as.legacyThemeSet&&_oldBg[_as.legacyTheme])?_as.legacyTheme:'';_bgc=_oldBg[_at]||'#120d2e';
   document.title='Saudimino';
