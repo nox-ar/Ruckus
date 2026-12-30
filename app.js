@@ -3045,7 +3045,7 @@ function resumeDraft(cid,draftId){
   const d=(window._draftCache||[]).find(x=>x.id===draftId);
   if(!d)return;
   if(['character','rpg'].includes(d.type)){toast('إنشاء RPG والشخصيات متوقف حاليًا');return;}
-  if(['blog','poll','quiz','wiki'].includes(d.type))return openRichEditor(cid,d.type,d,{draftId:d.id});
+  if(['blog','poll','quiz','wiki','question'].includes(d.type))return openRichEditor(cid,d.type,d,{draftId:d.id});
   openCreatePost(cid,d.type,d);
 }
 async function deleteDraft(cid,draftId){
@@ -7185,6 +7185,33 @@ async function ccSubmit(){
   }catch(e){btn.disabled=false;const el=document.getElementById('ccErr');if(el)el.textContent=e.message;toast(e.message);}
 }
 
+function pollOptionKey(v){return String(v||'').replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' ').trim().normalize('NFC').toLocaleLowerCase();}
+function hasDuplicatePollOptions(options){const seen=new Set();for(const o of options||[]){const k=pollOptionKey(o);if(!k)continue;if(seen.has(k))return true;seen.add(k);}return false;}
+const duplicatePollOptionsMsg=()=>L('خيارات الاستطلاع مكررة — لازم تكون مختلفة','Poll options are repeated — they must be different','Las opciones de la encuesta se repiten: deben ser distintas','As opções da enquete estão repetidas — precisam ser diferentes','Варианты опроса повторяются — они должны быть разными');
+function pollMetaText(p,total){
+  const votes=L(`${total} ${total===1?'صوت':'أصوات'}`,`${total} ${total===1?'vote':'votes'}`,`${total} ${total===1?'voto':'votos'}`,`${total} ${total===1?'voto':'votos'}`,`${total} ${ruPlural(total,'голос','голоса','голосов')}`);
+  if(p.pollClosed)return votes+' • '+L('انتهى الاستطلاع','Poll ended','Encuesta terminada','Enquete encerrada','Опрос завершён');
+  if(!p.pollEndsAt)return votes;
+  const ms=Math.max(0,p.pollEndsAt-Date.now());
+  const days=Math.ceil(ms/864e5);
+  const left=ms>=864e5
+    ?L(`${days} ${days===1?'يوم متبقٍ':'أيام متبقية'}`,`${days} ${days===1?'day left':'days left'}`,`${days} ${days===1?'día restante':'días restantes'}`,`${days} ${days===1?'dia restante':'dias restantes'}`,`Осталось ${days} ${ruPlural(days,'день','дня','дней')}`)
+    :pollTimeLeft(p);
+  return votes+' • '+left;
+}
+function pollOptionsHtml(p){
+  const total=(p.options||[]).reduce((sum,o)=>sum+(o.votes||0),0);
+  const voted=(p.myChoice!=null&&p.myChoice>=0)||!!p.pollClosed;
+  const rows=(p.options||[]).map((o,i)=>{
+    const pct=total?Math.round((o.votes||0)/total*100):0;
+    const img=p.optionImages&&p.optionImages[i];
+    return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} onclick="event.stopPropagation();votePost(${p.id},${i})">
+      <span class="poll-thumb">${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:icon('image',24)}</span>
+      <span class="poll-bar"><span class="poll-fill" style="width:${voted?pct:100}%"></span><span class="poll-label" dir="auto">${esc(o.text)}</span>${voted?`<span class="poll-pct">${pct}%</span>`:''}</span>
+    </button>`;
+  }).join('');
+  return `<div class="poll-opts">${rows}</div><div class="poll-meta">${pollMetaText(p,total)}</div>`;
+}
 function pollTimeLeft(p){
   if(p.pollClosed)return L('انتهى الاستطلاع — النتيجة النهائية','Poll ended — final results');
   if(!p.pollEndsAt)return '';
@@ -8093,6 +8120,10 @@ function officialUptodownPostHtml(p){
   </div>`;
 }
 
+function linkedWikiHtml(p){
+  if(!p.linkedWikiId)return '';
+  return `<div style="margin-top:9px"><button type="button" class="chip" onclick="event.stopPropagation();openWikiEntry(${+p.linkedWikiId},${p.communityId})">${icon('book',14)} ${L('مدخل ويكي مرتبط','Linked wiki entry','Entrada wiki vinculada','Verbete wiki vinculado','Связанная статья вики')}${p.linkedWikiTitle?': '+esc(p.linkedWikiTitle):''}</button></div>`;
+}
 function postHtml(p,opts={}){
   const full=!!opts.full;
   (window._postCache=window._postCache||{})[p.id]=p;
@@ -8114,11 +8145,8 @@ function postHtml(p,opts={}){
    ${safeHttpUrl(p.link)?`<p style="margin-top:7px"><a href="${esc(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
    ${p.type==='wiki'?wikiSectionHtml(p):''}
    ${p.type==='quiz'?quizSectionHtml(p):''}
-   ${p.type==='poll'?`<div class="muted" style="margin-top:8px">${icon('clock',14)} ${pollTimeLeft(p)}</div>
-   ${(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" ${p.pollClosed?'disabled style="opacity:.75"':''} onclick="votePost(${p.id},${i})">
-     <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
-     <span class="opt-flex">${p.optionImages&&p.optionImages[i]?`<img class="poll-opt-img" src="${p.optionImages[i]}" alt="">`:''}
-     <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></span></button>`).join('')}`:''}
+   ${p.type==='poll'?pollOptionsHtml(p):''}
+   ${linkedWikiHtml(p)}
    ${p.type!=='poll'&&p.type!=='quiz'&&(p.options||[]).length?(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
      <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join(''):''}
@@ -8329,13 +8357,13 @@ function postPageContentHtml(p,cid){
   else if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)html+=blogPanelHtml(p.blogBlocks);
   else if(p.body)html+=`<div class="post-page-text">${esc(p.body)}</div>`;
   if(safeHttpUrl(p.link)&&p.type!=='quiz')html+=`<p style="margin:8px 0"><a href="${esc(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`;
-  if(p.type==='poll'||((p.options||[]).length&&p.type!=='quiz')){
-    if(p.type==='poll')html+=`<div class="muted" style="margin:8px 0">${icon('clock',14)} ${pollTimeLeft(p)}</div>`;
-    html+=(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" ${p.pollClosed?'disabled style="opacity:.75"':''} onclick="votePost(${p.id},${i})">
+  if(p.type==='poll')html+=pollOptionsHtml(p);
+  else if((p.options||[]).length&&p.type!=='quiz'){
+    html+=(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" onclick="votePost(${p.id},${i})">
       <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
-      <span class="opt-flex">${p.optionImages&&p.optionImages[i]?`<img class="poll-opt-img" src="${p.optionImages[i]}" alt="">`:''}
-      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></span></button>`).join('');
+      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join('');
   }
+  html+=linkedWikiHtml(p);
   return html;
 }
 function scrollPageTop(guard){if(!guard||guard())pageScrollTo(0);}
@@ -8715,7 +8743,7 @@ async function deletePost(pid,cid){
 function openEditPost(pid,cid){
   const p=(window._postCache||{})[pid];
   if(!p){toast(L('افتح المجتمع أولًا ثم عدّل المنشور','Open the community first, then edit the post','Abre primero la comunidad y luego edita la publicación','Abra a comunidade primeiro e depois edite a publicação','Сначала откройте сообщество, затем редактируйте пост'));return;}
-  if(['blog','poll','quiz','wiki'].includes(p.type))return openRichEditor(cid,p.type,p,{postId:pid});
+  if(['blog','poll','quiz','wiki','question'].includes(p.type))return openRichEditor(cid,p.type,p,{postId:pid});
   openCreatePost(cid,p.type,{id:null,postId:pid,type:p.type,title:p.title,body:p.body,
     options:p.rawOptions||(p.options||[]).map(o=>o.text),correct:p.correctIndex??0,
     image:p.image||'',coverMedia:p.coverMedia||'',coverPoster:p.coverPoster||'',coverDuration:p.coverDuration||0,link:p.link||''});
@@ -8735,7 +8763,7 @@ function openCreatePost(cid,preset='blog',draft=null){
     link:[L('عنوان الرابط','Link title','Título del enlace','Título do link','Заголовок ссылки'),L('وصف الرابط (اختياري)','Link description (optional)','Descripción del enlace (opcional)','Descrição do link (opcional)','Описание ссылки (необязательно)')]};
   const editing=!!(draft&&draft.postId);
   let type=draft?draft.type:(typeLabels[preset]?preset:'blog');
-  if(['blog','poll','quiz','wiki'].includes(type))
+  if(['blog','poll','quiz','wiki','question'].includes(type))
     return openRichEditor(cid,type,draft,{draftId:draft&&!draft.postId?draft.id:null,postId:draft&&draft.postId||null});
   // RPG/Character: no new creation anywhere for now; editing an already
   // published post of those types (draft.postId set) stays allowed.
@@ -8788,6 +8816,7 @@ function openCreatePost(cid,preset='blog',draft=null){
   $('#go').onclick=async()=>{try{
     clearTimeout(saveTimer);
     const data=collect();
+    if(type==='poll'&&hasDuplicatePollOptions(data.options)){const el=$('#err');if(el)el.textContent=duplicatePollOptionsMsg();toast(duplicatePollOptionsMsg());return;}
     if(editing){
       const d=await post(`/api/posts/${draft.postId}/edit`,{title:data.title,body:data.body,
         options:data.options.filter(Boolean),correct:data.correct,image,coverMedia,coverPoster,coverDuration,link:data.link});
@@ -8886,11 +8915,11 @@ function studioBannerPreviewHtml(c){
    Full-screen editors matching the reference layouts, bilingual (L()),
    RTL/LTR via dir, community-lock safe, drafts autosave, real preview. */
 const uid=()=>Math.random().toString(36).slice(2,9);
-const POST_CATEGORIES=[['general','عام','General'],['discussion','نقاش','Discussion'],
- ['announcements','إعلانات','Announcements'],['events','فعاليات','Events'],['art','فن','Art'],
- ['games','ألعاب','Games'],['tech','تقنية','Tech'],['culture','ثقافة','Culture'],
- ['sports','رياضة','Sports'],['other','أخرى','Other']];
-const categoryLabel=k=>{const c=POST_CATEGORIES.find(x=>x[0]===k);return c?L(c[1],c[2]):'';};
+const POST_CATEGORIES=[['general','عام','General','General','Geral','Общее'],['discussion','نقاش','Discussion','Discusión','Discussão','Обсуждение'],
+ ['announcements','إعلانات','Announcements','Anuncios','Anúncios','Объявления'],['events','فعاليات','Events','Eventos','Eventos','События'],['art','فن','Art','Arte','Arte','Искусство'],
+ ['games','ألعاب','Games','Juegos','Jogos','Игры'],['tech','تقنية','Tech','Tecnología','Tecnologia','Технологии'],['culture','ثقافة','Culture','Cultura','Cultura','Культура'],
+ ['sports','رياضة','Sports','Deportes','Esportes','Спорт'],['other','أخرى','Other','Otro','Outro','Другое']];
+const categoryLabel=k=>{const c=POST_CATEGORIES.find(x=>x[0]===k);return c?L(c[1],c[2],c[3],c[4],c[5]):'';};
 const BG_PRESETS=['/chat-bg/ruckus-blue-icons.webp','/chat-bg/ruckus-blue-sadu.webp','/chat-bg/ruckus-pink-icons.webp','/chat-bg/ruckus-pink-sadu.webp','/chat-bg/ruckus-magenta-icons.webp','/chat-bg/ruckus-magenta-sadu.webp','/chat-bg/ruckus-coral-icons.webp','/chat-bg/ruckus-coral-sadu.webp','/chat-bg/ruckus-night-icons.webp','/chat-bg/ruckus-night-sadu.webp'];
 const BG_PRESET_CLASS={'preset:violet-stars':'bg-preset-violet','preset:pink-waves':'bg-preset-pink',
  'preset:sky':'bg-preset-sky','preset:navy-circles':'bg-preset-navy'};
@@ -9181,19 +9210,19 @@ function coverMediaHtml(){
   if(d.coverMedia)return `<div class="ed-card">${mediaHtml(d.coverMedia,'cover-media',d.coverPoster,d.coverDuration)}
     <button class="btn red" style="margin-top:8px" onclick="ED.data.coverMedia='';ED.data.coverPoster='';ED.data.coverDuration=0;edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الوسائط','Remove media')}</button></div>`;
   return `<button type="button" class="ed-dashed gray" onclick="pickMedia((m,meta)=>{ED.data.coverMedia=m;ED.data.coverPoster=(meta&&meta.poster)||'';ED.data.coverDuration=(meta&&meta.duration)||0;edQueueSave();renderRichEditor();})">
-    ${icon('camera',22)} ${L('إضافة صور أو فيديو','Add Images or Videos')}</button>`;
+    ${icon('camera',22)} ${L('إضافة صور أو مقاطع','Add Images or Videos','Añadir imágenes o videos','Adicionar imagens ou vídeos','Добавить фото или видео')}</button>`;
 }
 function inlineImageHtml(){
   const d=ED.data;
   return d.inlineImage?`<div style="margin-top:8px"><img src="${d.inlineImage}" style="width:100%;border-radius:8px" alt="">
     <button class="btn red" style="margin-top:6px" onclick="ED.data.inlineImage='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button></div>`
-   :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3;margin-top:8px" onclick="pickImage(img=>{ED.data.inlineImage=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة','Add image')}</button>`;
+   :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3;margin-top:8px" onclick="pickImage(img=>{ED.data.inlineImage=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة','Add image','Añadir imagen','Adicionar imagem','Добавить фото')}</button>`;
 }
 function categoryHtml(){
-  return `<div class="ed-sec">${L('تصنيفات المنشور','Post Categories')}</div>
+  return `<div class="ed-sec">${L('تصنيفات المنشور','Post Categories','Categorías de la publicación','Categorias da publicação','Категории поста')}</div>
   <div class="ed-card"><select class="ed-input" style="margin:0" onchange="edSet('category',this.value)">
-    <option value="">${L('بدون تصنيف','No category')}</option>
-    ${POST_CATEGORIES.map(([k,ar,en])=>`<option value="${k}" ${ED.data.category===k?'selected':''}>${L(ar,en)}</option>`).join('')}
+    <option value="">${L('بدون تصنيف','No category','Sin categoría','Sem categoria','Без категории')}</option>
+    ${POST_CATEGORIES.map(([k,ar,en,es,pt,ru])=>`<option value="${k}" ${ED.data.category===k?'selected':''}>${L(ar,en,es,pt,ru)}</option>`).join('')}
   </select></div>`;
 }
 const defaultInfo=()=>[
@@ -9217,7 +9246,7 @@ function richDataFrom(kind,src){
     quizQuestions:[],options:[],optionImages:(src.optionImages||[]).slice(),
     pollDurationDays:src.pollDurationDays||7,blogBlocks:[],visibility:src.visibility||'everyone',
     durationDays:src.durationDays!==undefined?src.durationDays:(src.expiresAt?7:0),
-    gallery:(src.gallery||[]).slice(),keywords:(src.keywords||[]).slice(),
+    gallery:(src.gallery||[]).slice(),keywords:(src.keywords||[]).slice(),linkedWikiId:+src.linkedWikiId||0,linkedWikiTitle:src.linkedWikiTitle||'',
     infoFields:src.infoFields&&src.infoFields.length?clone(src.infoFields):defaultInfo(),
     scheduledAt:src.scheduledAt||0};
   if(kind==='quiz'){
@@ -9256,7 +9285,7 @@ function edPayload(){
       options:q.options.map(o=>o.trim()).filter(Boolean),correct:q.correct})),
     options:pairs.map(x=>x.t),optionImages:pairs.map(x=>x.img),
     pollDurationDays:d.pollDurationDays,blogBlocks:d.blogBlocks,visibility:d.visibility,
-    durationDays:d.durationDays,gallery:d.gallery,keywords:d.keywords,infoFields:d.infoFields,
+    durationDays:d.durationDays,gallery:d.gallery,keywords:d.keywords,infoFields:d.infoFields,linkedWikiId:d.linkedWikiId||0,linkedWikiTitle:d.linkedWikiTitle||'',
     scheduledAt:d.scheduledAt};
 }
 function edQueueSave(){
@@ -9286,13 +9315,14 @@ function edBack(){
 async function edPublish(publishNow=false,btn=null){
   const d=ED.data,p=edPayload();
   if(publishNow)p.scheduledAt=0;
-  if(!p.title){toast(ED.kind==='wiki'?L('اسم صفحة الويكي مطلوب','Wiki name is required'):L('العنوان مطلوب','Title is required'));return;}
+  if(!p.title){toast(ED.kind==='wiki'?L('اسم صفحة الويكي مطلوب','Wiki name is required','El nombre de la página wiki es obligatorio','O nome da página wiki é obrigatório','Название страницы вики обязательно'):ED.kind==='question'?L('اكتب سؤالك أولًا','Write your question first','Escribe primero tu pregunta','Escreva sua pergunta primeiro','Сначала напишите вопрос'):L('العنوان مطلوب','Title is required','El título es obligatorio','O título é obrigatório','Заголовок обязателен'));return;}
   if(ED.kind==='quiz'){
     p.quizQuestions=p.quizQuestions.filter(q=>q.text&&q.options.length>=2);
     const need=ED.legacy?1:7;
     if(p.quizQuestions.length<need){toast(L(`أكمل ${need} أسئلة على الأقل (نص وخياران لكل سؤال)`,`Complete at least ${need} questions (text + 2 options each)`));return;}
   }
   if(ED.kind==='poll'&&p.options.length<2){toast(L('أضف خيارين على الأقل','Add at least 2 options'));return;}
+  if(ED.kind==='poll'&&hasDuplicatePollOptions(p.options)){toast(duplicatePollOptionsMsg());return;}
   if(ED.kind==='blog'&&!p.blogBlocks.some(b=>b.type==='image'||(b.text&&b.text.trim()))){
     toast(L('اكتب شيئًا في المدونة','Write something in your blog'));return;}
   try{
@@ -9331,7 +9361,7 @@ async function edPreview(){
     keywords:p.keywords,infoFields:p.infoFields,visibility:p.visibility,
     quizQuestions:p.quizQuestions.filter(q=>q.text),quizResult:null,
     options:p.options.map(t=>({text:t,votes:0})),optionImages:p.optionImages,
-    pollEndsAt:Date.now()+p.pollDurationDays*864e5,pollClosed:false,myChoice:-1,
+    pollEndsAt:Date.now()+p.pollDurationDays*864e5,pollClosed:false,myChoice:-1,linkedWikiId:p.linkedWikiId,linkedWikiTitle:p.linkedWikiTitle,
     likes:0,liked:false,comments:[],createdAt:Date.now(),engagement:0,communityName:''};
   openSheet(`<h3>${L('معاينة','Preview')}</h3>${postHtml(fake)}
     <button class="btn block" style="margin-top:10px" onclick="closeSheet()">${L('رجوع للتحرير','Back to editing')}</button>`);
@@ -9346,7 +9376,7 @@ const edEyeCheck=`<button class="ed-headbtn" onclick="edPreview()" aria-label="$
   <button class="ed-headbtn" onclick="edPublish(false,this)" aria-label="${L('نشر','Publish')}">${icon('check',26)}</button>`;
 function renderRichEditor(){
   if(!ED)return;
-  ({quiz:renderQuizEditor,poll:renderPollEditor,blog:renderBlogEditor,wiki:renderWikiEditor}[ED.kind]||renderBlogEditor)();
+  ({quiz:renderQuizEditor,poll:renderPollEditor,blog:renderBlogEditor,wiki:renderWikiEditor,question:renderQuestionEditor}[ED.kind]||renderBlogEditor)();
 }
 /* ---- Quiz ---- */
 const quizComplete=q=>!!(q.text.trim()&&q.options.map(o=>o.trim()).filter(Boolean).length>=2);
@@ -9426,7 +9456,7 @@ function renderPollEditor(){
      ${inlineImageHtml()}
    </div>
    ${coverMediaHtml()}
-   ${bgRowHtml(L('اختيار الخلفية','Choose Background'))}
+   ${bgRowHtml(L('اختيار الخلفية','Choose Background','Elegir fondo','Escolher fundo','Выбрать фон'))}
    <div class="ed-sec">${L('خيارات الاستطلاع','Poll Options')} (2 Minimum)</div>
    <div>${d.options.map((o,i)=>`
      <div class="ed-row">
@@ -9444,6 +9474,29 @@ function renderPollEditor(){
      ${[1,3,7,14,30].map(n=>`<option value="${n}" ${d.pollDurationDays===n?'selected':''}>${n} ${L(n===1?'يوم':'أيام',n===1?'Day':'Days')}</option>`).join('')}
    </select></div>
    ${categoryHtml()}
+   <div style="height:30px"></div></div>`;
+}
+/* ---- Question (owner reference 2026-12-30): New Question header
+   with preview/publish, question, details, add image, add images or
+   clips, optional background, post categories, linked wiki entry. */
+function renderQuestionEditor(){
+  const d=ED.data;
+  const entries=(typeof wikiEntries==='function'?wikiEntries(ED.cid):[]);
+  view.innerHTML=`<div class="ed-screen">
+   ${edHead(L('سؤال جديد','New Question','Nueva pregunta','Nova pergunta','Новый вопрос'),edEyeCheck)}
+   <div class="ed-card">
+     <input class="ed-input" placeholder="${L('ما سؤالك؟','What is your question?','¿Cuál es tu pregunta?','Qual é a sua pergunta?','Какой у вас вопрос?')}" value="${esc(d.title)}" oninput="edSet('title',this.value)">
+     <textarea class="ed-input" rows="4" style="margin:0" placeholder="${L('أضف تفاصيل سؤالك هنا','Add your question details here','Añade aquí los detalles de tu pregunta','Adicione aqui os detalhes da sua pergunta','Добавьте детали вопроса здесь')}" oninput="edSet('body',this.value)">${esc(d.body)}</textarea>
+     ${inlineImageHtml()}
+   </div>
+   ${coverMediaHtml()}
+   ${bgRowHtml(L('اختيار الخلفية','Choose Background','Elegir fondo','Escolher fundo','Выбрать фон'))}
+   ${categoryHtml()}
+   <div class="ed-sec">${L('ربط مدخل ويكي','Link a Wiki Entry','Vincular una entrada wiki','Vincular um verbete wiki','Связать статью вики')}</div>
+   <div class="ed-card">${entries.length?`<select class="ed-input" style="margin:0" onchange="const o=this.options[this.selectedIndex];ED.data.linkedWikiId=+this.value||0;ED.data.linkedWikiTitle=ED.data.linkedWikiId?(o.dataset.title||''):'';edQueueSave()">
+     <option value="0">${L('بدون ربط','No link','Sin vínculo','Sem vínculo','Без связи')}</option>
+     ${entries.map(w=>`<option value="${w.id}" data-title="${esc(w.title||'')}" ${+d.linkedWikiId===w.id?'selected':''}>${esc(w.title||L('مدخل ويكي','Wiki entry','Entrada wiki','Verbete wiki','Статья вики'))}</option>`).join('')}
+   </select>`:`<div style="color:#8a8a96;font-size:calc(13.5px*var(--fs,1))">${L('لا مداخل ويكي في هذا المجتمع بعد','No wiki entries in this community yet','Aún no hay entradas wiki en esta comunidad','Ainda não há verbetes wiki nesta comunidade','В этом сообществе пока нет статей вики')}</div>`}</div>
    <div style="height:30px"></div></div>`;
 }
 /* ---- Blog ---- */
@@ -9502,8 +9555,8 @@ function renderBlogEditor(){
    <div class="ed-card">
      <label style="font-size:calc(12.5px*var(--fs,1));color:#8a8a96">${L('التصنيف','Category')}</label>
      <select class="ed-input" onchange="edSet('category',this.value)">
-       <option value="">${L('بدون تصنيف','No category')}</option>
-       ${POST_CATEGORIES.map(([k,ar,en])=>`<option value="${k}" ${d.category===k?'selected':''}>${L(ar,en)}</option>`).join('')}
+       <option value="">${L('بدون تصنيف','No category','Sin categoría','Sem categoria','Без категории')}</option>
+       ${POST_CATEGORIES.map(([k,ar,en,es,pt,ru])=>`<option value="${k}" ${d.category===k?'selected':''}>${L(ar,en,es,pt,ru)}</option>`).join('')}
      </select>
      <label style="font-size:calc(12.5px*var(--fs,1));color:#8a8a96">${L('من يراها','Who sees')}</label>
      <select class="ed-input" onchange="edSet('visibility',this.value)">
@@ -9527,7 +9580,7 @@ function blogToolbarHtml(active){
     <button class="${f.bold?'on':''}" style="font-weight:900" onclick="edBlogFormat('bold')">B</button>
     <button class="${f.italic?'on':''}" style="font-style:italic" onclick="edBlogFormat('italic')">I</button>
     <span class="blog-colors">${BLOG_COLORS.map(c=>`<button style="background:${c};${f.color===c?'border-color:#fff;box-shadow:0 0 0 2px #fff':''}" onclick="edBlogFormat('color','${c}')" aria-label="${c}"></button>`).join('')}</span>
-    <button title="${L('إضافة صورة','Add image')}" onclick="pickImage(img=>{ED.data.blogBlocks.splice(ED.activeBlock+1,0,{id:uid(),type:'image',image:img});edQueueSave();renderRichEditor();},900)">${icon('image',20)}</button>
+    <button title="${L('إضافة صورة','Add image','Añadir imagen','Adicionar imagem','Добавить фото')}" onclick="pickImage(img=>{ED.data.blogBlocks.splice(ED.activeBlock+1,0,{id:uid(),type:'image',image:img});edQueueSave();renderRichEditor();},900)">${icon('image',20)}</button>
   </div>`;
 }
 function renderBlogToolbar(){
@@ -9568,7 +9621,7 @@ function renderWikiEditor(){
      <span style="color:#b9b9c6" title="${L('الخلفية','Background')}">${icon('ban',24)}</span>
    </div>
    ${d.image?`<div style="background:#fff;padding:0 14px 10px"><button class="btn red" onclick="ED.data.image='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة الرئيسية','Remove main image')}</button></div>`:''}
-   ${bgRowHtml(L('اختيار الخلفية','Choose Background'))}
+   ${bgRowHtml(L('اختيار الخلفية','Choose Background','Elegir fondo','Escolher fundo','Выбрать фон'))}
    <button type="button" class="ed-row" onclick="pickImage(img=>{ED.data.gallery.push(img);edQueueSave();renderRichEditor();},700)">
      <span style="color:#7a8a99">${icon('camera',26)}</span>
      <span class="grow" style="text-align:center">${L('إضافة المزيد إلى المعرض','Add more to the gallery')}</span><span style="width:26px"></span></button>
@@ -14161,7 +14214,7 @@ async function publishChatPoll(){
     const o=i.value.replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' ').trim();
     if(!o)continue;
     const key=o.normalize('NFC').toLowerCase();
-    if(seen.has(key)){toast(L('الخيارات مكررة — لازم تكون مختلفة','Options are repeated — they must be different','Las opciones se repiten — deben ser distintas'));return;}
+    if(seen.has(key)){toast(duplicatePollOptionsMsg());return;}
     seen.add(key);options.push(o);
   }
   if(!question.trim()){toast(L('اكتب سؤال التصويت','Write the poll question','Escribe la pregunta'));return;}
@@ -24214,7 +24267,8 @@ function submitStoryStickerForm(kind){
   const v=id=>((document.getElementById(id)||{}).value||'').trim();
   let st=null;
   if(kind==='poll'){
-    if(!v('stfA')||!v('stfB')){toast(L('اكتب الخيارين','Write both options'));return;}
+    if(!v('stfA')||!v('stfB')){toast(L('اكتب الخيارين','Write both options','Escribe ambas opciones','Escreva as duas opções','Напишите оба варианта'));return;}
+    if(hasDuplicatePollOptions([v('stfA'),v('stfB')])){toast(duplicatePollOptionsMsg());return;}
     st={type:'poll',question:v('stfQ'),options:[v('stfA'),v('stfB')]};
   }else if(kind==='slider')st={type:'slider',question:v('stfQ'),emoji:window.__stfEmoji||'😍'};
   else if(kind==='question')st={type:'question',question:v('stfQ')||L('اسألني أي شيء','Ask me anything')};
