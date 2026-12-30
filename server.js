@@ -4242,6 +4242,8 @@ function googleSignIn(claims,opts={}){
   }
   if(maintenanceOn&&!isDeveloperAccount(existing))
     throw Object.assign(googleAuthError('الموقع في صيانة مؤقتة',503,'maintenance'),{maintenance:true});
+  if(!existing&&opts.termsAccepted!==true)
+    throw googleAuthError('وافق على شروط الاستخدام وقواعد المحتوى وسياسة الخصوصية أولًا عشان ننشئ حسابك',400,'terms_required');
   let created=false,linked=false;
   if(user){
     // Google email changed: follow it only if no other account owns it.
@@ -4257,7 +4259,7 @@ function googleSignIn(claims,opts={}){
   }else{
     const name=claims.name.length>=2?claims.name:claims.email.split('@')[0];
     user={id:nextId('user'),name,username:uniqueUsernameFromEmail(claims.email),
-      email:claims.email,googleSub:claims.sub,signupMethod:'google',googleLinkedAt:now(),lastLoginAt:now(),salt:null,passHash:null,
+      email:claims.email,googleSub:claims.sub,termsAcceptedAt:now(),signupMethod:'google',googleLinkedAt:now(),lastLoginAt:now(),salt:null,passHash:null,
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:claims.picture||'',cover:'',bg:'',
       note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,
       coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,profileSetupPending:!claims.picture,profileSetupAt:claims.picture?now():0,emailVerified:true,emailVerifiedAt:now(),emailVerifyCode:null,passwordResetCode:null,
@@ -9198,6 +9200,9 @@ function relevantReports(cid){
         if(p&&!preview)preview={title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id};}
       else if(r.targetType==='message'){const m=state.messages.find(x=>x.id===r.targetId);deleted=!m||!!m.deleted;
         if(m&&!preview)preview={text:clean(m.body,300),link:'/#chat/'+cid+'/'+m.roomId};}
+      else if(r.targetType==='comment'){const cm=state.comments.find(x=>x.id===r.targetId);deleted=!cm||!!cm.deleted;}
+      else if(r.targetType==='wall'){deleted=!state.wall.some(x=>x.id===r.targetId);}
+      else if(r.targetType==='live'){const l=state.live.find(x=>x.id===r.targetId);deleted=!l||!!l.ended;}
       else if(r.targetType==='room'){const rm=state.rooms.find(x=>x.id===r.targetId);deleted=!rm;
         if(rm&&!preview)preview={title:rm.name,text:clean(rm.description,300),link:'/#chat/'+rm.communityId+'/'+rm.id};}
       return {...r,targetPreview:preview,targetDeleted:deleted,
@@ -11428,6 +11433,7 @@ async function redisCmd(cmd){
     if(emailVerificationRequired()&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',errorCode:'gmail_only',field:'email'});
     if(pass.length<8) return send(res,400,{error:'كلمة المرور 8 أحرف على الأقل',errorCode:'password_too_short',field:'password'});
     if(pass.length>256) return send(res,400,{error:'كلمة المرور طويلة مرة — 256 حرفًا كحد أقصى',errorCode:'password_too_long',field:'password'});
+    if(body.termsAccepted!==true) return send(res,400,{error:'وافق على شروط الاستخدام وقواعد المحتوى وسياسة الخصوصية أولًا',errorCode:'terms_required',field:'terms'});
     const ts=await verifyTurnstile(body.turnstileToken,req);
     if(!ts.ok)return send(res,ts.reason==='unavailable'?503:400,{
       error:ts.reason==='unavailable'
@@ -11450,7 +11456,7 @@ async function redisCmd(cmd){
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
     if(state.users.some(u=>normalizeUsername(u.username)===username)) return send(res,409,{error:'اسم المستخدم هذا مستخدم من قبل، جرّب غيره',errorCode:'username_taken',field:'username'});
     signupRateRecord(req); /* quota burns only on creation, not on failed attempts */
-    const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash,
+    const user={id:nextId('user'),name,username,email,termsAcceptedAt:now(),signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash,
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,profileSetupPending:true,profileSetupAt:0,language:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',section:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
     state.users.push(user); changeCoins(user,100,{reward:true,type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); rememberUserIp(user,req); touch(user,null);
@@ -11535,7 +11541,7 @@ async function redisCmd(cmd){
     if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     if(!gExisting&&!signupRateOk(req))return send(res,429,{error:'حسابات جديدة كثيرة من هذا الاتصال — انتظر ساعة وحاول مرة ثانية',errorCode:'signup_rate_limited'});
     try{
-      const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
+      const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,termsAccepted:body.termsAccepted===true,req});
       return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},await startSession(r.user.id,req,{durable:!!(r.created||r.linked)}));
     }catch(e){
       return send(res,e.status||401,{error:e.message,errorCode:e.errorCode||'google_auth_failed',...(e.deleted?{deleted:true,email:e.email}:{}),...(e.maintenance?{maintenance:true,site:siteStatusView(me)}:{})});
@@ -12469,7 +12475,7 @@ async function redisCmd(cmd){
   if(route==='report'&&method==='POST'){
     if(needAuth())return;
     if(storyRateHit('report:'+me.id,20,3600e3))return send(res,429,{error:'بلاغات كثيرة — انتظر شوي'});
-    const targetType=['post','user','message','game-chat','room'].includes(body.targetType)?body.targetType:'';
+    const targetType=['post','comment','wall','live','user','message','game-chat','room'].includes(body.targetType)?body.targetType:'';
     const targetId=+body.targetId, reason=clean(body.reason,300)||'إبلاغ عام';
     if(!targetType||!targetId) return send(res,400,{error:'حدد العنصر المُبلّغ عنه'});
     let targetUserId=null,exists=false;
@@ -12478,6 +12484,17 @@ async function redisCmd(cmd){
       exists=!!r&&!!activeMember(me.id,r.communityId);targetUserId=r?r.hostId:null;if(r)body.communityId=r.communityId;}
     if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);
       exists=!!p&&canSeePost(p,me.id);targetUserId=p?p.authorId:null;}
+    if(targetType==='comment'){const cm=state.comments.find(x=>x.id===targetId&&!x.deleted);
+      const p=cm?state.posts.find(x=>x.id===cm.postId):null;
+      exists=!!cm&&!!p&&canSeePost(p,me.id);targetUserId=cm?cm.authorId:null;
+      if(p)body.communityId=p.communityId;}
+    if(targetType==='wall'){const w=state.wall.find(x=>x.id===targetId);
+      exists=!!w&&(!w.communityId||!!activeMember(me.id,w.communityId))&&!eitherBlocked(me.id,w.fromId);
+      targetUserId=w?w.fromId:null;if(w)body.communityId=w.communityId||null;}
+    if(targetType==='live'){const l=state.live.find(x=>x.id===targetId);
+      exists=!!l&&((l.participants||[]).some(x=>x.userId===me.id)
+        ||(l.communityId&&!!activeMember(me.id,l.communityId)));
+      targetUserId=l?l.hostId:null;if(l)body.communityId=l.communityId||null;}
     if(targetType==='message'){
       const m=state.messages.find(x=>x.id===targetId);
       if(m){const r=state.rooms.find(x=>x.id===m.roomId);
@@ -12501,10 +12518,14 @@ async function redisCmd(cmd){
     if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);reportCommunityId=p?p.communityId:reportCommunityId;}
     if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);const r=m?state.rooms.find(x=>x.id===m.roomId):null;reportCommunityId=r?r.communityId:null;}
     if(targetType==='user')reportCommunityId=null;
+    if(['comment','wall','live'].includes(targetType))reportCommunityId=body.communityId?+body.communityId:null;
     const snap=(()=>{try{
       if(targetType==='post'){const p=state.posts.find(x=>x.id===targetId);return p?{title:clean(p.title,120),text:clean(p.body,300),link:'/#post/'+p.communityId+'/'+p.id}:null;}
       if(targetType==='message'){const m=state.messages.find(x=>x.id===targetId);if(m)return{text:clean(m.body,300),link:'/#chat/'+reportCommunityId+'/'+m.roomId};
         const dm=state.dms.find(d=>(d.userIds||[]).includes(me.id)&&(d.messages||[]).some(x=>x.id===targetId));const mm=dm&&(dm.messages||[]).find(x=>x.id===targetId);return mm?{text:clean(mm.body,300),link:''}:null;}
+      if(targetType==='comment'){const cm=state.comments.find(x=>x.id===targetId);const p=cm?state.posts.find(x=>x.id===cm.postId):null;return cm?{text:clean(cm.body,300),link:p?'/#post/'+p.communityId+'/'+p.id:''}:null;}
+      if(targetType==='wall'){const w=state.wall.find(x=>x.id===targetId);return w?{text:clean(w.body,300),link:''}:null;}
+      if(targetType==='live'){const l=state.live.find(x=>x.id===targetId);return l?{title:clean(l.title||l.type||'live',120),text:clean(l.type||'',60),link:l.roomId&&l.communityId?'/#chat/'+l.communityId+'/'+l.roomId:''}:null;}
       if(targetType==='room'){const r=state.rooms.find(x=>x.id===targetId);return r?{title:r.name,text:clean(r.description,300),link:'/#chat/'+r.communityId+'/'+r.id}:null;}
       if(targetType==='user'){const u=userById(targetId);return u?{title:u.name,text:'@'+String(u.username||'').replace(/^@/,''),link:''}:null;}
       return null;}catch(e){return null;}})();
