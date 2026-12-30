@@ -142,9 +142,10 @@ if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.do
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="/app.css" as="style" fetchpriority="high">
-<link rel="preload" href="/app.js" as="script" fetchpriority="high">
+<link rel="preload" href="/app.js" as="script">
 <link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700;800&family=Outfit:wght@700;900&family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;700;800&family=Outfit:wght@700;900&display=swap">
+<script>window.addEventListener('load',function(){setTimeout(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;800&family=Readex+Pro:wght@400;700&display=swap';document.head.appendChild(l);},1200);});</script>
 <style>.cw-sheet{background:linear-gradient(180deg,#0b0c1e,#12102e)!important;color:#fff;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0!important}
 .cw-wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .cw-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px}
@@ -267,7 +268,7 @@ if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.do
 <script src="/app.js"></script>
 <!-- Cloudflare Web Analytics --><script>window.addEventListener('load',function(){setTimeout(function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon',JSON.stringify({token:'3397fb4681484bb78a15ccf87865dc50'}));document.head.appendChild(s);},2500);});</script><!-- End Cloudflare Web Analytics -->
 <script>!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}} (p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify setPersonProperties setPersonPropertiesForFlags getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags getEarlyAccessFeatureEnrollment getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-posthog.init('phc_AMkF9aDWnhNNu8whgrdgsLpaNnb8GwajMbczCCif6qys',{api_host:'https://eu.i.posthog.com',person_profiles:'identified_only',autocapture:false,capture_pageview:'history_change',capture_pageleave:true,disable_session_recording:true})</script>
+window.addEventListener('load',function(){setTimeout(function(){posthog.init('phc_AMkF9aDWnhNNu8whgrdgsLpaNnb8GwajMbczCCif6qys',{api_host:'https://eu.i.posthog.com',person_profiles:'identified_only',autocapture:false,capture_pageview:'history_change',capture_pageleave:true,disable_session_recording:true})},2500);});</script>
 </body>
 </html>
 

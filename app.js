@@ -1398,6 +1398,19 @@ function postOpenGate(pid,cid){
   return false;
 }
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Safe string argument inside an inline handler: esc() alone does NOT
+   protect a JS string literal (the browser decodes &#39; before running
+   the handler), so JSON-encode first, then HTML-escape the quotes. */
+const jsArg=v=>esc(JSON.stringify(String(v??'')));
+const safeHttpUrl=v=>{try{const u=new URL(String(v||'').trim());return (u.protocol==='https:'||u.protocol==='http:')?u.href:'';}catch(e){return '';}};
+const safeHttpsHost=(v,host)=>{try{const u=new URL(String(v||'').trim());return u.protocol==='https:'&&u.hostname===host?u.href:'';}catch(e){return '';}};
+/* CSS url() value from member data: only our image refs, data images,
+   or plain https URLs without characters that can break the style attr. */
+const cssUrl=v=>{const x=String(v||'');return /^(data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+|\/img\/[\w./-]+|\/vid\/[\w./-]+|https:\/\/[^\s"'()<>]+)$/.test(x)?x:'';};
+const cssColor=(v,fb)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?v:fb;
+/* ImageKit serves w-1200 for every image; avatars render at <=128px, so
+   ask for 2x the display size instead of the full image in every list. */
+const ikResize=(url,w)=>{const x=String(url||'');return x.startsWith('https://ik.imagekit.io/')?x.replace(/([?&]tr=)[^&]*/,'$1w-'+Math.min(256,Math.max(64,Math.round(w)))+',q-82,f-auto'):x;};
 let apiInFlight=0;
 function apiLoading(delta){apiInFlight=Math.max(0,apiInFlight+delta);const bar=document.getElementById('loadBar');if(!bar)return;
   if(apiInFlight>0){bar.classList.remove('done');bar.classList.add('on');}
@@ -2353,8 +2366,8 @@ const nameBadge=(u,role,profile=false)=>{
   if(u&&u.plus&&u.plusLogoVisible!==false&&effectiveFrame(u)!=='frame-plus')items.push({cls:'plus',body:plusMark(),label:L('مشترك Ruckus+','Ruckus+ subscriber')});
   if(!items.length)return '';
   return `<span class="name-badges">${items.map(x=>profile
-    ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}" onclick="event.stopPropagation();toast('${x.label}')">${x.body}</button>`
-    :`<span class="name-badge ${x.cls}" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${x.label}" aria-label="${x.label}">${x.body}</span>`).join('')}</span>`;
+    ?`<button type="button" class="name-badge ${x.cls} profile" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${esc(x.label)}" aria-label="${esc(x.label)}" onclick="event.stopPropagation();toast(${jsArg(x.label)})">${x.body}</button>`
+    :`<span class="name-badge ${x.cls}" data-name-badge="${x.cls}" ${x.style?`style="${x.style}"`:''} title="${esc(x.label)}" aria-label="${esc(x.label)}">${x.body}</span>`).join('')}</span>`;
 };
 function roleButtonsHtml(cid,m,myRole,fn='studioRole',official=false){
   if(!m||m.id===me.id||m.role==='agent')return '';
@@ -2401,7 +2414,7 @@ function avatar(u,size=38,extra='',opts={}){
     u={...u,avatar:me.globalProfile.avatar,
        name:u.localName?u.name:(me.globalProfile.name||u.name)};
   const name=memberDisplayName(u,'؟');
-  const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accent||u.color||'#7c5cff'}`;
+  const av=cssUrl(u.avatar);const bg=isRuckusOfficialUser(u)?'':av?`background-image:url(${ikResize(av,size*2)})`:`background:${cssColor(u.accent||u.color,'#7c5cff')}`;
   /* Frames only where they are actually noticeable (48px+, profiles and
      other prominent spots). Small avatars (comments, lists,
      notifications, wiki requests) skip the frame image,
@@ -2430,7 +2443,7 @@ function navAvatar(u,cls){
      &&me.globalProfile&&me.globalProfile.avatar)
     u={...u,avatar:me.globalProfile.avatar};
   const name=memberDisplayName(u,'؟');
-  const bg=isRuckusOfficialUser(u)?'':u.avatar?`background-image:url(${u.avatar})`:`background:${u.accentLocal||u.accent||u.color||'#7c5cff'}`;
+  const av=cssUrl(u.avatar);const bg=isRuckusOfficialUser(u)?'':av?`background-image:url(${ikResize(av,96)})`:`background:${cssColor(u.accentLocal||u.accent||u.color,'#7c5cff')}`;
   return `<span class="${cls}${isRuckusOfficialUser(u)?' rk-official-avatar':''}" style="${bg}" title="${esc(name)}">${u.avatar||isRuckusOfficialUser(u)?'':esc(name[0])}</span>`;
 }
 function floatbarHtml(cid,data,joined){
@@ -3969,7 +3982,7 @@ function renderChatProfileCard(){
         :`<button class="pcard-start" onclick="closeChatProfile();openDM(${u.id},${d.cid?`{cid:${d.cid},returnTo:${returnToArg(d.returnTo)}}`:'null'})">Start Chat</button>`}
       <button class="pcard-profile" onclick="closeChatProfile();${d.cid?`openMemberProfile(${d.cid},${u.id})`:`openGlobalProfile(${u.id})`}">Profile</button>
     </div>
-    ${!isMe&&d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&(chatState.room.isHost||chatState.room.isCoHost||chatState.room.canManageRoom)&&chatState.room.hostId!==u.id&&!(!chatState.room.isHost&&(chatState.room.coHosts||[]).includes(u.id))?`<button class="pcard-remove" onclick="kickFromRoom(${d.returnTo.roomId},${d.cid||'null'},${u.id},'${esc(memberDisplayName(u)).replace(/'/g,"'")}')">${'Remove from chat'}</button>`:''}
+    ${!isMe&&d.returnTo&&d.returnTo.type==='room'&&chatState&&chatState.target==='room'&&chatState.id===d.returnTo.roomId&&chatState.room&&(chatState.room.isHost||chatState.room.isCoHost||chatState.room.canManageRoom)&&chatState.room.hostId!==u.id&&!(!chatState.room.isHost&&(chatState.room.coHosts||[]).includes(u.id))?`<button class="pcard-remove" onclick="kickFromRoom(${d.returnTo.roomId},${d.cid||'null'},${u.id},${jsArg(memberDisplayName(u))})">${'Remove from chat'}</button>`:''}
 `;
   const card=$('#profileCard');
   card.ontouchstart=e=>{chatCardTouchY=e.touches[0].clientY;};
@@ -8073,7 +8086,7 @@ function postHtml(p,opts={}){
    ${mediaHtml(p.coverMedia,'cover-media',p.coverPoster,p.coverDuration)}
    ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
    ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}`}
-   ${p.link?`<p style="margin-top:7px"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
+   ${safeHttpUrl(p.link)?`<p style="margin-top:7px"><a href="${esc(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
    ${p.type==='wiki'?wikiSectionHtml(p):''}
    ${p.type==='quiz'?quizSectionHtml(p):''}
    ${p.type==='poll'?`<div class="muted" style="margin-top:8px">${icon('clock',14)} ${pollTimeLeft(p)}</div>
@@ -8290,7 +8303,7 @@ function postPageContentHtml(p,cid){
   if(p.type==='quiz')html+=quizSectionHtml(p);
   else if(p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length)html+=blogPanelHtml(p.blogBlocks);
   else if(p.body)html+=`<div class="post-page-text">${esc(p.body)}</div>`;
-  if(p.link&&p.type!=='quiz')html+=`<p style="margin:8px 0"><a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`;
+  if(safeHttpUrl(p.link)&&p.type!=='quiz')html+=`<p style="margin:8px 0"><a href="${esc(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`;
   if(p.type==='poll'||((p.options||[]).length&&p.type!=='quiz')){
     if(p.type==='poll')html+=`<div class="muted" style="margin:8px 0">${icon('clock',14)} ${pollTimeLeft(p)}</div>`;
     html+=(p.options||[]).map((o,i)=>`<button class="opt ${p.myChoice===i?'mine':''}" ${p.pollClosed?'disabled style="opacity:.75"':''} onclick="votePost(${p.id},${i})">
@@ -8866,7 +8879,8 @@ function bgCss(bg){
   if(!bg)return '';
   if(BG_PRESET_CSS[bg])return BG_PRESET_CSS[bg];
   if(/^#[0-9a-f]{6}$/i.test(bg))return 'background:'+bg;
-  if(/^(data:image\/|\/img\/|\/chat-bg\/[a-z-]+\.webp$|https:\/\/[^\s"'()<>]+$)/.test(String(bg)))return `background-image:url('${bg}');background-size:cover;background-position:center`;
+  const safeBg=/^\/chat-bg\/[a-z-]+\.webp$/.test(String(bg))?String(bg):cssUrl(bg);
+  if(safeBg)return `background-image:url('${safeBg}');background-size:cover;background-position:center`;
   return '';
 }
 
@@ -8878,7 +8892,7 @@ function chatBgLayerHtml(bg,community){
      (chat-bg-custom + --chat-bg win over the app-theme layer rules) */
   if(bg&&/^#[0-9a-f]{6}$/i.test(bg))return `<div class="chat-bg-layer chat-bg-custom" style="--chat-bg:${bg};background:${bg}"></div>`;
   if(bg&&BG_PRESET_CSS[bg])return `<div class="chat-bg-layer chat-bg-custom" style="--chat-bg:${BG_PRESET_CSS[bg].slice(11)};${BG_PRESET_CSS[bg]}"></div>`;
-  if(bg&&bgCss(bg))return `<div class="chat-bg-layer chat-bg-custom" style="--chat-bg:url(&quot;${bg}&quot;) center/cover no-repeat;${bgCss(bg)}"></div>`;
+  if(bg&&bgCss(bg))return `<div class="chat-bg-layer chat-bg-custom" style="--chat-bg:url(&quot;${esc(cssUrl(bg)||bg)}&quot;) center/cover no-repeat;${bgCss(bg)}"></div>`;
   return base+'</div>';
 }
 function commColor(cid){
@@ -10305,7 +10319,7 @@ function homeTabBodyHtml(c,preview){
     const pg=(c.urlPages||[]).find(x=>'url:'+x.id===commTab);
     return pg?`<div class="card" style="text-align:center"><h3 style="margin-bottom:8px">${icon('globe',20)} ${esc(pg.title)}</h3>
       <p class="muted" dir="ltr" style="word-break:break-all">${esc(pg.url)}</p>
-      <a class="btn primary" href="${esc(pg.url)}" target="_blank" rel="noopener noreferrer">${L('افتح الرابط','Open link','Abrir enlace')}</a></div>`
+      <a class="btn primary" href="${esc(safeHttpUrl(pg.url))}" target="_blank" rel="noopener noreferrer">${L('افتح الرابط','Open link','Abrir enlace')}</a></div>`
       :`<div class="card muted" style="margin-top:12px">${empty}</div>`;
   }
   if(commTab.startsWith('room:')){
@@ -10420,9 +10434,9 @@ function homeTabBodyHtml(c,preview){
     case 'external':{
       const urls=c.urlPages||[];
       return `<h2 class="sec">${L('المحتوى الخارجي','External Content','Contenido externo')}</h2>
-      ${urls.length?`<div class="card" style="padding:6px 12px">${urls.map(pg=>`<a class="menu-item" style="color:inherit;text-decoration:none" href="${esc(pg.url)}" target="_blank" rel="noopener noreferrer">
+      ${urls.length?`<div class="card" style="padding:6px 12px">${urls.map(pg=>`<a class="menu-item" style="color:inherit;text-decoration:none" href="${esc(safeHttpUrl(pg.url))}" target="_blank" rel="noopener noreferrer">
         <span class="menu-ic" style="background:#0ea5e9">${icon('globe',18)}</span><span class="grow" dir="auto">${esc(pg.title)}</span>${icon('link',16)}</a>`).join('')}</div>`:''}
-      ${(modulesOf(c).external.sources||[]).length?`<div class="card" style="padding:6px 12px">${modulesOf(c).external.sources.map(src=>`<a class="menu-item" style="color:inherit;text-decoration:none" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">
+      ${(modulesOf(c).external.sources||[]).length?`<div class="card" style="padding:6px 12px">${modulesOf(c).external.sources.map(src=>`<a class="menu-item" style="color:inherit;text-decoration:none" href="${esc(safeHttpUrl(src.url))}" target="_blank" rel="noopener noreferrer">
         <span class="menu-ic" style="background:#06b6d4">${icon(src.kind==='youtube'?'film':src.kind==='reddit'?'users':'globe',18)}</span>
         <span class="grow" dir="auto">${esc(src.title||src.kind)}<br><span class="muted">${esc(src.kind)}</span></span>${icon('link',16)}</a>`).join('')}</div>`:''}
       ${homePostsHtml(byNew(posts.filter(p=>p.type==='link'||p.link)),c,empty)}`;}
@@ -10522,7 +10536,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     .map(([t,l])=>{
       const urlPage=t.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===t):null;
       const act=t.startsWith('room:')?(!me?`openGuestChatPreview(${c.id},${t.slice(5)},{browsing:true})`:`openRoom(${t.slice(5)},${c.id})`)
-        :urlPage?`window.open('${esc(urlPage.url)}','_blank','noopener')`
+        :urlPage?`window.open(${jsArg(safeHttpUrl(urlPage.url))},'_blank','noopener')`
         :`openCommunity(${c.id},'${t}')`;
       return `<button class="comm-tab ${commTab===t?'on':''}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
   ${body}
@@ -11000,7 +11014,7 @@ async function openCommunityInfo(id,transition=null){
   const applyInfoView=()=>{view.innerHTML=`
   <div class="comm-info-page ${!c.cover&&!c.infoBanner&&c.saudi?'sadu':''}" style="min-height:100vh;${c.cover||c.infoBanner?`background-image:linear-gradient(180deg,#00000033,#120d2e 62%),url(${c.cover||c.infoBanner});background-size:cover;background-position:top center`:c.saudi?'':`background:linear-gradient(170deg,${commThemeColor(c)},${commThemeDark(c)} 65%)`};padding:calc(12px + var(--sat)) 12px 12px">
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
-   ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm('${esc(c.slug)}')">↗</button>`:''}
+   ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm(${jsArg(c.slug)})">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
    <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
     <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(commDisplayName(c))}</h2>
@@ -11101,7 +11115,7 @@ function sideNavItemHtml(c,key,unread,grid=false){
   const act=key==='home'?`closeDrawer();openCommunity(${c.id})`
     :key==='mychats'?`closeDrawer();openCommunityDMs(${c.id})`
     :key.startsWith('room:')?`closeDrawer();openRoom(${key.slice(5)},${c.id})`
-    :urlPage?`closeDrawer();window.open('${esc(urlPage.url)}','_blank','noopener')`
+    :urlPage?`closeDrawer();window.open(${jsArg(safeHttpUrl(urlPage.url))},'_blank','noopener')`
     :`closeDrawer();openCommunity(${c.id},'${key}')`;
   if(grid)return `<button type="button" class="drawer-grid-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,21)}</span><span class="dg-label" dir="auto">${esc(label)}</span></button>`;
   return `<button class="menu-item drawer-top-item" onclick="${act}"><span class="menu-ic" style="background:${esc(color)}">${icon(meta.icon,20)}</span><span class="grow" dir="auto">${esc(label)}</span>${key==='mychats'&&unread?`<span class="badge-n" style="position:static">${unread}</span>`:''}</button>`;
@@ -11220,7 +11234,7 @@ async function openDrawer(cid,prepareOnly=false){
        <button class="menu-item" onclick="closeDrawer();openAllMembers(${c.id})"><span class="menu-ic">${icon('users',20)}</span><span class="grow">${L('كل الأعضاء','All Members','Todos los miembros')}</span></button>
        <button class="menu-item" onclick="closeDrawer();memberProfileTab='saved';openMemberProfile(${c.id},${me.id})"><span class="menu-ic">${icon('download',20)}</span><span class="grow">${L('منشوراتي المحفوظة','My Saved Posts','Mis publicaciones guardadas')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openProfileEditor('community',${c.id})"><span class="menu-ic">${icon('plus',20)}</span><span class="grow">${L('مشاهدي','My scenes','Mis escenas')}</span></button>
-       ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="menu-item" onclick="closeDrawer();shareComm('${esc(c.slug)}')"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
+       ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="menu-item" onclick="closeDrawer();shareComm(${jsArg(c.slug)})"><span class="menu-ic">${icon('share',20)}</span><span class="grow">${L('دعوة الأعضاء','Invite Members','Invitar miembros')}<span class="drawer-opt-sub">Ruckus ID: <u>${esc(c.slug)}</u></span></span></button>`:''}
        <button class="menu-item" onclick="closeDrawer();openAppSettings()"><span class="menu-ic">${icon('settings',20)}</span><span class="grow">${L('الإعدادات','Settings','Ajustes')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunity(${c.id},'constitution')"><span class="menu-ic">${icon('scales',20)}</span><span class="grow">${L('الإرشادات','Guidelines','Directrices')}</span></button>
        <button class="menu-item" onclick="closeDrawer();openCommunityWallet(${c.id})"><span class="menu-ic">${icon('wallet',20)}</span><span class="grow">${L('محفظة المجتمع','Community wallet','Cartera de la comunidad')}</span></button>
@@ -11576,7 +11590,7 @@ async function openAllMembers(cid=null){
    <div class="am-head"><button type="button" class="am-iconbtn" aria-label="${L('رجوع','Back','Volver')}" onclick="navBack()">${icon('back',24)}</button>
     <h2>${L('الأعضاء','Members','Miembros')}</h2>
     <button type="button" class="am-iconbtn" aria-label="${L('بحث','Search','Buscar')}" onclick="toggleAllMembersSearch()">${icon('search',24)}</button></div>
-   ${canInvite?`<button type="button" class="am-invite" onclick="shareComm('${esc(c.slug)}')">${icon('users',22)}+ ${L('دعوة الأعضاء','Invite members','Invitar miembros')}</button>`:''}
+   ${canInvite?`<button type="button" class="am-invite" onclick="shareComm(${jsArg(c.slug)})">${icon('users',22)}+ ${L('دعوة الأعضاء','Invite members','Invitar miembros')}</button>`:''}
    <div class="am-search" id="amSearchBox"><span class="am-search-ic">${icon('search',18)}</span><input id="amSearch" type="search" placeholder="${L('ابحث عن عضو…','Search members…','Buscar miembros…')}" oninput="filterAllMembers(this.value)" autocomplete="off"></div>
    ${amSectionHtml(L('القادة','Leaders','Líderes'),(d.leaders||[]).map(m=>amRowHtml(m,cid,noteOf(m))))}
    ${amSectionHtml(L('المنسقون','Curators','Curadores'),(d.curators||[]).map(m=>amRowHtml(m,cid,noteOf(m))))}
@@ -14640,7 +14654,7 @@ function messageActions(mId,mine,roomId,cid){
   ${m&&m.type==='image'&&m.image&&!m.viewOnce?`<button class="sheet-item" onclick="saveChatImage(${mId})">${L('حفظ الصورة','Save image','Guardar imagen')}</button>`:''}
   ${m&&m.type==='sticker'?`<button class="sheet-item" onclick="openStickerSaveSheet(${mId})">${L('حفظ في ملصقاتي','Save to my stickers')}</button>`:''}
   ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
-  ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},'${esc(authorName).replace(/'/g,"'")}')">${'Remove from chat'}</button>`:''}
+  ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},${jsArg(authorName)})">${'Remove from chat'}</button>`:''}
   ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
   </div>
   <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
@@ -14701,10 +14715,10 @@ function openReactionsWho(mId,filter){
   openSheet(`<h3>${L('مين تفاعل','Who reacted','Quién reaccionó')}</h3>
   <div class="rx-tabs">
     <button type="button" class="rx-tab${rxWhoFilter==='all'?' on':''}" onclick="openReactionsWho(${mId},'all')">${L('الكل','All','Todos')} ${total}</button>
-    ${list.map(r=>`<button type="button" class="rx-tab${rxWhoFilter===r.emoji?' on':''}" onclick="openReactionsWho(${mId},'${r.emoji}')">${esc(r.emoji)} ${r.count}</button>`).join('')}
+    ${list.map(r=>`<button type="button" class="rx-tab${rxWhoFilter===r.emoji?' on':''}" onclick="openReactionsWho(${mId},${jsArg(r.emoji)})">${esc(r.emoji)} ${r.count}</button>`).join('')}
   </div>
   ${rows.map(u=>u.id===me.id
-    ?`<button class="sheet-item" style="display:flex;align-items:center;gap:10px;text-align:start" onclick="reactToMessage(${mId},'${u.emoji}')">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${nameTextHtml(u,u.name)}</b><br><span class="muted">${L('اضغط للإلغاء','Tap to remove','Toca para quitar')}</span></span><span class="rx-user-emoji">${esc(u.emoji)}</span></button>`
+    ?`<button class="sheet-item" style="display:flex;align-items:center;gap:10px;text-align:start" onclick="reactToMessage(${mId},${jsArg(u.emoji)})">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${nameTextHtml(u,u.name)}</b><br><span class="muted">${L('اضغط للإلغاء','Tap to remove','Toca para quitar')}</span></span><span class="rx-user-emoji">${esc(u.emoji)}</span></button>`
     :`<div class="mrow" style="display:flex;align-items:center;gap:10px">${avatar(u,38,'',{noDot:true})}<span class="grow" style="flex:1;min-width:0"><b dir="auto">${nameTextHtml(u,u.name)}</b>${u.username?`<br><span class="muted" dir="ltr">@${esc(u.username)}</span>`:''}</span><span class="rx-user-emoji">${esc(u.emoji)}</span></div>`).join('')}
   <button class="sheet-item" onclick="closeSheet()">${L('إغلاق','Close','Cerrar')}</button>`);
 }
@@ -14780,7 +14794,7 @@ function openRoomKickList(roomId,cid){
   const co=new Set(r.coHosts||[]);
   const rows=d.members.filter(m=>m.id!==me.id&&m.id!==r.hostId&&!(!r.isHost&&co.has(m.id))).map(m=>`<div class="mrow">${hostAvatar(m,38,m.id===r.hostId)}
     <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):esc(m.username||'')}</span></span>
-    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"'")}')">${L('طرد','Kick')}</button>
+    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},${jsArg(memberDisplayName(m))})">${L('طرد','Kick')}</button>
   </div>`).join('');
   openSheet(`<h3>${icon('ban',18)} ${L('طرد عضو من الغرفة','Kick a member from the room')}</h3>
     <p class="muted" style="line-height:1.8">${L('للهوست ومساعديه فقط. عند الطرد تختار: مؤقت يقدر يرجع ينضم بنفسه، أو مؤبد ما يرجع إلا بدعوة من الهوست أو مساعده. مو حظر من المجتمع.','Host and co-hosts only. When kicking you choose: temporary (they can rejoin on their own) or permanent (only a host/co-host invite brings them back). Not a community ban.')}</p>
@@ -15169,7 +15183,7 @@ async function openCoHosts(roomId,cid){
     <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
     <button class="btn ${co.has(m.id)?'red':'primary'}" onclick="toggleCoHost(${roomId},${cid},${m.id},'${co.has(m.id)?'remove':'add'}')">${co.has(m.id)?L('إزالة','Remove'):L('إضافة','Add')}</button>
     ${!co.has(m.id)?`<button class="btn" onclick="toggleRoomMute(${roomId},${cid},${m.id},${muted.has(m.id)?'false':'true'})">${muted.has(m.id)?L('فك كتم','Unmute'):L('كتم','Mute')}</button>`:''}
-    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},'${esc(memberDisplayName(m)).replace(/'/g,"'")}')">${L('طرد','Kick')}</button>
+    <button class="btn red" onclick="kickFromRoom(${roomId},${cid},${m.id},${jsArg(memberDisplayName(m))})">${L('طرد','Kick')}</button>
   </div>`).join('');
   openSheet(`<h3>${icon('shield',18)} ${L('مساعدو الهوست','Co-hosts')} (${co.size}/50)</h3>
     <p class="muted" style="line-height:1.8">${L('مساعد الهوست يقدر يعدل الإعلان والقوانين ويمسح الشات للجميع ويكتم الأعضاء داخل الغرفة.','Co-hosts can edit the announcement and rules, clear the chat for everyone, and mute members in the room.')}</p>
@@ -16420,7 +16434,7 @@ function scrPlayerHtml(l){
   else if(kind==='phone-video'||kind==='video-file')inner=`<video src="${esc(item.url)}" playsinline ${l.videoState.playing?'autoplay':''} data-scr-media></video>`;
   else if(kind==='phone-music'||kind==='audio-file')inner=`<div class="scr-audio-box">${icon('music',44)}<b>${esc(item.title||'')}</b><audio src="${esc(item.url)}" ${l.videoState.playing?'autoplay':''} data-scr-media></audio></div>`;
   else inner=`<div class="scr-audio-box">${icon('link',40)}<b>${esc(item.title||L('رابط','Link'))}</b>
-    <a class="btn green" href="${esc(item.url)}" target="_blank" rel="noopener">${L('فتح الرابط','Open link')}</a></div>`;
+    <a class="btn green" href="${esc(safeHttpUrl(item.url))}" target="_blank" rel="noopener">${L('فتح الرابط','Open link')}</a></div>`;
   const playing=!!(l.videoState&&l.videoState.playing);
   const pos=scrSyncPosition(l),dur=+item.duration||0;
   const pct=dur?Math.min(100,pos/dur*100):0;
@@ -17617,7 +17631,7 @@ function toggleProfileSong(btn){
   if(song.source==='spotify'){
     stopProfileAudio();
     const box=$('#profile-spotify-embed');
-    if(box){box.innerHTML=box.innerHTML?'':`<iframe class="spotify-embed" src="${esc(song.embedUrl||('https://open.spotify.com/embed/track/'+song.id))}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;}
+    if(box){box.innerHTML=box.innerHTML?'':`<iframe class="spotify-embed" src="${esc(safeHttpsHost(song.embedUrl,'open.spotify.com')||('https://open.spotify.com/embed/track/'+encodeURIComponent(song.id||'')))}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>`;}
     return;
   }
   if(song.streamUrl)playSongAudio('profile:'+song.source+':'+song.id+':'+song.title,song.streamUrl,btn);
@@ -19960,9 +19974,9 @@ function upeBadgesSheet(scope){
   let ach='';
   if(isC){
     ach=`<div class="upe-ach-head"><b>${L('شارات الإنجاز','Achievement badges','Insignias de logros')}</b><span>${L('حتى 3','up to 3','hasta 3')}</span></div>
-    <div class="upe-ach-grid">${st.badgeOptions.length?st.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge('${esc(b.label)}');upeOpen('community','badges')">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')
+    <div class="upe-ach-grid">${st.badgeOptions.length?st.badgeOptions.map(b=>`<button type="button" class="badge-chip ${d.badges.includes(b.label)?'sel':''}" onclick="peToggleBadge(${jsArg(b.label)});upeOpen('community','badges')">${badgeIcon(b.icon)} ${esc(achievementBadgeLabel(b))}</button>`).join('')
       :`<p class="muted">${L('لا شارات مفتوحة بعد','No badges unlocked yet','Aún no hay insignias')}</p>`}
-    ${d.badges.filter(b=>!st.badgeOptions.some(x=>x.label===b)).map(b=>`<button type="button" class="badge-chip sel" onclick="peToggleBadge('${esc(b)}');upeOpen('community','badges')">${icon('medal',16)} ${esc(achievementBadgeLabel(b))} ✕</button>`).join('')}</div>`;
+    ${d.badges.filter(b=>!st.badgeOptions.some(x=>x.label===b)).map(b=>`<button type="button" class="badge-chip sel" onclick="peToggleBadge(${jsArg(b)});upeOpen('community','badges')">${icon('medal',16)} ${esc(achievementBadgeLabel(b))} ✕</button>`).join('')}</div>`;
   }
   return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>
    <p class="upe-sheet-sub">${L('اختر وش يظهر بجانب اسمك','Choose what shows next to your name','Elige qué se muestra junto a tu nombre')}</p>${chips}
@@ -20641,7 +20655,7 @@ function renderProfileSongSheet(){
       ${st.spotifyError?`<div class="ps-error"><span>${esc(st.spotifyError)}</span><button onclick="loadSpotifyTrack()">${L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить')}</button></div>`:''}
       ${t?`<div class="ps-result">${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
         <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Spotify')}</span></span></div>
-        <iframe class="spotify-embed" src="${esc(t.embedUrl)}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
+        <iframe class="spotify-embed" src="${esc(safeHttpsHost(t.embedUrl,'open.spotify.com'))}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
         <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>${L('استخدم هذه الأغنية','Use this song','Usar esta canción','Usar esta música','Использовать эту песню')}</button>`:''}`;
   }
   return openSheet(`<div class="ps-handle"></div>
@@ -24044,7 +24058,7 @@ async function storyStickerCountdown(sid,i){
 function storyStickerTap(i){
   const st=currentStory();if(!st)return;
   const stk=(st.stickers||[])[i];if(!stk)return;
-  if(stk.type==='link'){window.open(stk.url,'_blank','noopener');return;}
+  if(stk.type==='link'){{const u=safeHttpUrl(stk.url);if(u)window.open(u,'_blank','noopener');};return;}
   if(stk.type==='location'){
     window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(stk.label),'_blank','noopener');return;}
   if(stk.type==='mention'){closeStoryOverlay();openGlobalProfile(stk.userId);return;}
