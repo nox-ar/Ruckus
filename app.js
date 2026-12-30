@@ -1583,12 +1583,36 @@ const apiGetInFlight=new Map();
    the whole cache so writes are never masked. opts.fresh forces a refetch
    (manual refresh button). */
 const apiGetCache=new Map();
-const API_CACHE_TTL=45000;
-const API_CACHE_FRESH=8000;
-function apiCacheable(path){
-  return !/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|\/api\/private-groups\/|my-chats|notifications|\/live\/|\/matches\/|search|heartbeat|username-available|site-status/.test(path);
+/* Cache tiers: [ttl, freshWindow]. Inside ttl a repeat GET renders
+   instantly from cache; past freshWindow it still renders instantly
+   and revalidates in the background. Live surfaces (chat messages,
+   rooms, DMs, live, matches) are never cached; chat list /
+   notifications / search get a short tier so tab switches do not
+   wait on Frankfurt every tap. */
+function apiCacheTier(path){
+  if(/\/messages|\/api\/rooms\/\d+|\/api\/dms\/|\/api\/private-groups\/|\/live\/|\/matches\/|heartbeat|username-available|site-status|app-version/.test(path))return null;
+  if(/my-chats|notifications|search/.test(path))return [25000,5000];
+  return [120000,15000];
 }
+function apiCacheable(path){return !!apiCacheTier(path);}
 function apiCacheClear(){apiGetCache.clear();}
+/* A write no longer wipes the whole GET cache (the 15s heartbeat
+   POST used to clear it constantly, so every tap refetched).
+   Drop only what the write can change: bootstrap (me/coins/badges),
+   the same resource/id, and the chat/notification lists for
+   chat-ish writes. Unrelated screens stay instant. */
+function apiCacheInvalidate(path){
+  const ids=new Set((String(path).match(/\/(\d+)(?=\/|$|\?)/g)||[]).map(x=>x.slice(1)));
+  const seg=String(path).split('?')[0].split('/').filter(Boolean); /* api,resource,... */
+  for(const key of [...apiGetCache.keys()]){
+    const kseg=key.split('?')[0].split('/').filter(Boolean);
+    let drop=key.startsWith('/api/bootstrap');
+    if(!drop&&seg[1]&&kseg[1]===seg[1]&&(kseg.length<=2||seg.length<=2))drop=true;
+    if(!drop&&ids.size&&(key.match(/\/(\d+)(?=\/|$|\?)/g)||[]).some(x=>ids.has(x.slice(1))))drop=true;
+    if(!drop&&/rooms|dms|private-groups|messages|notifications/.test(path)&&/my-chats|notifications/.test(key))drop=true;
+    if(drop)apiGetCache.delete(key);
+  }
+}
 /* Unhandled rejections (inline onclick async handlers): show each
    distinct error once per 30s, and never toast transient connection
    failures (server restarting/deploying, timeout, offline) — background
@@ -1603,16 +1627,17 @@ window.addEventListener('unhandledrejection',e=>{
 async function api(path,opts={}){
   const isGet=!opts.method||opts.method==='GET';
   if(isGet&&apiGetInFlight.has(path))return apiGetInFlight.get(path);
-  if(isGet&&!opts.fresh&&apiCacheable(path)){
+  const tier=isGet?apiCacheTier(path):null;
+  if(isGet&&!opts.fresh&&tier){
     const hit=apiGetCache.get(path);
-    if(hit&&Date.now()-hit.at<API_CACHE_TTL){
+    if(hit&&Date.now()-hit.at<tier[0]){
       // Stale-while-revalidate: navigation renders instantly from the last
       // response; a background fetch refreshes the cache for next time.
-      if(Date.now()-hit.at>API_CACHE_FRESH)api(path,{fresh:true}).catch(()=>{});
+      if(Date.now()-hit.at>tier[1])api(path,{fresh:true}).catch(()=>{});
       return hit.data;
     }
   }
-  const {fresh:_fresh,timeoutMs:_timeoutMs,...fetchOpts}=opts;
+  const {fresh:_fresh,timeoutMs:_timeoutMs,keepCache:_keepCache,...fetchOpts}=opts;
   const run=(async()=>{apiLoading(1);try{
     /* Hard timeout: a hung fetch (deploy restart, sleeping server) used to
        wedge the chat poll in-flight forever — messages stopped arriving
@@ -1628,8 +1653,8 @@ async function api(path,opts={}){
       const transient=!d.error&&[502,503,504].includes(r.status);
       const e=new Error(translatePhrase(d.error||(transient?L('الاتصال يتعثر، جرّب بعد لحظات','Connection hiccup, try again in a moment'):'حدث خطأ')));
       e.field=d.field||'';e.data=d;e.status=r.status;e.transient=transient;throw e;}
-    if(isGet&&apiCacheable(path))apiGetCache.set(path,{at:Date.now(),data:d});
-    if(!isGet)apiCacheClear();
+    if(isGet&&tier)apiGetCache.set(path,{at:Date.now(),data:d});
+    if(!isGet&&!_keepCache)apiCacheInvalidate(path);
     return d;}finally{apiLoading(-1);}})();
   if(isGet){apiGetInFlight.set(path,run);
     run.then(()=>apiGetInFlight.delete(path),()=>apiGetInFlight.delete(path));}
@@ -1645,6 +1670,21 @@ document.addEventListener('pointerdown',e=>{
   if(m&&me)api('/api/communities/'+m[1]).catch(()=>{});
   const pm=/open(?:PostPage|WikiEntry|TrendPost|ProfileWikiEntry)\((\d+)/.exec(oc);
   if(pm&&me)api('/api/posts/'+pm[1]).catch(()=>{});
+  if(me){
+    const chunkHints=[[/openNotifications|switchNotifScope/,loadNotifChunk],
+      [/openWallet|CommunityWallet/,loadWalletChunk],
+      [/openStore|openWheel|RuckusPlus/,loadStoreChunk],
+      [/openSearch|globalSearch/,loadSearchChunk],
+      [/openGlobalProfile|editProfile|openFollowers|openFollowing/,loadProfileChunk],
+      [/openStory/,loadStoryChunk],
+      [/openRoom\(|openDM|openPrivateGroup/,loadChatChunk],
+      [/openGames|openGameLobby/,loadGamesChunk],
+      [/openSupport|SupportDesk/,loadSupportChunk],
+      [/openWiki|WikiEntry/,loadWikiChunk],
+      [/openLive|startLive|Screening|VoiceRoom/,loadLiveChunk],
+      [/createCommunity|CreateCommunity/,loadCreateCommChunk]];
+    for(const [re,load] of chunkHints)if(re.test(oc)){load({quiet:true}).catch(()=>{});break;}
+  }
   const nav=el.closest('#nav button');
   if(nav&&me){api('/api/bootstrap').catch(()=>{});if(nav.dataset.tab==='chats')api('/api/my-chats').catch(()=>{});}
 },{passive:true,capture:true});
@@ -2146,6 +2186,7 @@ function loadLazyChunk(src,globalName,opts){
     const onErr=e=>{if(e&&e.filename&&e.filename.includes(key))runtimeError=true;};
     window.addEventListener('error',onErr,true);
     const done=fn=>{window.removeEventListener('error',onErr,true);fn();};
+    if(opts.quiet)try{sc.fetchPriority='low';}catch(e){}
     sc.src=n?src+(src.includes('?')?'&':'?')+'retry='+n:src;
     sc.onload=()=>done(()=>{
       if(globalName&&!window[globalName])runtimeError=true;
@@ -2166,6 +2207,40 @@ function loadLazyChunk(src,globalName,opts){
       chunkLoadFailed(err&&err.runtime?()=>location.reload():opts.retry,opts);
       throw err;
     });
+}
+
+/* Background chunk prefetch after sign-in: the split pages used to
+   download on first tap, so every new screen sat loading. Once the
+   member is in, idle time loads the chunks quietly one by one
+   (priority order, low fetch priority, skipped on Save-Data/2G,
+   paused while hidden) so taps open instantly. Chunks are
+   version-pinned and SW-cached, so this costs data once per deploy.
+   Also warms the chat list so the chats tab opens without a wait. */
+let __prefetchFor=0;
+function scheduleChunkPrefetch(){
+  if(!me||__prefetchFor===me.id)return;
+  const uid=me.id;__prefetchFor=uid;
+  const conn=navigator.connection||{};
+  if(conn.saveData||/2g/.test(conn.effectiveType||''))return;
+  const queue=[loadChatChunk,loadStoryChunk,loadNotifChunk,loadProfileChunk,
+    loadEditorChunk,loadSearchChunk,loadMembersChunk,loadCommInfoChunk,
+    loadProfileCardChunk,loadWalletChunk,loadStoreChunk,loadRoomInfoChunk,
+    loadProfileToolsChunk,loadSupportChunk,loadWikiChunk,loadQuizChunk,
+    loadGamesChunk,loadLiveChunk,loadCreateCommChunk];
+  if(me.isDeveloper||me.appBadge||me.appBadgePink)queue.push(loadDevChunk,loadRcmChunk);
+  let i=0;
+  const step=()=>{
+    if(!me||me.id!==uid)return;
+    if(document.hidden){setTimeout(step,4000);return;}
+    if(i===0)api('/api/my-chats').then(d=>{if(me&&me.id===uid&&!myChatsCache)myChatsCache=d;}).catch(()=>{});
+    if(i>=queue.length)return;
+    const load=queue[i++];
+    Promise.resolve().then(()=>load({quiet:true})).catch(()=>{})
+      .then(()=>setTimeout(step,350));
+  };
+  const idle=window.requestIdleCallback
+    ?cb=>requestIdleCallback(cb,{timeout:4000}):cb=>setTimeout(cb,1200);
+  setTimeout(()=>idle(step),2500);
 }
 
 /* ===== Site announcement + temporary maintenance =====
@@ -2311,7 +2386,7 @@ function startMaintenanceSound(){
   }catch(e){}
 }
 let __maintChunkPromise=null;
-function loadMaintChunk(){
+function loadMaintChunk(opts){
   if(window.__maintChunk)return Promise.resolve(window.__maintChunk);
   if(!__maintChunkPromise)__maintChunkPromise=loadLazyChunk('/chunk/maint.js?v=1','__maintChunk',
       {retry:()=>loadMaintChunk().then(()=>renderMaintenance())})
@@ -2486,7 +2561,7 @@ function clearTimers(){if(typeof cleanupChat==='function')cleanupChat();if(typeo
    9.5s safety cap ends it, and a failed chunk/image load enters the app at once
    — the intro can never block entry. */
 let introChunkLoading=null;
-function loadIntroChunk(){
+function loadIntroChunk(opts){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
   introChunkLoading=loadLazyChunk('/chunk/intro.js?v=7','__rkIntroPlay',{quiet:true})
@@ -2512,7 +2587,7 @@ function playDrakeIntro(done){
 }
 /* Four Grok-designed intros: lazy chunk, same never-block-entry rules. */
 let introsChunkLoading=null;
-function loadIntrosChunk(){
+function loadIntrosChunk(opts){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
   introsChunkLoading=loadLazyChunk('/chunk/intros.js?v=9','__rkIntrosPlay',{quiet:true})
@@ -4481,7 +4556,7 @@ async function refreshBoot(fresh=false){const prevBoot=boot;boot=await api('/api
   /* Bootstrap is slim now: keep any full catalog parts already loaded
      (store/stickers/boost/rep) across refreshes instead of refetching. */
   if(prevBoot&&prevBoot._catalog){boot._catalog=prevBoot._catalog;
-    for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(prevBoot[k])boot[k]=prevBoot[k];}if(boot.site)applySiteStatus(boot.site);if(me&&typeof loadStories==='function')loadStories().catch(()=>{});if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);}
+    for(const k of['store','stickers','stickerPacks','boostFrames','repRules'])if(prevBoot[k])boot[k]=prevBoot[k];}if(boot.site)applySiteStatus(boot.site);if(me&&typeof loadStories==='function')loadStories().catch(()=>{});if(typeof checkPendingLevelUps==='function')setTimeout(checkPendingLevelUps,450);if(typeof checkPendingPeakParties==='function')setTimeout(checkPendingPeakParties,900);if(typeof checkPurchaseNotice==='function')setTimeout(checkPurchaseNotice,300);if(me)scheduleChunkPrefetch();}
 /* Lazy full catalog: bootstrap carries render-only store/sticker/boost
    fields; names/prices/packs/rules load once, on first need. */
 const _catalogPromises={};
@@ -4532,7 +4607,7 @@ async function heartbeatBeat(opts={}){
       const r=await fetch('/api/heartbeat',{method:'POST',keepalive:true,
         headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       d=await r.json().catch(()=>null);
-    }else d=await post('/api/heartbeat',payload);
+    }else d=await api('/api/heartbeat',{method:'POST',body:JSON.stringify(payload),keepCache:true});
     if(d&&d.credited>0)onMinutesCredited(d);if(d&&Array.isArray(d.peakParties)&&d.peakParties.length&&me){me.pendingPeakParties=d.peakParties;checkPendingPeakParties();}
     return d;
   }catch(e){return null;}finally{hbInFlight=false;if(hbQueuedPresence){hbQueuedPresence=false;if(me)heartbeatBeat({presence:true});}}
@@ -4573,9 +4648,9 @@ let welcomeGiftShowing=false;
    assistant tour): lazy chunk, loaded only for brand-new accounts.
    The maybeShow* guards stay here so existing members never fetch it. */
 let __onboardingChunkPromise=null;
-function loadOnboardingChunk(){
+function loadOnboardingChunk(opts){
   if(window.__onboardingChunk)return Promise.resolve(window.__onboardingChunk);
-  if(!__onboardingChunkPromise)__onboardingChunkPromise=loadLazyChunk('/chunk/onboarding.js?v=1','__onboardingChunk',{retry:()=>loadOnboardingChunk()})
+  if(!__onboardingChunkPromise)__onboardingChunkPromise=loadLazyChunk('/chunk/onboarding.js?v=1','__onboardingChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadOnboardingChunk()})
     .catch(e=>{__onboardingChunkPromise=null;throw e;});
   return __onboardingChunkPromise;
 }
@@ -5736,9 +5811,9 @@ function renderAuth(initialMode){
 let algoliaCfg=null,algoliaCfgAt=0;
 /* Global/community search page: lazy chunk (first-load weight). */
 let __searchChunkPromise=null;
-function loadSearchChunk(){
+function loadSearchChunk(opts){
   if(window.__searchChunk)return Promise.resolve(window.__searchChunk);
-  if(!__searchChunkPromise)__searchChunkPromise=loadLazyChunk('/chunk/search.js?v=1','__searchChunk',{retry:()=>loadSearchChunk()})
+  if(!__searchChunkPromise)__searchChunkPromise=loadLazyChunk('/chunk/search.js?v=1','__searchChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadSearchChunk()})
     .catch(e=>{__searchChunkPromise=null;throw e;});
   return __searchChunkPromise;
 }
@@ -6160,9 +6235,9 @@ function renderNotifRail(){const r=document.getElementById('notifRail');if(r)r.i
 /* Notifications page: lazy chunk (first-load weight). Rail/badges/
    cards stay here; the sheet, settings and push toggles load on open. */
 let __notifChunkPromise=null;
-function loadNotifChunk(){
+function loadNotifChunk(opts){
   if(window.__notifChunk)return Promise.resolve(window.__notifChunk);
-  if(!__notifChunkPromise)__notifChunkPromise=loadLazyChunk('/chunk/notif.js?v=1','__notifChunk',{retry:()=>loadNotifChunk()})
+  if(!__notifChunkPromise)__notifChunkPromise=loadLazyChunk('/chunk/notif.js?v=1','__notifChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadNotifChunk()})
     .catch(e=>{__notifChunkPromise=null;throw e;});
   return __notifChunkPromise;
 }
@@ -6677,9 +6752,9 @@ async function leaveCommunityFromMenuNow(cid){
 /* Create-community wizard: lazy chunk. CC state stays here because
    its inline handlers assign CC.* before the chunk's functions run. */
 let __createCommChunkPromise=null;
-function loadCreateCommChunk(){
+function loadCreateCommChunk(opts){
   if(window.__createCommChunk)return Promise.resolve(window.__createCommChunk);
-  if(!__createCommChunkPromise)__createCommChunkPromise=loadLazyChunk('/chunk/createcomm.js?v=1','__createCommChunk',{retry:()=>loadCreateCommChunk()})
+  if(!__createCommChunkPromise)__createCommChunkPromise=loadLazyChunk('/chunk/createcomm.js?v=1','__createCommChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadCreateCommChunk()})
     .catch(e=>{__createCommChunkPromise=null;throw e;});
   return __createCommChunkPromise;
 }
@@ -6728,9 +6803,9 @@ function quizTopPlayersHtml(p){
 /* Quiz play/rankings/share: lazy chunk. quizSectionHtml stays here
    (post cards render it synchronously); quizPlay state stays too. */
 let __quizChunkPromise=null;
-function loadQuizChunk(){
+function loadQuizChunk(opts){
   if(window.__quizChunk)return Promise.resolve(window.__quizChunk);
-  if(!__quizChunkPromise)__quizChunkPromise=loadLazyChunk('/chunk/quiz.js?v=1','__quizChunk',{retry:()=>loadQuizChunk()})
+  if(!__quizChunkPromise)__quizChunkPromise=loadLazyChunk('/chunk/quiz.js?v=1','__quizChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadQuizChunk()})
     .catch(e=>{__quizChunkPromise=null;throw e;});
   return __quizChunkPromise;
 }
@@ -6817,9 +6892,9 @@ function wikiSearch(q,cid){
    section HTML stay here (community tab + post cards render them
    synchronously); wikiEntryState/post-presence stay for back guards. */
 let __wikiChunkPromise=null;
-function loadWikiChunk(){
+function loadWikiChunk(opts){
   if(window.__wikiChunk)return Promise.resolve(window.__wikiChunk);
-  if(!__wikiChunkPromise)__wikiChunkPromise=loadLazyChunk('/chunk/wiki.js?v=1','__wikiChunk',{retry:()=>loadWikiChunk()})
+  if(!__wikiChunkPromise)__wikiChunkPromise=loadLazyChunk('/chunk/wiki.js?v=1','__wikiChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadWikiChunk()})
     .catch(e=>{__wikiChunkPromise=null;throw e;});
   return __wikiChunkPromise;
 }
@@ -8143,9 +8218,9 @@ function blogPanelHtml(blocks,cover){
     :`<p style="white-space:pre-wrap;margin:0 0 10px;color:${BLOG_DARK_INK[String(b.format.color||'').toLowerCase()]||esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px">${esc(b.text)}</p>`).join('')}</div>`;
 }
 let __editorChunkPromise=null;
-function loadEditorChunk(){
+function loadEditorChunk(opts){
   if(window.__editorChunk)return Promise.resolve(window.__editorChunk);
-  if(!__editorChunkPromise)__editorChunkPromise=loadLazyChunk('/chunk/editors.js?v=1','__editorChunk',{retry:()=>loadEditorChunk()})
+  if(!__editorChunkPromise)__editorChunkPromise=loadLazyChunk('/chunk/editors.js?v=1','__editorChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadEditorChunk()})
     .catch(e=>{__editorChunkPromise=null;throw e;});
   return __editorChunkPromise;
 }
@@ -9571,9 +9646,9 @@ function roomCard(r,c,opts={}){
 const BOOST_COST=50;
 /* Boosts page + community info page: lazy chunk. */
 let __commInfoChunkPromise=null;
-function loadCommInfoChunk(){
+function loadCommInfoChunk(opts){
   if(window.__commInfoChunk)return Promise.resolve(window.__commInfoChunk);
-  if(!__commInfoChunkPromise)__commInfoChunkPromise=loadLazyChunk('/chunk/comminfo.js?v=1','__commInfoChunk',{retry:()=>loadCommInfoChunk()})
+  if(!__commInfoChunkPromise)__commInfoChunkPromise=loadLazyChunk('/chunk/comminfo.js?v=1','__commInfoChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadCommInfoChunk()})
     .catch(e=>{__commInfoChunkPromise=null;throw e;});
   return __commInfoChunkPromise;
 }
@@ -10020,9 +10095,9 @@ async function leaveCommunityMembershipNow(cid){
    check once followed. */
 /* Members / online / chatting-now / viewing-now sheets: lazy chunk. */
 let __membersChunkPromise=null;
-function loadMembersChunk(){
+function loadMembersChunk(opts){
   if(window.__membersChunk)return Promise.resolve(window.__membersChunk);
-  if(!__membersChunkPromise)__membersChunkPromise=loadLazyChunk('/chunk/members.js?v=1','__membersChunk',{retry:()=>loadMembersChunk()})
+  if(!__membersChunkPromise)__membersChunkPromise=loadLazyChunk('/chunk/members.js?v=1','__membersChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadMembersChunk()})
     .catch(e=>{__membersChunkPromise=null;throw e;});
   return __membersChunkPromise;
 }
@@ -10472,9 +10547,9 @@ function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId
    no-op stubs below are replaced by the chunk's real functions. */
 let chatState=null;
 let __chatChunkPromise=null;
-function loadChatChunk(){
+function loadChatChunk(opts){
   if(window.__chatChunk)return Promise.resolve(window.__chatChunk);
-  if(!__chatChunkPromise)__chatChunkPromise=loadLazyChunk('/chunk/chat.js?v=1','__chatChunk',{retry:()=>loadChatChunk()})
+  if(!__chatChunkPromise)__chatChunkPromise=loadLazyChunk('/chunk/chat.js?v=1','__chatChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadChatChunk()})
     .catch(e=>{__chatChunkPromise=null;throw e;});
   return __chatChunkPromise;
 }
@@ -11511,9 +11586,9 @@ async function publishChatPoll(){
    (roomInfoData, curRoomFx, settings data) stays here; openDM and
    openPrivateGroup stay because chat entry calls them everywhere. */
 let __roomInfoChunkPromise=null;
-function loadRoomInfoChunk(){
+function loadRoomInfoChunk(opts){
   if(window.__roomInfoChunk)return Promise.resolve(window.__roomInfoChunk);
-  if(!__roomInfoChunkPromise)__roomInfoChunkPromise=loadLazyChunk('/chunk/roominfo.js?v=1','__roomInfoChunk',{retry:()=>loadRoomInfoChunk()})
+  if(!__roomInfoChunkPromise)__roomInfoChunkPromise=loadLazyChunk('/chunk/roominfo.js?v=1','__roomInfoChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadRoomInfoChunk()})
     .catch(e=>{__roomInfoChunkPromise=null;throw e;});
   return __roomInfoChunkPromise;
 }
@@ -11710,9 +11785,9 @@ function liveCard(l){
    stubs check for a real session before loading, and the dock/voice
    cleanup stubs are no-ops until the chunk has loaded. */
 let __liveChunkPromise=null;
-function loadLiveChunk(){
+function loadLiveChunk(opts){
   if(window.__liveChunk)return Promise.resolve(window.__liveChunk);
-  if(!__liveChunkPromise)__liveChunkPromise=loadLazyChunk('/chunk/live.js?v=1','__liveChunk',{retry:()=>loadLiveChunk()})
+  if(!__liveChunkPromise)__liveChunkPromise=loadLazyChunk('/chunk/live.js?v=1','__liveChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadLiveChunk()})
     .catch(e=>{__liveChunkPromise=null;throw e;});
   return __liveChunkPromise;
 }
@@ -11811,9 +11886,9 @@ function rkpHead(title,badgeCls,iconName,iconColor){
 /* Profile visitors + donations + moderation tools: lazy chunk.
    The hide/reset bars stay here (member profile renders them). */
 let __profileToolsChunkPromise=null;
-function loadProfileToolsChunk(){
+function loadProfileToolsChunk(opts){
   if(window.__profileToolsChunk)return Promise.resolve(window.__profileToolsChunk);
-  if(!__profileToolsChunkPromise)__profileToolsChunkPromise=loadLazyChunk('/chunk/profiletools.js?v=1','__profileToolsChunk',{retry:()=>loadProfileToolsChunk()})
+  if(!__profileToolsChunkPromise)__profileToolsChunkPromise=loadLazyChunk('/chunk/profiletools.js?v=1','__profileToolsChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadProfileToolsChunk()})
     .catch(e=>{__profileToolsChunkPromise=null;throw e;});
   return __profileToolsChunkPromise;
 }
@@ -12245,9 +12320,9 @@ function supportTypeLabel(t){const x=SUPPORT_TYPES.find(y=>y[0]===t);return x?L(
    (dev chunk and back guard use them synchronously); supportState
    stays here so notification deep links can read it after open. */
 let __supportChunkPromise=null;
-function loadSupportChunk(){
+function loadSupportChunk(opts){
   if(window.__supportChunk)return Promise.resolve(window.__supportChunk);
-  if(!__supportChunkPromise)__supportChunkPromise=loadLazyChunk('/chunk/support.js?v=1','__supportChunk',{retry:()=>loadSupportChunk()})
+  if(!__supportChunkPromise)__supportChunkPromise=loadLazyChunk('/chunk/support.js?v=1','__supportChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadSupportChunk()})
     .catch(e=>{__supportChunkPromise=null;throw e;});
   return __supportChunkPromise;
 }
@@ -12355,9 +12430,9 @@ function globalProfileMenu(uid){
 }
 /* Profile card snapshot + other-member photo page: lazy chunk. */
 let __profileCardChunkPromise=null;
-function loadProfileCardChunk(){
+function loadProfileCardChunk(opts){
   if(window.__profileCardChunk)return Promise.resolve(window.__profileCardChunk);
-  if(!__profileCardChunkPromise)__profileCardChunkPromise=loadLazyChunk('/chunk/profilecard.js?v=1','__profileCardChunk',{retry:()=>loadProfileCardChunk()})
+  if(!__profileCardChunkPromise)__profileCardChunkPromise=loadLazyChunk('/chunk/profilecard.js?v=1','__profileCardChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadProfileCardChunk()})
     .catch(e=>{__profileCardChunkPromise=null;throw e;});
   return __profileCardChunkPromise;
 }
@@ -12465,9 +12540,9 @@ const profileFontName=f=>{const r=PROFILE_FONTS.find(x=>x[0]===f)||PROFILE_FONTS
    toggleFollow, postWall, logout and the gpe/pe state declarations
    stay here (profile view and back guard read them synchronously). */
 let __profileChunkPromise=null;
-function loadProfileChunk(){
+function loadProfileChunk(opts){
   if(window.__profileChunk)return Promise.resolve(window.__profileChunk);
-  if(!__profileChunkPromise)__profileChunkPromise=loadLazyChunk('/chunk/profile.js?v=1','__profileChunk',{retry:()=>loadProfileChunk()})
+  if(!__profileChunkPromise)__profileChunkPromise=loadLazyChunk('/chunk/profile.js?v=1','__profileChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadProfileChunk()})
     .catch(e=>{__profileChunkPromise=null;throw e;});
   return __profileChunkPromise;
 }
@@ -13016,9 +13091,9 @@ let pe=null;
    here: screen-restore reads it before the chunk ever loads. */
 let gameLobby=null,currentGame=null,gameMatch=null,gameComm=null;
 let __gamesChunkPromise=null;
-function loadGamesChunk(){
+function loadGamesChunk(opts){
   if(window.__gamesChunk)return Promise.resolve(window.__gamesChunk);
-  if(!__gamesChunkPromise)__gamesChunkPromise=loadLazyChunk('/chunk/games.js?v=4','__gamesChunk',{retry:()=>loadGamesChunk()})
+  if(!__gamesChunkPromise)__gamesChunkPromise=loadLazyChunk('/chunk/games.js?v=4','__gamesChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadGamesChunk()})
     .catch(e=>{__gamesChunkPromise=null;throw e;});
   return __gamesChunkPromise;
 }
@@ -13035,9 +13110,9 @@ let walletData=null,walletPage='main',walletReturn='discover';
    and plusRenewalBlocked/plusBuyBusy stay here (nav restore and the
    store sheet read them synchronously). */
 let __walletChunkPromise=null;
-function loadWalletChunk(){
+function loadWalletChunk(opts){
   if(window.__walletChunk)return Promise.resolve(window.__walletChunk);
-  if(!__walletChunkPromise)__walletChunkPromise=loadLazyChunk('/chunk/wallet.js?v=1','__walletChunk',{retry:()=>loadWalletChunk()})
+  if(!__walletChunkPromise)__walletChunkPromise=loadLazyChunk('/chunk/wallet.js?v=1','__walletChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadWalletChunk()})
     .catch(e=>{__walletChunkPromise=null;throw e;});
   return __walletChunkPromise;
 }
@@ -13054,9 +13129,9 @@ let plusBuyBusy=false;
    the initial page smaller. Stubs below fetch the chunk once. */
 let storeTab='Exclusive',storeCid=null,storeFavOnly=false;
 let __storeChunkPromise=null;
-function loadStoreChunk(){
+function loadStoreChunk(opts){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
-  if(!__storeChunkPromise)__storeChunkPromise=loadLazyChunk('/chunk/store.js?v=13','__storeChunk',{retry:()=>loadStoreChunk()})
+  if(!__storeChunkPromise)__storeChunkPromise=loadLazyChunk('/chunk/store.js?v=13','__storeChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadStoreChunk()})
     .catch(e=>{__storeChunkPromise=null;throw e;});
   return __storeChunkPromise;
 }
@@ -13111,9 +13186,9 @@ function modulesOf(c){
     vip:{members:[],...(m.vip||{})}};
 }
 let __rcmChunkPromise=null;
-function loadRcmChunk(){
+function loadRcmChunk(opts){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
-  if(!__rcmChunkPromise)__rcmChunkPromise=loadLazyChunk('/chunk/rcm.js?v=14','__rcmChunk',{retry:()=>loadRcmChunk()})
+  if(!__rcmChunkPromise)__rcmChunkPromise=loadLazyChunk('/chunk/rcm.js?v=14','__rcmChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadRcmChunk()})
     .catch(e=>{__rcmChunkPromise=null;throw e;});
   return __rcmChunkPromise;
 }
@@ -13122,9 +13197,9 @@ async function studioRole(cid,uid,role,returnTab='roles'){const c=await loadRcmC
 async function openModerationTools(cid){const c=await loadRcmChunk();return c.openModerationTools(cid);}
 /* Developer settings load on first open (chunk). */
 let __devChunkPromise=null;
-function loadDevChunk(){
+function loadDevChunk(opts){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
-  if(!__devChunkPromise)__devChunkPromise=loadLazyChunk('/chunk/dev.js?v=44','__devChunk',{retry:()=>loadDevChunk()})
+  if(!__devChunkPromise)__devChunkPromise=loadLazyChunk('/chunk/dev.js?v=44','__devChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadDevChunk()})
     .catch(e=>{__devChunkPromise=null;throw e;});
   return __devChunkPromise;
 }
@@ -13262,9 +13337,9 @@ async function loadStories(force){
   return storyGroups;
 }
 let __storyChunkPromise=null;
-function loadStoryChunk(){
+function loadStoryChunk(opts){
   if(window.__storyChunk)return Promise.resolve(window.__storyChunk);
-  if(!__storyChunkPromise)__storyChunkPromise=loadLazyChunk('/chunk/story.js?v=1','__storyChunk',{retry:()=>loadStoryChunk()})
+  if(!__storyChunkPromise)__storyChunkPromise=loadLazyChunk('/chunk/story.js?v=1','__storyChunk',{quiet:!!(opts&&opts.quiet),retry:()=>loadStoryChunk()})
     .catch(e=>{__storyChunkPromise=null;throw e;});
   return __storyChunkPromise;
 }
