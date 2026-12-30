@@ -1839,6 +1839,23 @@ function applyVideoGamesBannerLight20261226(){
   }
   return 0;
 }
+/* Owner 2026-12-30: the Video Games Explore banner disappeared when its
+   «عزز مجتمعك» promo period ended and expireBannerPromos restored the
+   empty previous banner. Restore the lightened animated banner as a
+   long-running display for members; the community stays hidden from
+   guests/non-members (canSeeCommunity filters it out of guest boot). */
+function applyVideoGamesBannerRestore20261230(){
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.ownerVideoGamesBannerRestore20261230At)return 0;
+  const c=state.communities.find(x=>x&&(x.id===3||(typeof x.name==='string'&&x.name.includes('فيديو قيمز'))));
+  if(!c||!VG_ANIMATED_BANNER_20261226)return 0;
+  state.grants.ownerVideoGamesBannerRestore20261230At=now();
+  c.banner='/vg-banner-20261226-v2.webp';
+  c.bannerPromoPrev='';c.bannerPromoTicketId=0;
+  c.bannerPromoUntil=now()+365*864e5;
+  console.log('Video games Explore banner restored (members only, hidden from guests)');
+  return 1;
+}
 function applySaudiCommunityTheme(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
   const clear=()=>{SAUDI_THEME_ICON=SAUDI_THEME_COVER=SAUDI_THEME_HEADER_BANNER=SAUDI_THEME_HEADER_LOGO=SAUDI_THEME_CARD_BANNER=SAUDI_THEME_SIDE_BANNER=SAUDI_THEME_INFO_BANNER=SAUDI_THEME_PRIMARY_BG=SAUDI_THEME_SECONDARY_BG=SAUDI_THEME_LEADERBOARD_BG=null;};
@@ -2466,7 +2483,7 @@ function applyShowSaudiVideoGames20261228(){
   console.log('Saudi + video games communities hidden from guests/non-members:',targets.map(c=>c.name).join(', '));
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applyVideoGamesBannerRestore20261230(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
