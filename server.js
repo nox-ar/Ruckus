@@ -696,7 +696,7 @@ const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 // Blue verification check: accounts the owner explicitly verified in blue
 // (blueCheck flag, set server-side only). Gold outranks blue.
 const hasBlueCheck=u=>!!(u&&u.blueCheck)&&!hasGoldCheck(u);
-const isDeveloperAccount=u=>isCoinOwner(u)||(!!u&&(String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL||String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel'));
+const isDeveloperAccount=u=>!!u&&u.emailVerified!==false&&(isCoinOwner(u)||String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL)||(!!u&&String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel');
 const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
 const hasDevPanelAccess=u=>isDeveloperAccount(u)||hasAppBadgeMark(u);
 const COIN_PACKS=[
@@ -2530,6 +2530,10 @@ async function persistState(){
   }finally{ persisting=false; }
 }
 function save(minGapMs=0,maxDelayMs=8000){
+  /* Urgent mutations may create/change private media; drop the cached
+     privacy map so the response never rewrites a new private image to
+     a public CDN link. Gapped saves (heartbeat/presence) skip this. */
+  if(!minGapMs)try{privMediaCache.at=0;}catch(e){}
   const t=Date.now();
   if(!saveDirtySince)saveDirtySince=t;
   const wait=Math.max(2500-(t-saveDirtySince),minGapMs-(t-lastSaveAt),0);
@@ -7395,14 +7399,48 @@ function mediaHashesIn(x,out){
 function privateMediaMap(){
   if(Date.now()-privMediaCache.at<30000)return privMediaCache.map;
   const pub=new Set();
-  for(const coll of [state.messages,state.posts,state.communities,state.rooms,state.users])
-    for(const item of (coll||[])){
-      if(item&&(item.deleted||item.hidden||item.clearedAll))continue;
-      mediaHashesIn(item,pub);
-    }
+  /* Deny by default: media is public only from surfaces a signed-out
+     visitor can actually see. Support/admin rooms, members/followers
+     posts, closed or hidden communities and private profile fields
+     must never turn a leaked /img link (or ImageKit copy) public. */
+  const roomById=new Map((state.rooms||[]).map(r=>[r.id,r]));
+  const commById=new Map((state.communities||[]).map(c=>[c.id,c]));
+  for(const p of (state.posts||[]))if(!p.deleted&&canSeePost(p,null))mediaHashesIn(p,pub);
+  for(const m of (state.messages||[])){
+    if(m.deleted||m.hidden||m.clearedAll||m.supportForUserId)continue;
+    const r=roomById.get(m.roomId);if(!r||r.type!=='chat')continue;
+    const c=commById.get(r.communityId);
+    if(!c||c.archived||c.privacy==='closed'||isHiddenFromNonMembers(c)||(c.listing||'listed')!=='listed')continue;
+    mediaHashesIn(m,pub);
+  }
+  const pickFields=(o,keys)=>{const x={};for(const k of keys)if(o&&o[k])x[k]=o[k];return x;};
+  for(const u of (state.users||[]))mediaHashesIn(pickFields(u,['avatar','cover','bg','gallery','globalProfile']),pub);
+  for(const c of (state.communities||[]))if(!c.archived&&c.privacy!=='closed'&&!isHiddenFromNonMembers(c)&&(c.listing||'listed')==='listed')
+    mediaHashesIn(pickFields(c,['icon','logo','cover','banner','background','theme','themePrimaryBg','themeSecondaryBg','headerLogo','cardBanner','descriptionImage','wikiBackground']),pub);
+  for(const r of (state.rooms||[])){const c=commById.get(r.communityId);
+    if(r.type==='chat'&&c&&!c.archived&&c.privacy!=='closed'&&!isHiddenFromNonMembers(c))
+      mediaHashesIn(pickFields(r,['icon','cover','background']),pub);}
   const map=new Map();
   const add=(hashes,users)=>{for(const h of hashes){if(pub.has(h))continue;
     if(!map.has(h))map.set(h,new Set());users.forEach(u=>map.get(h).add(u));}};
+  /* Non-public posts/room messages: private to that community's active
+     members (plus author), never public CDN. */
+  const commMembers=new Map();
+  for(const mb of (state.memberships||[]))if(isActiveMembership(mb)){
+    if(!commMembers.has(mb.communityId))commMembers.set(mb.communityId,[]);
+    commMembers.get(mb.communityId).push(mb.userId);}
+  for(const p of (state.posts||[]))if(!p.deleted&&!canSeePost(p,null))
+    add(mediaHashesIn(p),[p.authorId,...(commMembers.get(p.communityId)||[])]);
+  for(const m of (state.messages||[])){
+    if(m.deleted||m.clearedAll)continue;
+    const r=roomById.get(m.roomId);if(!r)continue;
+    const c=commById.get(r.communityId);
+    const isPub=r.type==='chat'&&!m.hidden&&!m.supportForUserId&&c&&!c.archived&&c.privacy!=='closed'&&!isHiddenFromNonMembers(c)&&(c.listing||'listed')==='listed';
+    if(isPub)continue;
+    const users=m.supportForUserId&&m.supportForUserId>0?[m.authorId,m.supportForUserId,...state.users.filter(u=>u.supportTeam||isDeveloperAccount(u)).map(u=>u.id)]
+      :[m.authorId,...(commMembers.get(r.communityId)||[])];
+    add(mediaHashesIn(m),users);
+  }
   for(const d of (state.dms||[])){
     const users=d.inviteStatus==='declined'?[+d.inviteFrom]:d.userIds;
     for(const m of (d.messages||[]))if(!m.deleted)add(mediaHashesIn(m),users);
@@ -9045,7 +9083,8 @@ async function redisCmd(cmd){
   if(route==='link-preview'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
     let target;try{target=new URL(String(url.searchParams.get('url')||''));}catch(e){return send(res,400,{error:'رابط غير صالح'});}
-    if(!/^https?:$/.test(target.protocol))return send(res,400,{error:'رابط غير صالح'});
+    if(!/^https?:$/.test(target.protocol)||target.username||target.password||(target.port&&!['80','443'].includes(target.port)))return send(res,400,{error:'رابط غير صالح'});
+    if(storyRateHit('link-preview:'+me.id,30,60000))return send(res,429,{error:'روابط كثيرة بسرعة — انتظر شوي'});
     const host=target.hostname.toLowerCase();
     /* Own links get an internal card from live data (never the shared
        external cache — visibility depends on the viewer). */
@@ -9070,7 +9109,7 @@ async function redisCmd(cmd){
         r=await fetch(cur,{signal:AbortSignal.timeout(6000),redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
         if(r.status>=300&&r.status<400&&r.headers.get('location')){
           const next=new URL(r.headers.get('location'),cur);
-          if(!/^https?:$/.test(next.protocol)||badHost(next.hostname.toLowerCase()))
+          if(!/^https?:$/.test(next.protocol)||next.username||next.password||(next.port&&!['80','443'].includes(next.port))||badHost(next.hostname.toLowerCase()))
             return send(res,400,{error:'رابط غير مسموح'});
           cur=next.href;continue;
         }
@@ -9412,7 +9451,7 @@ async function redisCmd(cmd){
     // App-badge holders (purple/blue or pink) get the panel without the
     // developer-only groups (control + site programming): only the
     // email / store / trials routes below are open to them.
-    const badgeRoutes=new Set(['developer','developer/support-ticket','developer/support-banner','developer/content-moderation-review','developer/listing-review','developer/delete-request','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/mod-notice-test']);
+    const badgeRoutes=new Set(['developer','developer/support-banner','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/mod-notice-test']);
     if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/backup-restore-community'&&method==='POST'){
@@ -10303,6 +10342,7 @@ async function redisCmd(cmd){
         :'أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية',
       errorCode:ts.reason==='unavailable'?'turnstile_unavailable':'turnstile_required',
       field:'turnstile',turnstile:true});
+    if([OWNER_COIN_EMAIL,QA_DEVELOPER_EMAIL,OFFICIAL_ACCOUNT_EMAIL].includes(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
     if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     const salt=crypto.randomBytes(16).toString('hex');
@@ -10689,7 +10729,7 @@ async function redisCmd(cmd){
     // Bootstrap communities are list/card data only: heavy config
     // (modules/pages/layout/nav/wiki folders) is fetched in full by
     // GET /api/communities/:id when the community actually opens.
-    const slimComm=c=>{const{modules,customPages,urlPages,pageAliases,homeLayout,sideNav,wikiFolders,events,boostEvents,tabOrder,hiddenTabs,...rest}=c;return rest;};
+    const slimComm=c=>{const{modules,customPages,urlPages,pageAliases,homeLayout,sideNav,wikiFolders,events,boostEvents,tabOrder,hiddenTabs,walletCoins,walletCfg,walletLedger,donationLedger,peakMilestones,appeals,broadcasts,bannerPromoPrev,bannerPromoTicketId,...rest}=c;return rest;};
     // Authoritative joined list for "my communities" (communities tab,
     // side rail, reorder, per-community notification settings): built
     // straight from memberships across ALL language sections — sections
@@ -11232,7 +11272,7 @@ async function redisCmd(cmd){
   if(um){
     const u=userById(+um[1]); if(!u) return send(res,404,{error:'المستخدم غير موجود'});
     if(!um[3]&&method==='GET'){
-      const memberships=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)&&inMySection(state.communities.find(c=>c.id===m.communityId),me)).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
+      const memberships=state.memberships.filter(m=>{if(m.userId!==u.id||!isActiveMembership(m))return false;const c=state.communities.find(x=>x.id===m.communityId);return c&&inMySection(c,me)&&canSeeCommunity(c,me&&me.id)&&(!c.archived||(me&&isLeader(me.id,c.id)))&&((c.listing||'listed')==='listed'||(me&&(activeMember(me.id,c.id)||isLeader(me.id,c.id)||isBannedMember(me.id,c.id))));}).map(m=>({...memberView(m,me&&me.id),community:communityView(state.communities.find(c=>c.id===m.communityId),me&&me.id)}));
       return send(res,200,{user:publicUser(u,me&&me.id),globalProfile:globalProfileView(u,me&&me.id),memberships,
         posts:(me&&hasBlocked(me.id,u.id)?[]:state.posts.filter(p=>p.authorId===u.id&&!p.wikiCatalogCopyOf&&canSeePost(p,me&&me.id)&&inMySection(state.communities.find(c=>c.id===p.communityId),me))).sort((a,b)=>b.createdAt-a.createdAt).map(p=>postView(p,me&&me.id,{list:true})),
         wall:state.wall.filter(w=>w.toId===u.id).sort((a,b)=>b.createdAt-a.createdAt).map(w=>({...w,author:publicUser(userById(w.fromId),me&&me.id)}))});
@@ -11408,7 +11448,7 @@ async function redisCmd(cmd){
     const secretOk=!!pingSecret&&givenSecret.length===pingSecret.length&&
       crypto.timingSafeEqual(Buffer.from(givenSecret),Buffer.from(pingSecret));
     let verified=secretOk,verifyNote=secretOk?'secret':'';
-    let saleFields=body.custom_fields||{};
+    let saleFields=body.custom_fields||{};let apiFields=null;
     let saleRefunded=!!(body.refunded||body.chargebacked||body.disputed);
     if(accessToken&&saleId){
       try{
@@ -11420,7 +11460,7 @@ async function redisCmd(cmd){
           saleRefunded=!!(sale.refunded||sale.chargebacked||sale.disputed);
           const salePer=String(sale.product_permalink||sale.permalink||'').split('/').pop();
           if(salePer&&(salePer===per||!per)){per=salePer;verified=true;verifyNote=verifyNote||'api';
-            if(sale.custom_fields)saleFields=sale.custom_fields;}
+            if(sale.custom_fields){saleFields=sale.custom_fields;apiFields=sale.custom_fields;}}
         }
       }catch(e){console.error('gumroad verify',e.message);}
     }
@@ -11441,7 +11481,7 @@ async function redisCmd(cmd){
     let username='';
     try{const f=typeof saleFields==='string'?JSON.parse(saleFields):saleFields;
       username=Object.entries(f).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'';}catch(e){}
-    username=String(username||Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]||'').trim().replace(/^@/,'');
+    username=String(username||(secretOk?Object.entries(body).find(([k])=>/username|اسم المستخدم/i.test(k))?.[1]:'')||'').trim().replace(/^@/,'');
     const user=state.users.find(u=>u.username&&u.username.replace(/^@/,'').toLowerCase()===username.toLowerCase());
     if(per==='ebatlc'){
       if(user){const pending=!plusRenewalOpen(user);
@@ -14632,7 +14672,7 @@ async function redisCmd(cmd){
       const gameMade=attachChatGameTable(parsed,me,{communityId:room.communityId,chatKind:'room',chatId:room.id});
       if(gameMade&&gameMade.error)return send(res,gameMade.status||400,{error:gameMade.error});
       const quoteRaw=body.quoteId?state.messages.find(x=>x.id===+body.quoteId&&x.roomId===room.id):null;
-      const quote=quoteRaw&&!quoteRaw.deleted&&!quoteRaw.clearedAll&&!quoteRaw.hidden&&!hasBlocked(me.id,quoteRaw.authorId)?quoteRaw:null;
+      const quote=quoteRaw&&!quoteRaw.deleted&&!quoteRaw.clearedAll&&!quoteRaw.hidden&&!hasBlocked(me.id,quoteRaw.authorId)&&(!quoteRaw.supportForUserId||supportStaff||quoteRaw.authorId===me.id||quoteRaw.supportForUserId===me.id)?quoteRaw:null;
       const mentions=parsed.type==='text'?resolveMentions(parsed.body,body.mentionIds,roomMentionCandidates(room,me.id)):[];
       /* Staff replying by hand in the support room: tag it to the
          mentioned member's active session so it is deleted with the
@@ -14640,7 +14680,7 @@ async function redisCmd(cmd){
       const staffSession=(!supportSession&&supportStaff)
         ?(state.supportSessions||[]).filter(x=>x.roomId===room.id&&['bot','human'].includes(x.status)
             &&mentions.some(mn=>mn.userId===x.userId)).sort((a,b)=>b.id-a.id)[0]||null:null;
-      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:staffSession?{supportSessionId:staffSession.id,supportForUserId:staffSession.userId}:{}),hidden:false,clearedAll:false,createdAt:now()};
+      const msg={id:nextId('message'),roomId:room.id,authorId:me.id,...parsed,mentions,quoteId:quote?quote.id:null,clientId:clientId||'',...(supportSession?{supportSessionId:supportSession.id,supportForUserId:me.id}:staffSession?{supportSessionId:staffSession.id,supportForUserId:staffSession.userId}:supportStaff?{supportForUserId:-1}:{}),hidden:false,clearedAll:false,createdAt:now()};
       if(supportSession){supportSession.lastMessageId=msg.id;supportSession.updatedAt=now();}
       setTyping('room:'+room.id,me.id,false);
       const duplicate=state.messages.some(x=>x.authorId===me.id&&x.type===msg.type&&x.body===msg.body&&(msg.type!=='sticker'||x.sticker===msg.sticker)&&now()-x.createdAt<3600e3);
@@ -36092,7 +36132,7 @@ http.createServer(async(req,res)=>{
   /* Baseline CSP: inline app script/style still allowed (single-page
      app), but plugins, base-tag hijack, framing and form exfiltration
      are closed, and objects/embeds can never execute. */
-  res.setHeader('Content-Security-Policy',"default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'");
+  res.setHeader('Content-Security-Policy',"default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'");
   const url=new URL(req.url,'http://localhost');
   const origin=appOrigin(req);
   if(origin){
