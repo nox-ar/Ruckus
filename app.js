@@ -21882,7 +21882,13 @@ async function openLeaderboards(cid){
     const groups={};
     rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7?`${w} Week Streak`:`${r.streak} Day Streak`;(groups[label]=groups[label]||[]).push(r);});
     const myRow=rows.find(r=>r.id===me.id);
-    body=Object.entries(groups).map(([label,ms])=>`
+    const myRank=myRow?rows.indexOf(myRow)+1:0;
+    if(myRow)Object.keys(groups).forEach(k=>{groups[k]=groups[k].filter(m=>m.id!==me.id);if(!groups[k].length)delete groups[k];});
+    body=(myRow?`<button class="lb-row lb-my-row" onclick="openMemberProfile(${cid},${myRow.id})">
+      <b style="font-size:calc(16px*var(--fs,1));width:26px">${myRank}</b>${avatar(myRow,44,'',{noAppBadge:true})}
+      <span class="grow">${lbNameHtml(myRow,myRow.level)}<br><small>${L('ترتيبك','Your rank','Tu puesto','Sua posição','Ваше место')}</small></span>
+      <span style="text-align:end">${myRow.streak} Streak</span></button>`:'')
+      +Object.entries(groups).map(([label,ms])=>`
       <div class="card" style="background:#ffffff22;text-align:center">
         <div style="font-size:calc(30px*var(--fs,1))">${icon('star',24).repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
         <b>${esc(label)}</b>
@@ -21891,9 +21897,6 @@ async function openLeaderboards(cid){
           <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${lbNameHtml(m,m.level)}</div></div>`).join('')}
     </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
       </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
-    body+=myRow?`<div style="position:sticky;bottom:62px;background:#000;border-radius:8px;margin:0 12px;padding:10px 14px" class="row">
-      ${avatar(myRow,40,'',{noAppBadge:true})}<span class="grow">${lbNameHtml(myRow,myRow.level)}<br><span class="muted">${myRow.streak} Streak</span></span>
-      <span style="color:#22c55e;font-size:calc(19px*var(--fs,1))">${icon('check',18)}</span></div>`:'';
   }else{
     const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
     body=`<div class="podium">${top.map((r,i)=>r?`<div onclick="openMemberProfile(${cid},${r.id})" style="cursor:pointer">
@@ -21901,16 +21904,17 @@ async function openLeaderboards(cid){
         <div class="podium-name">${lbNameHtml(r,r.level)}</div>
         <div class="muted podium-val${lbTab==='quizzes'?' two':''}" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
         <div class="rank-num" style="background:${colors[i]};color:${i===1?'#3a2a00':'#fff'}">${ranks[i]}</div></div>`:'<div></div>').join('')}</div>
-    <div>${rows.slice(3).map((r,i)=>`<button class="lb-row" onclick="openMemberProfile(${cid},${r.id})">
-      <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+4}</b>${avatar(r,44,'',{noAppBadge:true})}
-      <span class="grow">${lbNameHtml(r,r.level)}</span>
-      <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
-    ${rows.length<=3?`<p class="muted" style="text-align:center;padding:14px">${L('الترتيب يكبر مع نشاط الأعضاء','Rankings grow with member activity','La clasificación crece con la actividad','O ranking cresce com a atividade','Рейтинг растёт с активностью')}</p>`:''}</div>
     ${(()=>{const mi=me?rows.findIndex(r=>r.id===me.id):-1;if(mi<0)return '';
       const r=rows[mi];
-      return `<div class="lb-my-rank"><b>${mi+1}</b>${avatar(r,40,'',{noAppBadge:true})}
+      return `<button class="lb-row lb-my-row" onclick="openMemberProfile(${cid},${r.id})">
+        <b style="font-size:calc(16px*var(--fs,1));width:26px">${mi+1}</b>${avatar(r,44,'',{noAppBadge:true})}
         <span class="grow">${lbNameHtml(r,r.level)}<br><small>${L('ترتيبك','Your rank','Tu puesto','Sua posição','Ваше место')}</small></span>
-        <span>${val(r)}</span></div>`;})()}`;
+        <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><small>${r.quizCount} quizzes played</small>`:''}</span></button>`;})()}
+    <div>${rows.map((r,i)=>({r,i})).slice(3).filter(x=>!me||x.r.id!==me.id).map(({r,i})=>`<button class="lb-row" onclick="openMemberProfile(${cid},${r.id})">
+      <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+1}</b>${avatar(r,44,'',{noAppBadge:true})}
+      <span class="grow">${lbNameHtml(r,r.level)}</span>
+      <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
+    ${rows.length<=3?`<p class="muted" style="text-align:center;padding:14px">${L('الترتيب يكبر مع نشاط الأعضاء','Rankings grow with member activity','La clasificación crece con la actividad','O ranking cresce com a atividade','Рейтинг растёт с активностью')}</p>`:''}</div>`;
   }
   view.innerHTML=`
   <div data-lb-cid="${cid}" style="${(comm.community.themePrimaryBg||comm.community.leaderboardBg)?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.themePrimaryBg||comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
