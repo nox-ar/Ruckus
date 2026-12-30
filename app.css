@@ -8757,3 +8757,30 @@ html[data-app-theme] .trend-caption{color:#171233}
 .story-sheet-handle,.story-music-handle,.story-viewers-grab{position:relative;cursor:grab}
 .story-sheet-handle::after,.story-music-handle::after,.story-viewers-grab::after{content:'';position:absolute;inset:-14px -60px}
 .story-sheet-head,.story-music-search,.story-viewers-head{cursor:grab}
+
+/* Story viewer hold: chrome hides while holding, like Instagram. */
+.story-overlay.story-holding .story-progress,
+.story-overlay.story-holding .story-viewer-head,
+.story-overlay.story-holding .story-viewer-foot{opacity:0;transition:opacity .18s ease}
+.story-progress,.story-viewer-head,.story-viewer-foot{transition:opacity .18s ease}
+.story-heart-pop{position:fixed;z-index:30;color:#ff2d55;pointer-events:none;transform:translate(-50%,-50%);animation:storyHeartPop .75s ease forwards}
+.story-heart-pop svg{width:96px;height:96px;fill:#ff2d55}
+@keyframes storyHeartPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}55%{transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+
+/* Instagram tap zones: back third, forward two thirds. */
+.story-tap.prev{flex:1}.story-tap.next{flex:2}
+
+/* Smooth story progress: compositor transform, no layout. */
+.story-progress-seg i{width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform}
+[dir="rtl"] .story-progress-seg i{transform-origin:right center}
+.story-overlay .story-stage{transform:translateZ(0)}
+@media (prefers-reduced-motion:reduce){.story-heart-pop{animation:none}}
+
+/* Smoothness over playing video: lighter blur, same look. */
+.story-owner-stats,.story-owner-actions{backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1)}
+.story-viewer-foot:not(.owner) .story-act-btn{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.story-sheet,.story-viewers-card{will-change:transform}
+
+/* Light composer/editor sheets: normal buttons stay readable in
+   every theme (was white-on-white). */
+html[data-app-theme] :is(.ed-screen,.sheet.create-post-sheet,.sheet.screen-sheet) .btn:not(.primary):not(.red):not(.green):not(.gold){background:#eef0f7;color:#23232a;--mi-base:#5d7d8c}
