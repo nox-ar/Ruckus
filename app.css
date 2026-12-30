@@ -8971,3 +8971,38 @@ html[dir="rtl"] .sheet.noura-menu .nm-chev{transform:scaleX(-1)}
 /* perf 2026-12-30: off-screen list rows/cards skip render until near viewport */
 .mc-row,.dm-row,.mrow,.room-card,.game-card,.wiki-entry-card,.notif-row,.lb-row,.gl-lb-row,.follow-row,.gsearch-row,.post-online-card{content-visibility:auto;contain-intrinsic-size:auto 72px}
 .room-card,.game-card,.post-online-card{contain-intrinsic-size:auto 180px}
+
+/* Story ring shine, approved preview 3 (owner 2026-12-30): scattered
+   white sparkle dots around the gradient ring, a four-point star at the
+   upper-left, and a bright sweep along the bottom arc, so the story
+   ring reads differently from the app's profile frames. */
+.gp-avatar .avatar.has-story::after,
+.profile2-avatar .avatar.has-story::after,
+.pcard-avatar .avatar.has-story::after,
+.msg-row .avatar.has-story::after,
+.dm-row .avatar.has-story::after,
+.chat-avatar-btn .avatar.has-story::after,
+.chat-head-main .avatar.has-story::after,
+.dm-head .avatar.has-story::after,
+.mc-story-cell .avatar.has-story::after{
+  background:conic-gradient(from 215deg,#7c3aed,#2563eb 35%,#60a5fa 55%,#2563eb 75%,#60a5fa 85%,#ffffff 90%,#93c5fd 94%,#7c3aed)}
+.gp-avatar .avatar.has-story::before,
+.profile2-avatar .avatar.has-story::before,
+.pcard-avatar .avatar.has-story::before,
+.msg-row .avatar.has-story::before,
+.dm-row .avatar.has-story::before,
+.chat-avatar-btn .avatar.has-story::before,
+.chat-head-main .avatar.has-story::before,
+.dm-head .avatar.has-story::before,
+.mc-story-cell .avatar.has-story::before{
+  content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;z-index:8;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z' fill='%23fff'/%3E%3C/svg%3E"),radial-gradient(circle 1.7px at 98.6% 56.0%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 95.4% 68.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 89.1% 79.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 80.2% 88.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 69.1% 95.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 56.8% 98.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 44.0% 98.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 31.6% 95.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 20.5% 89.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 11.4% 80.2%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 4.9% 69.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 1.5% 56.8%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 1.4% 44.0%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 4.6% 31.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 10.9% 20.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 19.8% 11.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 30.9% 4.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 43.2% 1.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 56.0% 1.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 68.4% 4.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 79.5% 10.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 88.6% 19.8%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 95.1% 30.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 98.5% 43.2%,#fff 98%,transparent 100%);
+  background-repeat:no-repeat;
+  background-size:24% 24%,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto;
+  background-position:left 9% top 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0;
+  filter:drop-shadow(0 0 2px rgba(255,255,255,.85))}
+.msg-row .avatar.has-story::before,
+.dm-row .avatar.has-story::before,
+.chat-avatar-btn .avatar.has-story::before,
+.chat-head-main .avatar.has-story::before,
+.dm-head .avatar.has-story::before{inset:-3.5px}
