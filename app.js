@@ -3631,7 +3631,7 @@ function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.con
    feature duration, account switch). Sheets with forms/custom bodies
    (inputs, grids, lists of people, editors) keep their own layout. */
 function decorateNouraMenu(sh){
-  const skip=['acct-switch-sheet','props-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','gsearch-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet','rkp-sheet','cw-sheet'];
+  const skip=['acct-switch-sheet','props-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','gsearch-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet','rkp-sheet','cw-sheet','composer-plus-sheet','msg-menu-sheet']; /* owner 2026-12-30: chat menus keep their old look */
   if(skip.some(c=>sh.classList.contains(c)))return;
   if(sh.querySelector('input,textarea,select'))return;
   const ROW='.sheet-item,.comm-menu-row,.cp-action,.role-action-row,.profile-menu-row,.feature-day-btn,.post-menu-row,button.mrow';
@@ -5498,6 +5498,12 @@ function loadAuthConfig(force){
    single-use: it is cleared/reset after every failed attempt. */
 let turnstileSiteKey='',turnstileScriptPromise=null,turnstileWidgetId=null,turnstileToken='',turnstileRetries=0;
 const isNativeApp=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+/* Google Play policy: card purchases (Gumroad) must not be offered
+   inside the native Android app; web keeps them. */
+const isNativeAndroidApp=()=>{if(!isNativeApp())return false;
+  try{const p=window.Capacitor.getPlatform&&window.Capacitor.getPlatform();
+    if(p)return p==='android';}catch(e){}
+  return !!window.__RUCKUS_NATIVE__&&/Android/i.test(navigator.userAgent||'');};
 function loadTurnstileScript(){
   if(window.turnstile)return Promise.resolve();
   if(turnstileScriptPromise)return turnstileScriptPromise;
@@ -5574,7 +5580,7 @@ async function onGoogleCredential(resp){
   const errEl=$('#err');
   try{
     if(!resp||!resp.credential)throw new Error(L('ما وصلنا تأكيد من Google — جرّب مرة ثانية','No confirmation arrived from Google — try again'));
-    const d=await post('/api/auth/google',{credential:resp.credential,language:lang,languageChosen:langChosenOnAuth});
+    const d=await post('/api/auth/google',{credential:resp.credential,language:lang,languageChosen:langChosenOnAuth,termsAccepted:!!(document.querySelector('#termsAccept')&&document.querySelector('#termsAccept').checked)});
     addingAccount=false;resetAccountClientState();me=d.user;emailVerifyPromptPending=true;await bootApp();ensurePushSubscription().catch(()=>{});
   }catch(e){if(errEl)errEl.textContent=serverErrorText(e.message);else toast(e.message);}
 }
@@ -5757,6 +5763,12 @@ function renderAuth(initialMode){
    <input id="pass" type="password" placeholder="${t('password')}" aria-label="${t('password')}" autocomplete="current-password">
    <p class="forgot-row" id="forgotRow"><a href="#" id="forgot">${L('نسيت كلمة المرور؟','Forgot your password?')}</a></p>
    <div class="turnstile-wrap hidden" id="turnstileWrap"></div>
+   <label class="muted" style="display:flex;gap:8px;align-items:flex-start;text-align:start;margin:12px 2px;line-height:1.7;cursor:pointer">
+     <input type="checkbox" id="termsAccept" style="width:auto;margin-top:4px;flex:none">
+     <span>${L('عند إنشاء حساب جديد أوافق على','When creating a new account I agree to the','Al crear una cuenta nueva acepto los','Ao criar uma conta nova, concordo com os','Создавая новый аккаунт, я принимаю')}
+     <a href="/terms?lang=${lang}" target="_blank" rel="noopener" style="color:#2ea6ff">${L('شروط الاستخدام','Terms of Use','Términos de uso','Termos de uso','Условия использования')}</a>${L(' و',' and ',' y ',' e ',' и ')}
+     <a href="/rules?lang=${lang}" target="_blank" rel="noopener" style="color:#2ea6ff">${L('قواعد المحتوى','Content Rules','Reglas de contenido','Regras de conteúdo','Правила контента')}</a>${L(' و',' and ',' y ',' e ',' и ')}
+     <a href="/privacy?lang=${lang}" target="_blank" rel="noopener" style="color:#2ea6ff">${L('سياسة الخصوصية','Privacy Policy','Política de privacidad','Política de privacidade','Политику конфиденциальности')}</a></span></label>
    <button class="btn primary block" id="go">${t('login')}</button>
    <div class="google-btn-wrap" id="googleBtn"></div>
    <p class="muted" style="text-align:center;margin-top:12px"><a id="privacyLink" href="/privacy?lang=${lang}" style="color:#2ea6ff">${t('privacy')}</a></p>
@@ -5789,6 +5801,11 @@ function renderAuth(initialMode){
       if(field){field.removeAttribute('aria-invalid');field.style.outline='';}
     }
     $('#err').textContent='';$('#err').style.padding='0 10px';
+    if(wasSignup&&!($('#termsAccept')&&$('#termsAccept').checked)){
+      $('#err').style.padding='8px 10px';
+      $('#err').textContent=L('وافق على شروط الاستخدام وقواعد المحتوى وسياسة الخصوصية أولًا','Agree to the Terms of Use, Content Rules and Privacy Policy first','Acepta primero los Términos de uso, las Reglas de contenido y la Política de privacidad','Concorde primeiro com os Termos de uso, as Regras de conteúdo e a Política de privacidade','Сначала примите Условия использования, Правила контента и Политику конфиденциальности');
+      const tc=$('#termsAccept');if(tc)tc.focus();return;
+    }
     if(wasSignup){
       await syncTurnstileWidget(true);
       if(turnstileSiteKey&&!turnstileToken)await waitTurnstileToken(10000);
@@ -5796,7 +5813,7 @@ function renderAuth(initialMode){
         $('#err').textContent=L('أكمل التحقق الأمني أولًا','Complete the security check first');return;
       }
     }
-    const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:wasSignup?lang:undefined,turnstileToken:wasSignup?turnstileToken:undefined});
+    const d=await post(mode==='login'?'/api/login':'/api/signup',{email:$('#email').value,password:$('#pass').value,name:$('#name').value,language:wasSignup?lang:undefined,turnstileToken:wasSignup?turnstileToken:undefined,termsAccepted:wasSignup?!!($('#termsAccept')&&$('#termsAccept').checked):undefined});
     addingAccount=false;resetAccountClientState();me=d.user;
     emailVerifyPromptPending=!(wasSignup&&me&&me.emailVerified===false);
     await bootApp();ensurePushSubscription().catch(()=>{});
@@ -6942,6 +6959,7 @@ function commentItemHtml(cm,pid,cid,reply){
      <button class="cm-act ${cm.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeComment(${pid},${cm.id},this)">${cm.liked?icon('heart',15):icon('heart-o',15)}<span>${cm.likes||0}</span></button>
      <button class="cm-act" onclick="toggleCommentReply(${pid},${cm.id},${cid},this)">${icon('chat',15)} ${L('رد','Reply')}</button>
      ${(cm.mine||cm.canModerate)?`<button class="cm-act" onclick="deleteComment(${pid},${cm.id},${cid})">${L('حذف','Delete')}</button>`:''}
+     ${!cm.mine?`<button class="cm-act" onclick="reportTarget('comment',${cm.id},${cid})">${icon('flag',14)} ${L('إبلاغ','Report','Denunciar','Denunciar','Жалоба')}</button>`:''}
      ${cm.canModerate?`<button class="cm-act" onclick="hideComment(${pid},${cm.id},${cid},${cm.hidden?1:0})">${cm.hidden?L('إظهار','Unhide'):L('إخفاء','Hide')}</button>`:''}
      <span class="cm-time">${postRelTime(cm.createdAt)}</span>
     </div>
@@ -7497,6 +7515,7 @@ function postMenu(pid,cid,authorId,canModerate=false,featured=false,hidden=false
     ${postMenuRow('bookmark','#fef3d8',mp&&mp.savedByMe?L('إزالة من المحفوظة','Remove from saved'):isWiki?L('حفظ هذا الويكي','Save this wiki'):L('حفظ هذا المنشور','Save this post'),`toggleSavePost(${pid},${cid})`)}
     ${isWiki?postMenuRow('book','#f5c54233',L('تسليم للكاتالوج','Submit to catalog'),`openWikiSubmit(${pid},${cid})`,'catalog'):''}
     ${!mine&&!canModerate?postMenuRow('flag','#fdecec',isWiki?L('إبلاغ عن الويكي','Report wiki'):L('إبلاغ عن المنشور','Report post'),`reportTarget('post',${pid})`):''}
+    ${!mine?postMenuRow('ban','#fdecec',L('حظر الكاتب','Block author','Bloquear autor','Bloquear autor','Заблокировать автора'),`blockUser(${authorId},true)`):''}
     ${canModerate?`<button class="post-menu-row mod" onclick="openPostModMenu(${pid},${cid})"><span class="pm-ic" style="background:#f5c54233">${icon('shield',18)}</span><span>${L('قائمة الإشراف','Moderation menu')}</span><span class="pm-chev">${lang==='ar'?'‹':'›'}</span></button>`:''}
   `,anchor,isWiki);
 }
@@ -9955,17 +9974,12 @@ function openChatListMenu(row){
   closeChatListMenu();
   const kind=row.dataset.chatKind,id=+row.dataset.chatId,cid=+row.dataset.communityId||null,pinned=row.dataset.pinned==='1';
   const wrap=document.createElement('div');wrap.id='chatListMenuWrap';wrap.className='chat-list-menu-wrap';
-  const nmRow=(action,ic,label,danger)=>`<button type="button" class="nm-row${danger?' danger':''}" data-chat-list-action="${action}"><span class="nm-ic">${icon(ic,16)}</span><span class="nm-label">${label}</span><span class="nm-chev">${icon('chev',15)}</span></button>`;
-  wrap.innerHTML=`<div class="chat-list-menu noura-menu" role="menu">
-    <div class="nm-handle"></div>
-    <div class="nm-head"><span class="nm-head-sp"></span><h3></h3><button type="button" class="nm-x" data-chat-list-action="cancel" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">${icon('x',16)}</button></div>
-    <div class="nm-group">
-    ${nmRow('read','check',L('مقروء','Read','Leído'))}
-    ${nmRow('pin','pin',pinned?L('إلغاء التثبيت','Unpin','Desfijar'):L('تثبيت','Pin','Fijar'))}
-    ${nmRow('delete','trash',L('حذف','Delete','Eliminar'),true)}
-    </div>
-    <button type="button" class="nm-row nm-cancel" data-chat-list-action="cancel"><span class="nm-ic">${icon('x',16)}</span><span class="nm-label">${L('إلغاء','Cancel','Cancelar')}</span></button>
-  </div>`;
+  wrap.innerHTML=`<div class="chat-list-menu" role="menu">
+    <button type="button" data-chat-list-action="read">${L('مقروء','Read','Leído')}</button>
+    <button type="button" data-chat-list-action="pin">${pinned?L('إلغاء التثبيت','Unpin','Desfijar'):L('تثبيت','Pin','Fijar')}</button>
+    <button type="button" class="danger" data-chat-list-action="delete">${L('حذف','Delete','Eliminar')}</button>
+  </div>
+  <button type="button" class="chat-list-menu-cancel" data-chat-list-action="cancel">${L('إلغاء','Cancel','Cancelar')}</button>`;
   wrap.addEventListener('click',e=>{
     const btn=e.target.closest('[data-chat-list-action]');
     if(!btn){if(e.target===wrap)closeChatListMenu();return;}
@@ -12774,6 +12788,7 @@ function wallTabHtml(cid,uid,isMe,extra){
     <div class="wall-comment-actions">
       <button class="pp-act ${w.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeWallComment(${cid},${uid},${w.id},this)">${w.liked?icon('heart',16):icon('heart-o',16)}<span>${w.likes||0}</span></button>
       ${w.canDelete?`<button class="wall-del" onclick="deleteWallComment(${cid},${uid},${w.id})">${icon('trash',14)} ${L('حذف','Delete')}</button>`:''}
+      ${w.fromId!==me.id?`<button class="wall-del" onclick="reportTarget('wall',${w.id},${cid})">${icon('flag',14)} ${L('إبلاغ','Report','Denunciar','Denunciar','Жалоба')}</button>`:''}
     </div></div>`).join('');
   return composer+tools+(comments||`<div class="pp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</div>`);
 }
