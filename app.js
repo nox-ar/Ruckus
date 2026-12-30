@@ -11321,7 +11321,7 @@ function mcOnlineHtml(members,allCount,allOnclick,cid){
     .sort((a,b)=>(b.unseen-a.unseen)||
       (b.g.stories[b.g.stories.length-1].createdAt-a.g.stories[a.g.stories.length-1].createdAt));
   const ownGroup=me?byUid.get(me.id):null;
-  const ownCell=me?`<button class="mc-fav-cell mc-story-cell" onclick="${ownGroup?`openStoryViewer(${me.id},null,${cid||'null'})`:`openStoryCreator(${cid||'null'})`}">
+  const ownCell=me?`<button class="mc-fav-cell mc-story-cell" onclick="${ownGroup?`openStoryViewer(${me.id},null,${cid||'null'},'friends')`:`openStoryCreator(${cid||'null'})`}">
     <span class="mc-story-ava">${avatar(me,52,'',{frame:true,storyRing:!!ownGroup})}${ownGroup?'':'<span class="mc-story-plus">+</span>'}</span>
     <div class="nm">${L('قصتك','Your story','Tu historia','Seu story','Ваша история')}</div></button>`:'';
   const faces=mcMembersCache.slice(0,4);
@@ -11331,7 +11331,7 @@ function mcOnlineHtml(members,allCount,allOnclick,cid){
    <div class="mc-member-row" style="cursor:default">${icon('camera',36)}<span class="ttl">${L('ستوريات الأصدقاء','Friends’ stories','Historias de amigos','Stories dos amigos','Истории друзей')}</span><span class="grow"></span>
 </div>
    <div class="mc-fav-strip mc-story-strip">${ownCell}
-    ${friends.map(({u,unseen})=>`<button class="mc-fav-cell mc-story-cell" onclick="openStoryViewer(${u.id},null,${cid||'null'})"><span class="mc-story-ava">${avatar(u,52,'',{frame:true,storyRing:unseen})}</span><div class="nm">${nameTextHtml(u)}</div></button>`).join('')}
+    ${friends.map(({u,unseen})=>`<button class="mc-fav-cell mc-story-cell" onclick="openStoryViewer(${u.id},null,${cid||'null'},'friends')"><span class="mc-story-ava">${avatar(u,52,'',{frame:true,storyRing:unseen})}</span><div class="nm">${nameTextHtml(u)}</div></button>`).join('')}
     ${friends.length?'':`<span class="mc-story-empty">${L('لا ستوريات أصدقاء الحين','No friends’ stories right now','Sin historias de amigos ahora','Nenhum story de amigos agora','Сейчас нет историй друзей')}</span>`}</div>
   </div>`;
 }
@@ -22184,7 +22184,7 @@ document.addEventListener('click',e=>{
     ||!!(window.__storyUserIds&&window.__storyUserIds.has(uid));
   if(hasLive()){
     e.preventDefault();e.stopPropagation();
-    openStoryViewer(uid,null,ctxCid);
+    openStoryViewer(uid,null,ctxCid,'profile');
     return;
   }
   /* Unknown and the story list is stale (published since boot, or
@@ -22193,7 +22193,7 @@ document.addEventListener('click',e=>{
   if(head&&me&&Date.now()-storyLoadedAt>=60000){
     e.preventDefault();e.stopPropagation();
     loadStories(true).then(()=>{
-      if(hasLive()){openStoryViewer(uid,null,ctxCid);return;}
+      if(hasLive()){openStoryViewer(uid,null,ctxCid,'profile');return;}
       const btn=av.closest('button.profile-avatar-tap');
       if(btn&&document.contains(btn)){
         av.dataset.storyNoStory='1';
@@ -24927,7 +24927,7 @@ async function publishStory(){
 
 /* ---------- Viewer ---------- */
 let storyViewState=null; /* {groups,gi,si,timer,startedAt,remain,paused} */
-async function openStoryViewer(userId,storyId,cid){
+async function openStoryViewer(userId,storyId,cid,source){
   await loadStories();
   const pick=()=>{
     if(storyId){const i=storyGroups.findIndex(g=>g.stories.some(x=>x.id===storyId));if(i>=0)return i;}
@@ -24943,7 +24943,10 @@ async function openStoryViewer(userId,storyId,cid){
   const firstUnseen=storyGroups[gi].stories.findIndex(x=>!x.seen);
   const si=storyId?Math.max(0,storyGroups[gi].stories.findIndex(x=>x.id===storyId))
     :(firstUnseen>=0?firstUnseen:0);
-  storyViewState={gi,si,timer:null,remain:0,paused:false};
+  /* Entry source decides the end: from a profile (or a direct link)
+     the viewer closes after this person's stories; from the friends'
+     stories strip it continues to the next person (owner 2026-12-30). */
+  storyViewState={gi,si,timer:null,remain:0,paused:false,source:source||'profile',single:source!=='friends'};
   renderStoryViewer();
 }
 function storyTimeAgo(t){
@@ -25031,6 +25034,9 @@ function renderStoryViewer(){
      <button class="story-act-btn story-share-btn" onclick="openStoryShare(${st.id})"
        aria-label="${L('مشاركة الستوري','Share story','Compartir historia','Compartilhar story','Поделиться историей')}">${storyShareSvg}</button>
    </div>`}`);
+  if(vs.transitionDir){el.classList.add(vs.transitionDir>0?'story-slide-next':'story-slide-prev');
+    const td=vs.transitionDir;vs.transitionDir=0;
+    setTimeout(()=>el.classList.remove(td>0?'story-slide-next':'story-slide-prev'),450);}
   applyStoryFits([...el.querySelectorAll('.story-grid-cell')],st.items);
   const vid=el.querySelector('.story-stage video');
   if(vid){vid.muted=!!st.muted;vid.loop=false;vid.addEventListener('ended',()=>{if(storyViewState&&!storyViewState.paused)storyNav(1);});vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{});});}
@@ -25172,21 +25178,21 @@ function showStoryHeartPop(x,y){
   ov.appendChild(h);setTimeout(()=>h.remove(),750);
 }
 function storyNavUser(dir){
-  const vs=storyViewState;if(!vs)return;
+  const vs=storyViewState;if(!vs||vs.single)return;
   clearTimeout(vs.timer);
   const group=storyGroups[vs.gi];
   const cid=group?group.communityId||null:null;
   let gi=vs.gi+dir;
   while(gi>=0&&gi<storyGroups.length&&(storyGroups[gi].communityId||null)!==cid)gi+=dir;
   if(gi<0||gi>=storyGroups.length){closeStoryViewer();return;}
-  vs.gi=gi;vs.si=0;vs.pauseReasons=new Set();
+  vs.gi=gi;vs.si=0;vs.pauseReasons=new Set();vs.transitionDir=dir;
   renderStoryViewer();
 }
 function preloadNextStory(){
   const vs=storyViewState;if(!vs)return;
   const group=storyGroups[vs.gi];
   const nxt=group&&(group.stories[vs.si+1]
-    ||(storyGroups[vs.gi+1]&&storyGroups[vs.gi+1].stories[0]));
+    ||(!vs.single&&storyGroups[vs.gi+1]&&storyGroups[vs.gi+1].stories[0]));
   const it=nxt&&(nxt.items||[])[0];
   if(!it)return;
   if(it.type==='image'&&it.src){const im=new Image();im.src=it.src;}
@@ -25213,11 +25219,15 @@ function storyNav(dir){
   const cid=group?group.communityId||null:null;
   vs.si+=dir;
   if(vs.si<0||(group&&vs.si>=group.stories.length)){
+    if(vs.single){
+      if(dir>0){closeStoryViewer();return;}
+      vs.si=0;renderStoryViewer();return;
+    }
     let gi=vs.gi+dir;
     while(gi>=0&&gi<storyGroups.length&&(storyGroups[gi].communityId||null)!==cid)gi+=dir;
     if(gi<0){vs.si=0;renderStoryViewer();return;}
     if(gi>=storyGroups.length){closeStoryViewer();return;}
-    vs.gi=gi;
+    vs.gi=gi;vs.transitionDir=dir;
     vs.si=dir<0?storyGroups[gi].stories.length-1:0;
   }
   renderStoryViewer();
