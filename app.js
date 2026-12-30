@@ -2971,7 +2971,7 @@ async function toggleCreateMenu(cid,trigger){
   const wrap=document.createElement('div');wrap.id='createMenu';
   const cmItem=([k,label,ic,color])=>
     `<button class="cm-item" onclick="createMenuPick('${k}',${cid})">
-      <span class="cm-ic">${POST_ICONS[k==='chatroom'?'chat':k]?`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,40,color)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
+      <span class="cm-ic">${k==='chatroom'?icon('chat',40,color):POST_ICONS[k]?`<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:${color}">${POST_ICONS[k==='chatroom'?'chat':k]}</svg>`:icon(ic,40,color)}${k==='drafts'?'<span class="cm-count hidden" id="cmDraftCount"></span>':''}</span>${t('create_'+k)}</button>`;
   const typeRules=curComm&&curComm.id===cid&&typeof modulesOf==='function'
     ?modulesOf(curComm).posts.types:{};
   const isLeaderHere=curComm&&leaderPowers(curComm);
@@ -10859,6 +10859,60 @@ function showBannedCommunityModal(c){
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
   document.body.appendChild(ov);
 }
+
+/* Community pages navigation (owner video 2026-12-30): top tabs scroll
+   horizontally, the active tab is underlined and centered, and swiping
+   the content moves between pages (guidelines, featured, latest,
+   public chatrooms, wiki, quizzes, polls in layout order) with a
+   page-slide effect. Swipe direction mirrors in Arabic. */
+let _commSwipeDir=0;
+function commTabKeys(c){
+  return communityTabsOrdered(c).map(([t])=>t)
+    .filter(t=>!t.startsWith('room:')&&!t.startsWith('url:'));
+}
+function commTabGo(cid,key){
+  const keys=curComm&&curComm.id===cid?commTabKeys(curComm):[];
+  const from=keys.indexOf(commTab),to=keys.indexOf(key);
+  _commSwipeDir=(from>=0&&to>=0)?Math.sign(to-from):0;
+  return openCommunity(cid,key);
+}
+function bindCommunityTabSwipe(c){
+  const tabs=document.querySelector('.comm-tabs');
+  const active=tabs&&tabs.querySelector('.comm-tab.on');
+  if(tabs&&active){
+    const left=active.offsetLeft-(tabs.clientWidth-active.offsetWidth)/2;
+    tabs.scrollTo({left,behavior:'smooth'});
+  }
+  const body=document.getElementById('commTabBody');
+  if(!body)return;
+  if(_commSwipeDir){
+    body.classList.add(_commSwipeDir>0
+      ?(lang==='ar'?'comm-slide-from-left':'comm-slide-from-right')
+      :(lang==='ar'?'comm-slide-from-right':'comm-slide-from-left'));
+    _commSwipeDir=0;
+  }
+  let sx=0,sy=0,st=0,tracking=false;
+  body.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){tracking=false;return;}
+    if(e.target.closest('input,textarea,select,video,.comm-tabs,[data-no-swipe]')){tracking=false;return;}
+    let el=e.target;
+    while(el&&el!==body){
+      if(el.scrollWidth>el.clientWidth+8&&getComputedStyle(el).overflowX!=='visible'){tracking=false;return;}
+      el=el.parentElement;
+    }
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();tracking=true;
+  },{passive:true});
+  body.addEventListener('touchend',e=>{
+    if(!tracking)return;tracking=false;
+    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Date.now()-st>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;
+    const keys=commTabKeys(c),i=keys.indexOf(commTab);
+    if(i<0)return;
+    const next=(lang==='ar'?dx>0:dx<0)?i+1:i-1;
+    if(next<0||next>=keys.length)return;
+    commTabGo(c.id,keys[next]);
+  },{passive:true});
+}
 let openCommSeq=0;
 async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   const mySeq=++openCommSeq;
@@ -10948,13 +11002,14 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
       const urlPage=t.startsWith('url:')?(c.urlPages||[]).find(x=>'url:'+x.id===t):null;
       const act=t.startsWith('room:')?(!me?`openGuestChatPreview(${c.id},${t.slice(5)},{browsing:true})`:`openRoom(${t.slice(5)},${c.id})`)
         :urlPage?`window.open(${jsArg(safeHttpUrl(urlPage.url))},'_blank','noopener')`
-        :`openCommunity(${c.id},'${t}')`;
-      return `<button class="comm-tab ${commTab===t?'on':''}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
-  ${body}
+        :`commTabGo(${c.id},'${t}')`;
+      return `<button class="comm-tab ${commTab===t?'on':''}" data-tab="${esc(t)}" onclick="${act}">${esc(l)}</button>`;}).join('')}</div>
+  <div class="comm-tab-body" id="commTabBody">${body}</div>
   <div style="height:${preview?150:98}px"></div>
   </div>
   ${preview?previewJoinBarHtml(c):floatbarHtml(c.id,commData,c.joined)}${c.themePrimaryBg?'</div>':''}`;
   bindPosts(()=>openCommunity(c.id,commTab,true));
+  bindCommunityTabSwipe(c);
   guestExploreTickRestart();
   pageScrollTo(y);};
   applyCommunityTransition(transition,applyCommunityView);
