@@ -1135,7 +1135,7 @@ function framePriceHtml(i){
   if(!i||!Number.isFinite(+i.price))return '';
   const plusPrice=Number.isFinite(+i.plusPrice)?+i.plusPrice:Math.round(i.price*0.7);
   if(i.price===0)return `<b>${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</b>`;
-  return `<span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><b class="rks-price-now">${plusPrice}</b><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s>${i.price}</s></span>`;
+  return `<span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><b class="rks-price-now">${plusPrice}</b><img decoding="async" class="rks-coin" src="${RIYAL_COIN}" alt=""><s>${i.price}</s></span>`;
 }
 function toggleFrameFav(id,btn){
   if(!me){guestGoAuth('signup');return;}
@@ -1297,7 +1297,7 @@ async function renderStore(cid=null,embed=false){
           :`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مملوك — تجهيز','Owned — equip','Tuyo — equipar','Seu — equipar','В собственности — экипировать')}</button>`)
       :i.price===0
       ?`<button type="button" class="store-buy-full is-equip" onclick="event.stopPropagation();buyEquip('${i.id}')">${L('مجاني','Free','Gratis','Grátis','Бесплатно')}</button>`
-      :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();buyEquip('${i.id}')"><span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><span class="rks-price-now">${plusPrice}</span><img class="rks-coin" src="${RIYAL_COIN}" alt=""><s class="rks-price-old">${i.price}</s></span></button>`;
+      :`<button type="button" class="store-buy-full" onclick="event.stopPropagation();buyEquip('${i.id}')"><span class="rks-price-cluster"><span class="rks-plus-chip" title="Ruckus+">${plusMark()}</span><span class="rks-price-now">${plusPrice}</span><img decoding="async" class="rks-coin" src="${RIYAL_COIN}" alt=""><s class="rks-price-old">${i.price}</s></span></button>`;
     return `<div class="store-card${eq?' sel':''}" style="cursor:pointer" onclick="openFrameSheet('${i.id}')">
       <div class="store-preview">${badge}
         <button type="button" class="store-fav${fav?' on':''}" aria-label="${L('المفضلة','Favorite','Favorito','Favorito','Избранное')}" onclick="event.stopPropagation();toggleStoreFav('${i.id}')">${icon(fav?'heart':'heart-o',16)}</button>
@@ -1357,7 +1357,7 @@ async function renderStore(cid=null,embed=false){
     <div class="store-title">${L('المتجر','Store','Tienda','Loja','Магазин')}</div>
     <button type="button" class="wheel-mini" title="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}" aria-label="${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}" onclick="${guest?"guestGoAuth('signup')":'openWheel(storeCid)'}">${icon('wheel',20)}<span>${L('عجلة الحظ','Lucky wheel','Ruleta de la suerte','Roleta da sorte','Колесо удачи')}</span></button>
     <button type="button" class="store-balance" title="${L('محفظتي','My wallet','Mi billetera','Minha carteira','Мой кошелёк')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera','Abrir carteira de moedas','Открыть кошелёк монет')}" onclick="${guest?"guestGoAuth('signup')":`openWallet(${storeCid?`'community:${storeCid}'`:"'store'"})`}">
-      <img src="${RIYAL_COIN}" alt=""><span>${Number(self.coins||0).toLocaleString(locale())}</span></button>
+      <img decoding="async" src="${RIYAL_COIN}" alt=""><span>${Number(self.coins||0).toLocaleString(locale())}</span></button>
     ${storeCid?'':`<button type="button" class="store-head-avatar" title="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" aria-label="${L('بروفايلي','My profile','Mi perfil','Meu perfil','Мой профиль')}" onclick="${guest?"guestGoAuth('signup')":'openGlobalProfile(me.id)'}">${avatar(self,34)}</button>`}
   </div>
   <div class="store-cats" role="tablist" aria-label="${L('أقسام المتجر','Store categories','Categorías de la tienda','Categorias da loja','Категории магазина')}">${cats.map(([t,glyph,label,color])=>`<button type="button" role="tab" aria-selected="${storeTab===t}" class="store-cat${storeTab===t?' on':''}" style="--sc:${color}" onclick="storeTab='${t}';${embed?'renderGuestExplore()':'renderStore(storeCid)'}"><span class="sc-dot" aria-hidden="true"></span><span class="sc-tile">${glyph}</span><span>${label}</span></button>`).join('')}</div>
@@ -1550,7 +1550,7 @@ function openWheelClaim(){
     <div style="font-size:calc(34px*var(--fs,1))">🎉</div>
     <h3 style="margin:6px 0">${L('فزت بـ','You won ','Ganaste ','Você ganhou ','Вы выиграли ')}${esc(L(w.pendingPrize.label,w.pendingPrize.labelEn))}!</h3>
     <p class="muted" style="line-height:1.8">${L('اختر المجتمع اللي تنضاف له الجائزة','Choose the community this prize goes to','Elige la comunidad a la que va este premio','Escolha a comunidade que receberá este prêmio','Выберите сообщество, куда пойдёт этот приз')}</p>
-    <div class="wheel-community-chips" style="margin:14px 0">${comms.map(c=>`<button type="button" class="wheel-community-chip" style="background:#7c3aed18;border-color:#7c3aed55;color:inherit" onclick="claimWheelPrize(${c.id})"><span class="wheel-community-logo">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,32)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+    <div class="wheel-community-chips" style="margin:14px 0">${comms.map(c=>`<button type="button" class="wheel-community-chip" style="background:#7c3aed18;border-color:#7c3aed55;color:inherit" onclick="claimWheelPrize(${c.id})"><span class="wheel-community-logo">${c.logo?`<img decoding="async" src="${c.logo}" alt="">`:commIcon(c,32)}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
     <button type="button" class="btn ghost" onclick="closeSheet()">${L('بعدين','Later','Después','Depois','Позже')}</button>
     <p class="muted" style="font-size:calc(12px*var(--fs,1));margin-top:8px">${L('جائزتك محفوظة وما تضيع لو أغلقت النافذة','Your prize is saved even if you close this','Tu premio está guardado aunque cierres esto','Seu prêmio está salvo mesmo se você fechar isto','Ваш приз сохранён, даже если вы закроете это окно')}</p></div>`);
 }

@@ -15,7 +15,7 @@ function coverMediaHtml(){
 }
 function inlineImageHtml(){
   const d=ED.data;
-  return d.inlineImage?`<div style="margin-top:8px"><img src="${d.inlineImage}" style="width:100%;border-radius:8px" alt="">
+  return d.inlineImage?`<div style="margin-top:8px"><img decoding="async" src="${d.inlineImage}" style="width:100%;border-radius:8px" alt="">
     <button class="btn red" style="margin-top:6px" onclick="ED.data.inlineImage='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button></div>`
    :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3;margin-top:8px" onclick="pickImage(img=>{ED.data.inlineImage=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة','Add image','Añadir imagen','Adicionar imagem','Добавить фото')}</button>`;
 }
@@ -238,7 +238,7 @@ function renderQuizQuestion(){
    <div class="ed-card">
      <textarea class="ed-input" rows="3" placeholder="${L('اكتب السؤال…','Write the question…')}"
        oninput="ED.data.quizQuestions[${i}].text=this.value;edQueueSave()">${esc(q.text)}</textarea>
-     ${q.image?`<img src="${q.image}" style="width:100%;border-radius:8px" alt="">
+     ${q.image?`<img decoding="async" src="${q.image}" style="width:100%;border-radius:8px" alt="">
        <button class="btn red" style="margin-top:6px" onclick="ED.data.quizQuestions[${i}].image='';edQueueSave();renderRichEditor()">${icon('trash',15)} ${L('إزالة الصورة','Remove image')}</button>`
       :`<button type="button" class="btn" style="background:#eef2ff;color:#3730a3" onclick="pickImage(img=>{ED.data.quizQuestions[${i}].image=img;edQueueSave();renderRichEditor();},800)">${icon('image',16)} ${L('إضافة صورة للسؤال (اختياري)','Add question image (optional)')}</button>`}
    </div>
@@ -272,7 +272,7 @@ function renderPollEditor(){
    <div class="ed-sec">${L('خيارات الاستطلاع','Poll Options')} (2 Minimum)</div>
    <div>${d.options.map((o,i)=>`
      <div class="ed-row">
-       ${d.optionImages[i]?`<img class="poll-opt-img" src="${d.optionImages[i]}" alt="">`:''}
+       ${d.optionImages[i]?`<img decoding="async" class="poll-opt-img" src="${d.optionImages[i]}" alt="">`:''}
        <input class="ed-input grow" style="margin:0" placeholder="${L('خيار','Option')} ${i+1}" value="${esc(o)}"
          oninput="ED.data.options[${i}]=this.value;edQueueSave()">
        <button type="button" style="color:#7a8a99" title="${L('صورة الخيار','Option image')}"
@@ -363,7 +363,7 @@ function edGifSheet(){
     try{
       const d=await api('/api/gif-search?q='+encodeURIComponent(q));
       if(!d.images||!d.images.length){grid.innerHTML='<p class="muted">'+L('لا نتائج — جرّب كلمة ثانية','No results — try another word','Sin resultados','Sem resultados','Нет результатов')+'</p>';return;}
-      grid.innerHTML=d.images.map(im=>`<img src="${esc(im.thumb)}" alt="" loading="lazy" data-full="${esc(im.full)}">`).join('');
+      grid.innerHTML=d.images.map(im=>`<img decoding="async" src="${esc(im.thumb)}" alt="" loading="lazy" data-full="${esc(im.full)}">`).join('');
       grid.querySelectorAll('img').forEach(el=>el.onclick=()=>edMediaDone([el.dataset.full]));
     }catch(e){grid.innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
   };
@@ -388,7 +388,7 @@ function edYoutubeSheet(){
       if(!results.length){list.innerHTML='<p class="muted">'+L('لا نتائج — جرّب كلمة ثانية','No results — try another word','Sin resultados','Sem resultados','Нет результатов')+'</p>';return;}
       list.innerHTML=results.map((r,i)=>{
         const yt=scrYtId(r.url),thumb=r.thumbnail||(yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':'');
-        return `<button class="sheet-item ed-yt-row" data-i="${i}">${thumb?`<img src="${esc(thumb)}" alt="">`:icon('film',22)}<span dir="auto">${esc(r.title||'YouTube')}</span></button>`;
+        return `<button class="sheet-item ed-yt-row" data-i="${i}">${thumb?`<img decoding="async" src="${esc(thumb)}" alt="">`:icon('film',22)}<span dir="auto">${esc(r.title||'YouTube')}</span></button>`;
       }).join('');
       list.querySelectorAll('.ed-yt-row').forEach(el=>el.onclick=()=>{
         const r=results[+el.dataset.i],yt=scrYtId(r.url);
@@ -492,7 +492,7 @@ function renderImageEditor(){
    </div>
    ${imgs.length?`<div class="ed-img-grid ${d.imageFormat43?'fmt43':''}">
      ${imgs.map((src,i)=>`<div class="ed-img-tile ${d.imageFormat43&&i===0?'cover':''}">
-       <img src="${esc(src)}" alt="">
+       <img decoding="async" src="${esc(src)}" alt="">
        ${i===0?`<span class="ed-img-count">${imgs.length}</span>`:''}
        <button type="button" class="ed-img-x" aria-label="${L('حذف','Delete','Eliminar','Excluir','Удалить')}" onclick="edImageRemove(${i})">${icon('x',15)}</button>
      </div>`).join('')}
@@ -532,7 +532,7 @@ function blogCoverHtml(){
   const d=ED.data;
   if(d.coverMedia&&!/^(data:video\/|\/vid\/)/.test(d.coverMedia)){
     return `<div class="blog-cover-wrap">
-      <img src="${esc(d.coverMedia)}" alt="">
+      <img decoding="async" src="${esc(d.coverMedia)}" alt="">
       <span class="cover-badge">${L('غلاف','Cover','Portada','Capa','Обложка')}</span>
       <button type="button" class="blog-cover-change" onclick="blogImagesSheet()">${L('تغيير','Change','Cambiar','Alterar','Изменить')}</button>
     </div>`;
@@ -554,7 +554,7 @@ function blogImagesSheet(){
     <div class="blog-imgs-list">
     ${items.length?items.map(({b,i},pos)=>`<div class="blog-img-row">
       <button type="button" class="blog-img-thumb" onclick="blogImageActions(${i})">
-        <img src="${esc(b.image)}" alt="">
+        <img decoding="async" src="${esc(b.image)}" alt="">
         ${b.image===d.coverMedia?`<span class="cover-badge">${L('غلاف','Cover','Portada','Capa','Обложка')}</span>`:''}
       </button>
       <input class="grow" placeholder="${L('وصف الصورة','Image description','Descripción','Descrição','Описание')}" value="${esc(b.caption||'')}"
@@ -645,7 +645,7 @@ function renderBlogEditor(){
      ?`<div class="blog-block-wrap"><div class="blog-block-tools">
         <button onclick="edBlockMove(${i},-1)">↑</button><button onclick="edBlockMove(${i},1)">↓</button>
         <button style="color:#e5484d" onclick="ED.data.blogBlocks.splice(${i},1);edQueueSave();renderRichEditor()">${icon('trash',15)}</button></div>
-        <img src="${b.image}" style="width:100%;border-radius:8px" alt="">${b.image===d.coverMedia?`<span class="cover-badge">${L('غلاف','Cover','Portada','Capa','Обложка')}</span>`:''}${b.caption?`<div class="blog-cap">${esc(b.caption)}</div>`:''}</div>`
+        <img decoding="async" src="${b.image}" style="width:100%;border-radius:8px" alt="">${b.image===d.coverMedia?`<span class="cover-badge">${L('غلاف','Cover','Portada','Capa','Обложка')}</span>`:''}${b.caption?`<div class="blog-cap">${esc(b.caption)}</div>`:''}</div>`
      :`<div class="blog-block-wrap"><div class="blog-block-tools">
         <button onclick="edBlockMove(${i},-1)">↑</button><button onclick="edBlockMove(${i},1)">↓</button>
 </div>

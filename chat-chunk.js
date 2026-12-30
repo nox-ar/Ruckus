@@ -792,7 +792,7 @@ async function loadLinkPreview(el){
       }
       return;
     }
-    el.innerHTML=(d.image?`<img src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
+    el.innerHTML=(d.image?`<img decoding="async" src="${esc(d.image)}" alt="" loading="lazy" onerror="this.remove()">`:'')
       +`<span class="ls-body"><span class="ls-title" dir="auto">${esc(d.title||d.host||url)}</span>`
       +`<span class="ls-host" dir="ltr">${esc(d.host||'')}${d.danger?' · ⚠':''}</span></span>`;
     if(d.danger)el.classList.add('ls-danger');
@@ -845,11 +845,11 @@ function renderInternalLinkCard(el,d,url){
   el.className='link-card lc-glass'+(d.kind==='story'?' lc-story':d.kind==='chat'?' lc-chat':d.kind==='profile'?' lc-chat lc-profile':(d.kind==='post'||d.kind==='wiki')?' lc-tall lc-post-big':' lc-tall lc-small');
   el.removeAttribute('target');
   if(d.kind==='profile'){
-    el.innerHTML=(d.image?`<img class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
+    el.innerHTML=(d.image?`<img decoding="async" class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
       +`<span class="lc-body"><span class="lc-title" dir="auto">${esc(d.title)}</span>`
       +`<span class="lc-sub" dir="ltr">@${esc(String(d.username||'').replace(/^@/,''))}</span></span>`;
   }else if(d.kind==='chat'){
-    el.innerHTML=(d.image?`<img class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
+    el.innerHTML=(d.image?`<img decoding="async" class="lc-round" src="${esc(d.image)}" alt="" loading="lazy">`:`<span class="lc-round lc-fallback">${initial}</span>`)
       +`<span class="lc-body"><span class="lc-kind">${kind}</span>`
       +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
       +`<span class="lc-pill" dir="auto">${esc(internalCardSub(d))}</span></span>`;
@@ -857,14 +857,14 @@ function renderInternalLinkCard(el,d,url){
     const mini=d.story?storyMiniHtml(d.story):'';
     el.innerHTML=(d.username?`<span class="story-preview-user" dir="ltr">@${esc(String(d.username).replace(/^@/,''))}</span>`:'')
       +(mini?`<span class="story-share-preview">${mini}</span>`
-        :d.image?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'');
+        :d.image?`<img decoding="async" class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'');
   }else{
     const by=d.authorName||(d.kind==='profile'?'@'+String(d.username||'').replace(/^@/,''):'');
     const byImg=d.authorAvatar||(d.kind==='profile'?d.image:'');
     el.innerHTML=`<span class="lc-kind">${kind}</span>`
       +`<span class="lc-title" dir="auto">${esc(d.title)}</span>`
-      +(by?`<span class="lc-by">${byImg?`<img src="${esc(byImg)}" alt="">`:''}<span dir="auto">by ${esc(by)}</span></span>`:'')
-      +(d.image&&d.kind!=='profile'?`<img class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'')
+      +(by?`<span class="lc-by">${byImg?`<img decoding="async" src="${esc(byImg)}" alt="">`:''}<span dir="auto">by ${esc(by)}</span></span>`:'')
+      +(d.image&&d.kind!=='profile'?`<img decoding="async" class="lc-hero" src="${esc(d.image)}" alt="" loading="lazy">`:'')
       +sub;
   }
   el.onclick=e=>{e.stopPropagation();e.preventDefault();openRuckusLink(d.target?location.origin+d.target:url);};

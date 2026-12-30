@@ -62,7 +62,7 @@ const storyFilterCss=k=>(STORY_FILTER_DEFS.find(f=>f[0]===k)||STORY_FILTER_DEFS[
 const storyFilterClass=k=>STORY_IG_FILTERS.includes(k)?' story-igf story-igf-'+k:'';
 function storyFilterPickerHtml(fn){
   const it=(storyDraft.items||[]).find(i=>i&&(i.src||i.poster));
-  const sample=it?`<img src="${esc(it.type==='video'?(it.poster||''):it.src)}" alt="">`
+  const sample=it?`<img decoding="async" src="${esc(it.type==='video'?(it.poster||''):it.src)}" alt="">`
     :'<span class="story-filter-sample"></span>';
   return `<div class="story-filter-strip">${STORY_FILTER_DEFS
     .filter(f=>f[0]==='none'||f[3]).map(f=>
@@ -375,22 +375,22 @@ function storyDraftThumb(rec){
   const d=rec.draft||{};
   const it=(d.items||[]).find(Boolean);
   if(it&&it.type==='image'&&it.src)
-    return `<img src="${esc(it.src)}" alt="">`;
+    return `<img decoding="async" src="${esc(it.src)}" alt="">`;
   if(it&&it.type==='video')
-    return it.poster?`<img src="${esc(it.poster)}" alt="">`
+    return it.poster?`<img decoding="async" src="${esc(it.poster)}" alt="">`
       :'<span class="story-draft-glyph">▶</span>';
   if(d.music&&d.music.artwork)
-    return `<img src="${esc(d.music.artwork)}" alt="">`;
+    return `<img decoding="async" src="${esc(d.music.artwork)}" alt="">`;
   const t=d.textStory||{};
   return `<span class="story-draft-text" style="background:${storyGradientCss(t.bg||0)}">${esc((t.value||'Aa').slice(0,40))}</span>`;
 }
 let storyDraftList=[],storyDraftsCid=null,storyArchiveList=[],storyDraftsTab='drafts';
 function storyArchiveThumb(st){
   const it=(st.items||[]).find(Boolean);
-  if(it&&it.type==='image'&&it.src)return `<img src="${esc(it.src)}" alt="">`;
-  if(it&&it.type==='video')return it.poster?`<img src="${esc(it.poster)}" alt="">`
+  if(it&&it.type==='image'&&it.src)return `<img decoding="async" src="${esc(it.src)}" alt="">`;
+  if(it&&it.type==='video')return it.poster?`<img decoding="async" src="${esc(it.poster)}" alt="">`
     :'<span class="story-draft-glyph">▶</span>';
-  if(st.music&&st.music.artwork)return `<img src="${esc(st.music.artwork)}" alt="">`;
+  if(st.music&&st.music.artwork)return `<img decoding="async" src="${esc(st.music.artwork)}" alt="">`;
   return `<span class="story-draft-text">${esc(((st.text&&st.text.value)||'Aa').slice(0,40))}</span>`;
 }
 async function openStoryArchive(cid){
@@ -1152,7 +1152,7 @@ function storyMediaHtml(item,filter,cls){
   const f=storyFilterCss(filter);
   if(item.type==='video')
     return `<video class="${cls||''}" src="${esc(item.src)}" ${item.poster?`poster="${esc(item.poster)}"`:''} playsinline loop muted autoplay style="filter:${f}"></video>`;
-  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" draggable="false" style="filter:${f}" onerror="storyImgError(this)">`;
+  return `<img decoding="async" class="${cls||''}" src="${esc(item.src)}" alt="" draggable="false" style="filter:${f}" onerror="storyImgError(this)">`;
 }
 function storyGridHtml(items,layout,filter){
   const def=storyLayoutDef(layout);
@@ -1545,7 +1545,7 @@ async function searchStoryMusic(rawQ){
 function renderStoryMusicResults(box){
   box.innerHTML=storyMusicResults.length?storyMusicResults.map((t,i)=>`
     <div class="story-music-row" onclick="pickStoryMusic(${i})">
-      ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`
+      ${t.artwork?`<img decoding="async" src="${esc(t.artwork)}" alt="">`
         :`<span class="story-music-noart-row">${icon('music',22)}</span>`}
       <span class="story-music-meta"><b>${esc(t.title)}</b>
         <small>${esc(t.artist||'')}${t.duration?' · '+storyFmtTime(t.duration):''}</small></span>
@@ -1593,7 +1593,7 @@ const STORY_MUSIC_STYLES=[['card',L('بطاقة بيضاء','White card')],['gla
 function storyMusicHtml(m,opts){
   opts=opts||{};if(!m)return '';
   const style=m.style||'card';
-  const art=m.artwork?`<img src="${esc(m.artwork)}" alt="" onerror="storyArtError(this)">`:'<span class="story-music-noart">♪</span>';
+  const art=m.artwork?`<img decoding="async" src="${esc(m.artwork)}" alt="" onerror="storyArtError(this)">`:'<span class="story-music-noart">♪</span>';
   const eq='<span class="story-eq"><i></i><i></i><i></i><i></i></span>';
   if(style==='cover')return `<div class="story-music-display cover">
     <div class="story-music-cover-art">${art}</div>
@@ -2310,7 +2310,7 @@ function storyStickerInner(st,i,opts){
     case 'hashtag':return `<button class="story-stk pill hashtag" ${act(`storyStickerTap(${i})`)}>#${esc(st.tag)}</button>`;
     case 'link':return `<button class="story-stk pill link" ${act(`storyStickerTap(${i})`)}>${storySheetIcon('link',17)}<span>${esc(st.label||st.url)}</span></button>`;
     case 'music':return `<button class="story-stk music" ${act(`storyStickerTap(${i})`)}>${storyMusicHtml(st)}</button>`;
-    case 'photo':return `<img class="story-stk photo" src="${esc(st.src)}" alt="" onerror="storyImgError(this)">`;
+    case 'photo':return `<img decoding="async" class="story-stk photo" src="${esc(st.src)}" alt="" onerror="storyImgError(this)">`;
     case 'emoji':return `<span class="story-stk emoji">${esc(st.emoji)}</span>`;
     case 'poll':{
       const counts=st.counts||st.options.map(()=>0);
@@ -3475,7 +3475,7 @@ async function openStoryShare(storyId){
       sec(L('الدردشات','Chats','Chats','Chats','Чаты'),rooms.map(r=>{
         const cover=r.cover||r.banner;
         return row('room',r.id,r.communityId,
-          cover?`<img class="story-share-thumb" src="${esc(cover)}" alt="">`:`<span class="story-share-thumb ph">${icon('chat',20)}</span>`,
+          cover?`<img decoding="async" class="story-share-thumb" src="${esc(cover)}" alt="">`:`<span class="story-share-thumb ph">${icon('chat',20)}</span>`,
           r.name||'',r.communityName||'');}))
       +sec(L('القروبات الخاصة','Private groups','Grupos privados','Grupos privados','Частные группы'),groups.map(g=>{
         const name=g.name||g.members.filter(m=>m.id!==me.id).map(m=>memberDisplayName(m)).slice(0,3).join(L('، ',', '))||L('قروب خاص','Private group','Grupo privado','Grupo privado','Частная группа');

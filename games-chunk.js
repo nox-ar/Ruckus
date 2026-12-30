@@ -339,7 +339,7 @@ function renderGameLobby(fromTop){
         <b>${L('ندور لك على لاعب حقيقي…','Finding you a real player…','Buscándote un jugador real…','Procurando um jogador real para você…','Ищем для вас реального игрока…')}</b><p class="muted">${L('انتظرت','Waited','Has esperado','Você esperou','Вы ждёте')} <span id="queueElapsed">${elapsed}</span> ${L('ثانية','seconds','segundos','segundos','секунд')}</p>
         <div class="row" style="justify-content:center;margin-top:10px"><button class="btn red" onclick="cancelGameQueue()">${L('إلغاء الانتظار','Cancel waiting','Cancelar espera','Cancelar espera','Отменить ожидание')}</button>
         ${elapsed>=30?`<button class="btn" onclick="startBotGame('${currentGame}','normal')">${L('العب ضد البوت بدل الانتظار','Play the bot instead of waiting','Jugar contra el bot en vez de esperar','Jogar contra o bot em vez de esperar','Играть с ботом вместо ожидания')}</button>`:''}</div></div>`
-      :`<div class="gl-row"><span class="gl-disc"><img src="/game-${currentGame}.jpg?v=3" alt=""></span>
+      :`<div class="gl-row"><span class="gl-disc"><img decoding="async" src="/game-${currentGame}.jpg?v=3" alt=""></span>
         <span class="grow"><b style="font-size:calc(16px*var(--fs,1))">${L('مباراة سريعة','Quick match','Partida rápida','Partida rápida','Быстрый матч')}</b><div class="muted">1 ${L('ضد','vs','contra','contra','против')} 1 • ${L('لاعب حقيقي','Real player','Jugador real','Jogador real','Реальный игрок')}${cid?' '+L('من المجتمع','from the community','de la comunidad','da comunidade','из сообщества'):''}</div></span>
         <button class="gl-join" onclick="joinGameQueue()">${L('انضم','Join','Unirse','Entrar','Вступить')}</button></div>`}
     </div>
@@ -356,7 +356,7 @@ function renderGameLobby(fromTop){
   view.innerHTML=gameLobbyHeader(meta)+`
   <div class="gl-wrap">
     <div class="gl-banner">
-      <img src="/game-${currentGame}.jpg?v=3" alt="">
+      <img decoding="async" src="/game-${currentGame}.jpg?v=3" alt="">
       <div class="gl-banner-shade"></div>
       <div class="gl-elo">${L('نقاطي','My points','Mis puntos','Meus pontos','Мои очки')} <b>${rating}</b></div>
       <div class="gl-banner-body">
