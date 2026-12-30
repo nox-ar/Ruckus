@@ -127,16 +127,16 @@ else if(_uv)sessionStorage.removeItem('saudimino-update-veil');
 var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
-document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 55% (theme-adaptive), neon/elegant/lively/bold 10% each, drake 5%.
+document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: old 98% (theme-adaptive); all special intros together only 2% (neon/elegant/lively/bold 4/9% each, drake 2/9%).
    Stored for the session so reloads/navigation never
    re-flip; the update veil always wins over both. */
 try{if(location.hash||/^\/c\//.test(location.pathname))document.documentElement.classList.add('deep-link');
 if(!document.documentElement.classList.contains('app-updating')&&!location.hash&&!/^\/c\//.test(location.pathname)){
-var _ic=sessionStorage.getItem('ruckus-intro-choice');
+var _ic=sessionStorage.getItem('ruckus-intro-choice-v2');
 var _kinds=['old','neon','elegant','lively','bold','drake'];
 if(_kinds.indexOf(_ic)<0){var _r=Math.random()*100;
-_ic=_r<55?'old':_r<65?'neon':_r<75?'elegant':_r<85?'lively':_r<95?'bold':'drake';
-sessionStorage.setItem('ruckus-intro-choice',_ic);}
+_ic=_r<98?'old':_r<98+4/9?'neon':_r<98+8/9?'elegant':_r<99+1/3?'lively':_r<99+7/9?'bold':'drake';
+sessionStorage.setItem('ruckus-intro-choice-v2',_ic);}
 if(_ic!=='old'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
