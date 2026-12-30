@@ -552,6 +552,7 @@ function showSectionSwitchAnimation(code){
 async function setSection(next,opts={}){
   if(!['ar','en','es','pt','ru'].includes(next))return;
   const changed=next!==section;
+  if(changed&&typeof algoliaCfg!=='undefined'){algoliaCfg=null;algoliaCfgAt=0;}
   /* Big-flag drop animation for a real user section switch (flag
      switchers only — entering a community never switches section);
      re-picking the same section doesn't play it. */
@@ -2467,12 +2468,12 @@ function floatbarHtml(cid,data,joined){
 /* RPG and Character creation are paused for now (user request); existing
    published posts of those types still display and remain editable. */
 const CREATE_ITEMS=[
-  ['story','Story','film','#7c3aed'],
+  ['story','Story','film','#a78bfa'],
   ['question','Question','help','#f97316'],['chatroom','Public Chatroom','chat','#22c55e'],
   ['image','Image','image','#ec2d6b'],['link','Link','link','#4f5df5'],
   ['quiz','Quiz','note','#ec2d9b'],['poll','Poll','chart','#0ea5e9'],
   ['wiki','Wiki Entry','book','#f59e0b'],['blog','Blog','note','#0fb5ba'],
-  ['drafts','Drafts','pencil','#3b3f6b']];
+  ['drafts','Drafts','pencil','#e2e8f0']];
 const POST_ICONS={question:`<circle cx="12" cy="12" r="9" opacity=".35" fill="currentColor" stroke="none"/><path d="M9 9.2a3 3 0 1 1 4.2 2.9c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="17.4" r="1.2" fill="currentColor" stroke="none"/>`,image:`<rect x="3" y="4" width="18" height="16" rx="4.5"/><path d="M3.5 17.5l5-5 4 4 3-3 5 4.5c-.5 1.3-1.8 2-3.5 2H7c-1.7 0-3-.9-3.5-2.5z" opacity=".35" fill="currentColor" stroke="none"/><path d="M3.5 17.5l5-5 6.5 6.5M13 16l2.5-2.5 5 4.5"/><circle cx="15.5" cy="8.8" r="1.7" fill="currentColor" stroke="none"/>`,drafts:`<path d="M15 4.5l4.500 4.500L9 19.500l-5.500 1 1-5.500z" opacity=".35" fill="currentColor" stroke="none"/><path d="M15 4.5a2.1 2.1 0 0 1 3 0l1.5 1.5a2.1 2.1 0 0 1 0 3L9 19.5l-5.5 1 1-5.5zM13 6.5l4.500 4.500"/><path d="M13.500 20.500h7" stroke-dasharray="1.500 3"/>`,link:`<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.24 4.24 0 0 0-6-6l-1.2 1.2"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.24 4.24 0 0 0 6 6l1.2-1.2"/>`,chat:`<path d="M10 3.5c4 0 7 2.6 7 6s-3 6-7 6c-.8 0-1.6-.1-2.3-.3L4 17l1.1-3.200C3.800 12.700 3 11.200 3 9.500c0-3.400 3-6 7-6z" opacity=".35" fill="currentColor" stroke="none"/><path d="M10 3.5c4 0 7 2.6 7 6s-3 6-7 6c-.8 0-1.6-.1-2.3-.3L4 17l1.1-3.2C3.8 12.7 3 11.2 3 9.5c0-3.4 3-6 7-6z"/><path d="M19.5 11.5c1 .9 1.5 2 1.5 3.3 0 1.200-.5 2.300-1.300 3.100l.8 2.600-3-1.400c-1.800.5-3.800.2-5-.8"/><path d="M7 9.5h.01M10 9.5h.01M13 9.5h.01" stroke-width="2.4"/>`,wiki:`<path d="M12 6.500C9.500 4.500 6.500 4.200 3 5v13.500c3.500-.8 6.500-.5 9 1.500z" opacity=".35" fill="currentColor" stroke="none"/><path d="M12 6.500C9.500 4.500 6.500 4.200 3 5v13.500c3.500-.8 6.500-.5 9 1.500 2.500-2 5.500-2.300 9-1.500V5c-3.500-.8-6.500-.5-9 1.500zM12 6.500V20"/><path d="M15 9.5l3-.4M15 13l3-.4"/>`,quiz:`<rect x="4.5" y="4.5" width="15" height="17" rx="4" opacity=".35" fill="currentColor" stroke="none"/><rect x="4.5" y="4.5" width="15" height="17" rx="4"/><rect x="8.5" y="2.5" width="7" height="4" rx="1.8" fill="currentColor" stroke="none"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>`,blog:`<rect x="4" y="3" width="16" height="18" rx="4.5"/><rect x="7.5" y="6.5" width="9" height="5" rx="1.8" opacity=".35" fill="currentColor" stroke="none"/><path d="M8 15h8M8 17.8h5"/>`,story:`<rect x="7" y="3" width="10" height="18" rx="3.5" opacity=".35" fill="currentColor" stroke="none"/><rect x="7" y="3" width="10" height="18" rx="3.5"/><path d="M3.5 7v10M20.5 7v10"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor" stroke="none"/>`,poll:`<rect x="3.5" y="11" width="4.5" height="9.5" rx="2" opacity=".35" fill="currentColor" stroke="none"/><rect x="9.75" y="3.5" width="4.5" height="17" rx="2" fill="currentColor" stroke="none"/><rect x="16" y="8" width="4.5" height="12.5" rx="2" opacity=".35" fill="currentColor" stroke="none"/><rect x="3.5" y="11" width="4.5" height="9.5" rx="2"/><rect x="16" y="8" width="4.5" height="12.5" rx="2"/>`};
 function closeCreateMenu(){
   const m=$('#createMenu');if(m)m.remove();
@@ -3254,7 +3255,7 @@ function sheetGenSame(gen){return gen===sheetGen;}
 function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.contains('open');}
 function openSheet(html,cls,white){const gen=++sheetGen;if(typeof closePostMenuDrop==='function')closePostMenuDrop();const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';if(typeof cls==='string')cls.split(/\s+/).forEach(c=>{if(/^[a-z0-9-]+$/i.test(c))sh.classList.add(c);});if(white===true)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('chatListMenuWrap')){closeChatListMenu();return;}if($('#createMenu')){closeCreateMenu();return;}const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
   try{pixabayCb=null;}catch(e){}closeSheet();if(back)back();}
 function closeSheet(){sheetGen++;const wasOpen=$('#sheetWrap').classList.contains('open');
@@ -3685,6 +3686,7 @@ async function navBackStep(){
   if($('#drawerWrap').classList.contains('open')){closeDrawer();return true;}
   if($('#profileCardWrap').classList.contains('open')){closeChatProfile();return true;}
   if($('#joinConfirm')){closeJoinConfirm();return true;}
+  if(document.getElementById('chatListMenuWrap')){closeChatListMenu();return true;}
   if($('#createMenu')){closeCreateMenu();return true;}
   if($('#sheetWrap').classList.contains('open')){closeSheet();return true;}
   const top=navTop(),type=top&&top.desc.type;
@@ -4337,7 +4339,8 @@ function showProfileSetup(){
   const trap=()=>{if(!profileSetupShowing)return;
     try{history.pushState({profileSetup:1},'',location.href);}catch(_){}
     toast(L('حط صورة ملف شخصي أولًا عشان تكمل','Add a profile picture first to continue','Añade una foto de perfil para continuar'));};
-  window.addEventListener('popstate',trap,true);
+  if(window.__profileSetupTrap)window.removeEventListener('popstate',window.__profileSetupTrap,true);
+  window.__profileSetupTrap=trap;window.addEventListener('popstate',trap,true);
   render();
   document.body.appendChild(ov);
 }
@@ -5869,13 +5872,12 @@ async function openSearch(scopeCid=null){
       /* A slower earlier query must never overwrite a newer one. */
       if(seq!==searchSeq||!document.getElementById('gsearchPage')
          ||$('#q').value.trim()!==q)return;
-      gdata=data;render();},220);};
+      gdata=data||{communities:[],users:[]};render();},220);};
   render();$('#q').focus();
   /* Registered members for the Users tab, fetched up front so the
      tab is instant; empty query = newest registered first. */
   const registeredSeq=searchSeq;
-  api('/api/search?q=').then(d=>{registered=d.users||[];
-    if(registeredSeq===searchSeq)render();}).catch(()=>{registered=[];render();});
+  api('/api/search?q=').then(d=>{registered=d.users||[];render();}).catch(()=>{registered=[];render();});
 }
 
 /* ===== Web Push notifications =====
@@ -6964,18 +6966,17 @@ async function renderCommunities(){
   ${others.length?`<h2 class="sec">اكتشف مجتمعات</h2><div class="comm-grid">${others.map(commCard).join('')}</div>`:''}`;
 }
 async function checkinAll(){const d=await post('/api/checkin-all');me.coins=d.coins;toast(d.count?L('سجلت حضورك في '+d.count+' مجتمع'+(d.reward?' +'+d.reward+' ريالات':' — ريالات الحضور مرة واحدة باليوم'),'Checked in to '+d.count+' communities'+(d.reward?' +'+d.reward+' coins':' — check-in coins are once a day'),'Registro en '+d.count+' comunidades'+(d.reward?' +'+d.reward+' monedas':' — las monedas de registro son una vez al día')):L('حضورك مسجل اليوم خلاص','Already checked in today','Ya registraste hoy'));render();}
-let commPressTimer=null,commPressAt=0,commMenuCid=null,commReorderIds=[];
+let commPressTimer=null,commPressMove=null,commPressAt=0,commMenuCid=null,commReorderIds=[];
 function commSuppressClick(){return Date.now()-commPressAt<700;}
 function commLongPressStart(ev,cid){
   if(ev.target.closest('button'))return;
   commLongPressCancel();
   const x=ev.clientX,y=ev.clientY;
   const move=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>12)commLongPressCancel();};
-  document.addEventListener('pointermove',move,{passive:true});
-  commPressTimer=setTimeout(()=>{document.removeEventListener('pointermove',move);commPressAt=Date.now();if(navigator.vibrate)navigator.vibrate(12);openCommMenu(cid);},500);
-  commPressTimer._move=move;
+  commPressMove=move;document.addEventListener('pointermove',move,{passive:true});
+  commPressTimer=setTimeout(()=>{document.removeEventListener('pointermove',move);commPressMove=null;commPressAt=Date.now();if(navigator.vibrate)navigator.vibrate(12);openCommMenu(cid);},500);
 }
-function commLongPressCancel(){if(commPressTimer){clearTimeout(commPressTimer);if(commPressTimer._move)document.removeEventListener('pointermove',commPressTimer._move);commPressTimer=null;}}
+function commLongPressCancel(){if(commPressTimer){clearTimeout(commPressTimer);commPressTimer=null;}if(commPressMove){document.removeEventListener('pointermove',commPressMove);commPressMove=null;}}
 function openCommMenu(cid){
   commMenuCid=cid;commPressAt=Date.now();
   const c=(boot.myCommunities||[]).find(x=>x.id===cid)||boot.communities.find(x=>x.id===cid);
@@ -7636,7 +7637,7 @@ function wikiEntryHtml(p,cid){
     </div>
     ${hidden?`<div class="wiki-hidden-caption">${L('اسم المدخل','Entry name','Nombre de la entrada')}</div><div class="wiki-hidden-title">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>`:''}
     ${p.wikiCatalog&&p.wikiCatalog.status!=='none'?`<div class="wiki-entry-status">${wikiCatalogStatusHtml(p)}</div>`:''}
-    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',24,'❤️'):icon('heart-o',24)}${' '+L('إعجاب','Like','Me gusta')} <span class="cnt">${p.likes||0}</span></button>
+    <button class="wiki-like-btn ${p.liked?'liked':''}" onclick="likeWikiEntry(${p.id},${cid},this)">${p.liked?icon('heart',24):icon('heart-o',24)}${' '+L('إعجاب','Like','Me gusta')} <span class="cnt">${p.likes||0}</span></button>
    </div>
    <section class="wiki-entry-sec"><h3>${L('حول المدخل','About')}</h3>
     <div class="body">
@@ -7946,7 +7947,7 @@ function commentItemHtml(cm,pid,cid,reply){
     <div><b>${esc(cm.author?memberDisplayName(cm.author):L('عضو','Member'))}</b>${nameBadge(cm.author)}${leftCommunityHtml(cm.author)}</div>
     ${cm.hidden?`<div class="cm-body">${L('تعليق مخفي إشرافيًا','Comment hidden by moderation')}</div>`:cm.sticker?`<div class="cm-sticker">${commentStickerHtml(cm)}</div>`:`<div class="cm-body">${esc(cm.body)}</div>`}
     <div class="cm-actions">
-     <button class="cm-act ${cm.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeComment(${pid},${cm.id},this)">${cm.liked?nativeEmoji('2764',15,'❤️'):icon('heart-o',15)}<span>${cm.likes||0}</span></button>
+     <button class="cm-act ${cm.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeComment(${pid},${cm.id},this)">${cm.liked?icon('heart',15):icon('heart-o',15)}<span>${cm.likes||0}</span></button>
      <button class="cm-act" onclick="toggleCommentReply(${pid},${cm.id},${cid},this)">${icon('chat',15)} ${L('رد','Reply')}</button>
      ${(cm.mine||cm.canModerate)?`<button class="cm-act" onclick="deleteComment(${pid},${cm.id},${cid})">${L('حذف','Delete')}</button>`:''}
      ${cm.canModerate?`<button class="cm-act" onclick="hideComment(${pid},${cm.id},${cid},${cm.hidden?1:0})">${cm.hidden?L('إظهار','Unhide'):L('إخفاء','Hide')}</button>`:''}
@@ -8002,7 +8003,7 @@ async function likeComment(pid,cmid,btn){
   const was=btn.classList.contains('liked');
   const span=btn.querySelector('span');
   const paint=(liked,count)=>{btn.classList.toggle('liked',liked);
-    btn.innerHTML=`${liked?nativeEmoji('2764',15,'❤️'):icon('heart-o',15)}<span>${count}</span>`;};
+    btn.innerHTML=`${liked?icon('heart',15):icon('heart-o',15)}<span>${count}</span>`;};
   paint(!was,Math.max(0,(+span.textContent||0)+(was?-1:1)));
   try{const d=await post(`/api/posts/${pid}/comments/${cmid}/like`);paint(!!d.liked,d.likes||0);}
   catch(e){paint(was,+span.textContent||0);toast(e.message);}
@@ -8098,7 +8099,7 @@ function postHtml(p,opts={}){
      <span class="fill" style="width:${total?Math.round(o.votes/total*100):0}%"></span>
      <span>${esc(o.text)} ${total?`• ${o.votes} (${Math.round(o.votes/total*100)}%)`:''}</span></button>`).join(''):''}
    <div class="actions">
-     <button class="btn like">${p.liked?nativeEmoji('2764',18,'❤️'):icon('heart-o',18)} ${p.likes}</button>
+     <button class="btn like">${p.liked?icon('heart',18):icon('heart-o',18)} ${p.likes}</button>
      <button class="btn toggleC">${icon('chat',18)} ${p.commentsCount??p.comments.length}</button>
      ${!isRuckusOfficialUser(p.author)&&(!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false)?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
@@ -8152,7 +8153,7 @@ function trendTileHtml(p,c,hero){
       <div class="trend-hero-info">
        ${hasMedia&&title?`<div class="trend-hero-title">${esc(title)}</div>`:''}
        <div class="trend-hero-row">${avatar(p.author,34)}
-        <button class="trend-hero-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();likeTrendPost(${p.id},this)">${p.liked?nativeEmoji('2764',22,'❤️'):icon('heart-o',22)}<span>${p.likes||0}</span></button>
+        <button class="trend-hero-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();likeTrendPost(${p.id},this)">${p.liked?icon('heart',22):icon('heart-o',22)}<span>${p.likes||0}</span></button>
         <span class="trend-hero-act">${icon('chat',21)}<span>${(p.commentsCount??(p.comments||[]).length)}</span></span>
         <span class="grow"></span>
         <button class="trend-hero-act" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="event.stopPropagation();shareTrendPost(${p.id})">${icon('share',22)}</button>
@@ -8166,7 +8167,7 @@ function trendTileHtml(p,c,hero){
    <div class="trend-square">${trendSquareInner(p,c,false)}</div>
    <div class="trend-caption">
     ${hasMedia&&title?`<div class="trend-title">${esc(title)}</div>`:''}
-    <div class="trend-meta"><span class="who">${esc(who)}</span><span>${p.liked?nativeEmoji('2764',13,'❤️'):icon('heart-o',13)} ${p.likes||0}</span><span>${icon('chat',13)} ${(p.commentsCount??(p.comments||[]).length)}</span></div>
+    <div class="trend-meta"><span class="who">${esc(who)}</span><span>${p.liked?icon('heart',13):icon('heart-o',13)} ${p.likes||0}</span><span>${icon('chat',13)} ${(p.commentsCount??(p.comments||[]).length)}</span></div>
    </div></div>`;
 }
 function pinnedRowsHtml(posts,c){
@@ -8210,7 +8211,7 @@ function latestRowHtml(p,c){
      </div>
     </div>
     <div class="latest-acts">
-     <button class="latest-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();likeTrendPost(${p.id},this)">${p.liked?nativeEmoji('2764',20,'❤️'):icon('heart-o',20)}<span>${p.likes||0}</span></button>
+     <button class="latest-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();likeTrendPost(${p.id},this)">${p.liked?icon('heart',20):icon('heart-o',20)}<span>${p.likes||0}</span></button>
      <button class="latest-act ${p.reposted?'reposted':''}" title="${L('إعادة نشر','Repost')}" aria-label="${L('إعادة نشر','Repost')}" onclick="event.stopPropagation();latestRepost(${p.id},${c.id},this)">${icon('refresh',20)}<span>${p.reposts||0}</span></button>
      <button class="latest-act" title="${L('تعليقات','Comments')}" aria-label="${L('تعليقات','Comments')}" onclick="event.stopPropagation();${open}">${icon('chat',20)}<span>${(p.commentsCount??(p.comments||[]).length)}</span></button>
      <button class="latest-act" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="event.stopPropagation();copyPostLink(${p.id},${c.id})">${icon('share',20)}</button>
@@ -8256,7 +8257,7 @@ function postPhotos(p){
 function postBottomBarHtml(p,cid){
   return `<div class="post-bottombar">
    <input id="postSay" placeholder="${L('قل شيئًا...','Say something...','Di algo...','Diga algo...','Напишите что-нибудь...')}" maxlength="1000" ${isPreviewing(cid)?`onfocus="this.blur();showPreviewJoinPrompt(${cid})"`:''} onkeydown="if(event.key==='Enter')sendPostComment(${p.id},${cid})">
-   <button class="bb ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likePostPage(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',25,'❤️'):icon('heart-o',25)}<span>${p.likes||0}</span></button>
+   <button class="bb ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likePostPage(${p.id},${cid},this)">${p.liked?icon('heart',25):icon('heart-o',25)}<span>${p.likes||0}</span></button>
    <button class="bb ${p.reposted?'reposted':''}" title="${L('إعادة نشر','Repost')}" aria-label="${L('إعادة نشر','Repost')}" onclick="repostPost(${p.id},${cid},this)">${icon('refresh',24)}${p.reposts?`<span>${p.reposts}</span>`:''}</button>
    <button class="bb dl" title="${L('تنزيل','Download')}" aria-label="${L('تنزيل','Download')}" onclick="downloadPost(${p.id})">${icon('download',25)}</button>
    <button class="bb sh" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="shareTrendPost(${p.id})">${icon('share',25)}</button>
@@ -8385,7 +8386,7 @@ async function likeTrendPost(pid,btn){
     if(p)applyRepUpdate(p.communityId,p.authorId,d.authorRep,d.authorLevel);
     if(p){p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));
       btn.classList.toggle('liked',p.liked);
-      btn.innerHTML=`${p.liked?nativeEmoji('2764',22,'❤️'):icon('heart-o',22)}<span>${p.likes}</span>`;}
+      btn.innerHTML=`${p.liked?icon('heart',22):icon('heart-o',22)}<span>${p.likes}</span>`;}
   }catch(e){toast(e.message);}
   btn.disabled=false;
 }
@@ -8415,7 +8416,7 @@ function closePostMenuDrop(){
   document.querySelectorAll('.pm-drop-wrap').forEach(e=>e.remove());
 }
 function openPostMenuDrop(rowsHtml,anchor,compactWiki=false){
-  closeSheet();
+  closeSheet();closePostMenuDrop();
   if(anchor&&anchor.getBoundingClientRect)pmAnchorRect=anchor.getBoundingClientRect();
   const r=pmAnchorRect;
   if(!r){openPostMenuSheet(`<div class="post-menu-grab"></div><div class="post-menu-card">${rowsHtml}</div>`);return;}
@@ -8433,7 +8434,6 @@ function openPostMenuDrop(rowsHtml,anchor,compactWiki=false){
   drop.style.left=left+'px';drop.style.top=top+'px';
   const arrow=drop.querySelector('.pm-drop-arrow');
   arrow.style.left=Math.max(10,Math.min(r.left+r.width/2-left-6,w-22))+'px';
-  closePostMenuDrop();
   const esc=e=>{if(e.key==='Escape')closePostMenuDrop();};
   const _pmClose=()=>closePostMenuDrop();
   pmCleanup=()=>{
@@ -15257,18 +15257,20 @@ async function toggleFavMessage(roomId,messageId,btn){
  }catch(e){toast(e.message);}
 }
 function openRoomSearch(roomId,cid){
-  openSheet(`<h3>${icon('search',18)} Search in chat • بحث في الشات</h3>
+  openSheet(`<h3>${icon('search',18)} ${L('بحث في الشات','Search in chat','Buscar en el chat','Buscar no chat','Поиск в чате')}</h3>
     <input id="roomQ" placeholder="${L('اكتب كلمة للبحث في رسائل الغرفة','Type to search room messages','Escribe para buscar mensajes','Digite para buscar mensagens','Введите для поиска сообщений')}">
-    <button class="btn primary block" id="roomSearchGo">بحث</button>
+    <button class="btn primary block" id="roomSearchGo">${L('بحث','Search','Buscar','Buscar','Поиск')}</button>
     <div id="roomSearchRes" style="margin-top:12px"></div>`);
+  let seq=0;
   const run=async()=>{
-    const q=$('#roomQ').value.trim();if(!q)return;
+    const mySeq=++seq;const q=$('#roomQ').value.trim();if(!q)return;
     try{const d=await api(`/api/rooms/${roomId}/search?q=${encodeURIComponent(q)}`);
+      if(mySeq!==seq||!$('#roomSearchRes'))return;
       $('#roomSearchRes').innerHTML=d.results.length?d.results.map(m=>`
         <button class="mrow" onclick="closeSheet();openRoom(${roomId},${cid},${m.id})">${avatar(m.author,34)}
         <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
         <span class="muted">${new Date(m.createdAt).toLocaleDateString(locale())}</span></button>`).join('')
-        :'<p class="muted" style="text-align:center;padding:16px">لا نتائج مطابقة</p>';
+        :'<p class="muted" style="text-align:center;padding:16px">'+L('لا نتائج مطابقة','No matching results','Sin resultados','Sem resultados','Нет результатов')+'</p>';
   }catch(e){toast(e.message);}
   };
   $('#roomSearchGo').onclick=run;
@@ -15997,9 +15999,11 @@ function openPrivateGroupSearch(groupId){
     <input id="pgQ" placeholder="${L('اكتب كلمة للبحث في الرسائل','Type a word to search messages')}">
     <button class="btn primary block" id="pgSearchGo">${L('بحث','Search')}</button>
     <div id="pgSearchRes" style="margin-top:12px"></div>`);
+  let seq=0;
   const run=async()=>{
-    const q=$('#pgQ').value.trim();if(!q)return;
+    const mySeq=++seq;const q=$('#pgQ').value.trim();if(!q)return;
     try{const d=await api('/api/private-groups/'+groupId+'/search?q='+encodeURIComponent(q));
+      if(mySeq!==seq||!$('#pgSearchRes'))return;
       $('#pgSearchRes').innerHTML=d.results.length?d.results.map(m=>`
         <div class="mrow">${avatar(m.author,34)}
         <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
@@ -16016,9 +16020,11 @@ function openDmSearch(userId,cid){
     <input id="dmQ" placeholder="${L('اكتب كلمة للبحث في الرسائل','Type a word to search messages')}">
     <button class="btn primary block" id="dmSearchGo">${L('بحث','Search')}</button>
     <div id="dmSearchRes" style="margin-top:12px"></div>`);
+  let seq=0;
   const run=async()=>{
-    const q=$('#dmQ').value.trim();if(!q)return;
+    const mySeq=++seq;const q=$('#dmQ').value.trim();if(!q)return;
     try{const d=await api('/api/dms/'+userId+'/search?q='+encodeURIComponent(q)+(cid?'&communityId='+cid:''));
+      if(mySeq!==seq||!$('#dmSearchRes'))return;
       $('#dmSearchRes').innerHTML=d.results.length?d.results.map(m=>`
         <button class="mrow" onclick="closeSheet();openDM(${userId},${cid?'{cid:'+cid+'}':'null'},${m.id})">${avatar(m.author,34)}
         <span class="grow"><b>${esc(m.author?m.author.name:'عضو')}</b><br><span class="muted ell" style="display:block">${esc(m.body)}</span></span>
@@ -18688,6 +18694,7 @@ async function openAccountSwitch(){
     <button type="button" class="profile-menu-row danger" data-account="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`,'profile-menu-sheet',true);
 }
 function resetAccountClientState(){
+  if(typeof algoliaCfg!=='undefined'){algoliaCfg=null;algoliaCfgAt=0;}
   appSettings={...appSettings,appTheme:'',appThemeSet:false,legacyTheme:'',legacyThemeSet:false};applyAppSettings();
   clearTimers();if(typeof scrDockClear==='function')scrDockClear();
   apiCacheClear();closeSheet();closeDrawer();
@@ -20402,7 +20409,7 @@ function profilePostCard(p,cid,opts={}){
     <div class="pp-title">${esc(title)}</div>
     <div class="pp-read">${L('اقرأ المزيد','Read more')}، ${mins===1?L('دقيقة قراءة','1 minute read'):L(mins+' دقائق قراءة',mins+' minute read')}</div>
     <div class="pp-actions">
-      <button class="pp-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();profileLikePost(${p.id},${cid},this)">${p.liked?nativeEmoji('2764',17,'❤️'):icon('heart-o',17)}<span>${p.likes||0}</span></button>
+      <button class="pp-act ${p.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="event.stopPropagation();profileLikePost(${p.id},${cid},this)">${p.liked?icon('heart',17):icon('heart-o',17)}<span>${p.likes||0}</span></button>
       <button class="pp-act ${p.reposted?'reposted':''}" title="${L('إعادة نشر','Repost')}" aria-label="${L('إعادة نشر','Repost')}" onclick="event.stopPropagation();profileRepostPost(${p.id},${cid},this)">${icon('refresh',17)}<span>${p.reposts||0}</span></button>
       <button class="pp-act" title="${L('التعليقات','Comments')}" aria-label="${L('التعليقات','Comments')}" onclick="event.stopPropagation();openTrendPost(${p.id},${cid})">${icon('chat',17)}<span>${p.commentsCount??(p.comments||[]).length}</span></button>
       <button class="pp-act share" title="${L('مشاركة','Share')}" aria-label="${L('مشاركة','Share')}" onclick="event.stopPropagation();shareTrendPost(${p.id})">${icon('share',17)}</button>
@@ -20454,7 +20461,7 @@ function wallTabHtml(cid,uid,isMe,extra){
     </div>
     <div class="wall-comment-body">${esc(w.body)}</div>
     <div class="wall-comment-actions">
-      <button class="pp-act ${w.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeWallComment(${cid},${uid},${w.id},this)">${w.liked?nativeEmoji('2764',16,'❤️'):icon('heart-o',16)}<span>${w.likes||0}</span></button>
+      <button class="pp-act ${w.liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="likeWallComment(${cid},${uid},${w.id},this)">${w.liked?icon('heart',16):icon('heart-o',16)}<span>${w.likes||0}</span></button>
       ${w.canDelete?`<button class="wall-del" onclick="deleteWallComment(${cid},${uid},${w.id})">${icon('trash',14)} ${L('حذف','Delete')}</button>`:''}
     </div></div>`).join('');
   return composer+tools+(comments||`<div class="pp-empty">${L('لا تعليقات على الحائط بعد','No wall comments yet')}</div>`);
@@ -20472,7 +20479,7 @@ async function likeWallComment(cid,uid,wid,btn){
   if(previewGate(cid)||btn.disabled)return;btn.disabled=true;
   try{const d=await post(`/api/communities/${cid}/wall-like`,{id:wid});
     btn.classList.toggle('liked',!!d.liked);
-    btn.innerHTML=`${d.liked?nativeEmoji('2764',16,'❤️'):icon('heart-o',16)}<span>${d.likes||0}</span>`;
+    btn.innerHTML=`${d.liked?icon('heart',16):icon('heart-o',16)}<span>${d.likes||0}</span>`;
     if(memberProfileExtra){const w=(memberProfileExtra.wall||[]).find(x=>x.id===wid);if(w){w.likes=d.likes;w.liked=d.liked;}}
   }catch(e){toast(e.message);}
   btn.disabled=false;

@@ -8787,3 +8787,26 @@ html[data-app-theme] :is(.ed-screen,.sheet.create-post-sheet,.sheet.screen-sheet
 
 /* Viewer: text/music must not swallow side taps (nav zones sit below them) */
 .story-stage.viewer .story-text,.story-stage.viewer .story-stk.music{pointer-events:none}
+
+/* 2026-12-30 audit: dark sheets keep dark bg + white icons; light-surface buttons take theme color */
+html[data-app-theme] .sheet.cw-sheet{background:var(--at-surface,#1b1830)!important;color:#f5f3ff!important}
+.sheet.props-sheet svg.ui-icon,.sheet.props-sheet svg.ui-icon *,
+.sheet.live-sheet svg.ui-icon,.sheet.live-sheet svg.ui-icon *,
+.sheet.titles-sheet svg.ui-icon,.sheet.titles-sheet svg.ui-icon *,
+.sheet.boost-warn-sheet svg.ui-icon,.sheet.boost-warn-sheet svg.ui-icon *,
+.sheet.online-now-sheet svg.ui-icon,.sheet.online-now-sheet svg.ui-icon *,
+.sheet.gsearch-sheet svg.ui-icon,.sheet.gsearch-sheet svg.ui-icon *,
+.sheet.cw-sheet svg.ui-icon,.sheet.cw-sheet svg.ui-icon *,
+.card svg.ui-icon,.card svg.ui-icon *,
+.dev-card svg.ui-icon,.dev-card svg.ui-icon *{stroke:#fff!important;color:#fff!important;--mi-accent2:#fff}
+.sheet .ip-x,.sheet .rk-dev-back{color:var(--at-primary,#2563eb)!important;background:#f1f3fa!important;border-color:#d9dbe8!important}
+.sheet .ip-x svg,.sheet .rk-dev-back svg{stroke:var(--at-primary,#2563eb)!important}
+.comm-reorder-btn{background:#f1f3fa!important;color:var(--at-primary,#2563eb)!important}
+.dev-page .dev-list .dev-row-ic{background:linear-gradient(160deg,var(--at-primary,#7c5cff),color-mix(in srgb,var(--at-primary,#7c5cff) 55%,#000))!important;--mi-accent2:#fff}
+.studio-bottombar button.on svg.ui-icon,.studio-bottombar button.on svg.ui-icon *,
+.studio-row svg.ui-icon,.studio-row svg.ui-icon *,
+.studio-sec svg.ui-icon,.studio-sec svg.ui-icon *,
+nav.studio-bottombar button.on svg.ui-icon,nav.studio-bottombar button.on svg.ui-icon *{stroke:var(--at-primary,#7c3aed)!important;color:var(--at-primary,#7c3aed)!important}
+.sticker-tabs button svg.ui-icon{color:var(--at-primary,#7c3aed)!important}
+
+.liked svg.ui-icon,.liked svg.ui-icon *{stroke:#f43f5e!important;color:#f43f5e!important;fill:#f43f5e!important}
