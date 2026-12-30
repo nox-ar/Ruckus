@@ -4,7 +4,9 @@ body{font-family:-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Sego
 html[data-iphone-font="1"] body{font-family:"Ruckus iPhone",-apple-system,"Segoe UI",Tahoma,Arial,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 body{background:#0e0a24;color:#fff;font-size:calc(13px*var(--fs,1))}
 #app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,#1d1547,#120d2e 45%);position:relative;padding-bottom:62px;overflow-x:hidden;overflow-x:clip}
-button{border:0;cursor:pointer;font-family:inherit;color:inherit;background:none}
+button{border:0;cursor:pointer;font-family:inherit;color:inherit;background:none;touch-action:manipulation}
+[onclick]{touch-action:manipulation}
+button:active,[onclick]:active{opacity:.82}
 input,textarea,select{width:100%;background:#171233;border:1px solid #ffffff22;color:#fff;border-radius:8px;padding:9px 11px;font-size:calc(13px*var(--fs,1));margin-bottom:8px;font-family:inherit}
 textarea{resize:vertical}
 .hidden{display:none!important}.muted{color:#b9b3e6;font-size:calc(11px*var(--fs,1))}.small-t{font-size:calc(11px*var(--fs,1))}

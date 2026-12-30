@@ -298,6 +298,11 @@ function translateExtraPhrase(trimmed){
 function translatePhrase(s){
   if(!s)return s;
   const trimmed=s.trim(); if(!trimmed)return s;
+  /* Fast path: most rendered text is already Arabic UI copy. Without a
+     Latin letter there is nothing for the phrase maps/patterns to do,
+     and this runs over every text node of every render. */
+  if(lang==='ar'&&!/[A-Za-z]/.test(trimmed))return s;
+  if(!/[A-Za-z\u0600-\u06FF\u0400-\u04FF]/.test(trimmed))return s;
   const extra=translateExtraPhrase(trimmed);
   if(extra!==undefined&&extra!==trimmed){
     const lead=s.slice(0,s.length-s.trimStart().length),tail=s.slice(s.trimEnd().length);
@@ -350,7 +355,7 @@ let i18nQueued=false;const i18nRoots=new Set();
 const i18nObserver=new MutationObserver(muts=>{
   if(i18nApplying)return;
   for(const m of muts){
-    if(m.type==='characterData'){if(m.target.parentElement)i18nRoots.add(m.target.parentElement);}
+    if(m.type==='characterData'){if(lang==='ar'&&!/[A-Za-z]/.test(m.target.nodeValue||''))continue;if(m.target.parentElement)i18nRoots.add(m.target.parentElement);}
     else for(const n of m.addedNodes)if(n.nodeType===1)i18nRoots.add(n);
   }
   if(i18nQueued||!i18nRoots.size)return; i18nQueued=true;
@@ -5099,7 +5104,7 @@ function guestExploreExpire(){
 function guestExploreTickRestart(){
   if(me||!guestExploreActive)return;
   stopGuestExploreTimer();syncGuestExploreBar();
-  guestExploreTick=setInterval(syncGuestExploreBar,250);
+  guestExploreTick=setInterval(syncGuestExploreBar,1000);
 }
 function guestExploreBarHtml(){
   return `<div class="guest-explore-bar"><div class="geb-main"><div class="geb-text">${L('وضع المعاينة — لتتمكن من الاستمرار بالتصفح','Preview mode — to keep browsing','Modo vista previa: para seguir explorando','Modo de prévia — para continuar navegando','Режим просмотра — чтобы продолжить')}<span class="geb-count" id="guestExploreCount"></span></div><button type="button" class="geb-btn" onclick="guestGoAuth('signup')">${L('سجّل الآن','Register now','Regístrate ahora','Cadastre-se agora','Зарегистрироваться')}</button></div><div class="geb-track"><i id="guestExploreProgress"></i></div></div>`;
@@ -5259,7 +5264,7 @@ async function renderGuestExplore(refresh=false){
   if(guestTab==='discover'&&bannerComms.length>1)bannerTimer=every(4500,()=>{if(guestExploreActive&&!me&&!document.hidden&&!bannerDragging)showHomeBanner(bannerIdx+1);});
   stopGuestExploreTimer();
   syncGuestExploreBar();
-  guestExploreTick=setInterval(syncGuestExploreBar,250);
+  guestExploreTick=setInterval(syncGuestExploreBar,1000);
 }
 
 
@@ -6623,8 +6628,8 @@ function commCardHtml(c,extra=''){
   const active=Math.max(0,+c.online||0);
   const cardImg=c.cover||c.cardBanner;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(commDisplayName(c))}">
-    <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg?`background-image:url(${cardImg});background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
-    <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,56)}</span>
+    <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg&&cssUrl(cardImg)?`background-image:url('${cssUrl(cardImg)}');background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
+    <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${esc(c.logo)}" alt="" onerror="this.remove()">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(commDisplayName(c))}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('متصل','Online','En línea','Online','Онлайн')} ${active}</div>`:''}</div>
   </div>`;
 }
@@ -10480,7 +10485,9 @@ function showBannedCommunityModal(c){
   ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
   document.body.appendChild(ov);
 }
+let openCommSeq=0;
 async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
+  const mySeq=++openCommSeq;
   const knownBanned=boot&&[...(boot.myCommunities||[]),...(boot.communities||[])].find(x=>x.id===id&&x.banned);
   if(knownBanned&&lockedCommunityId!==id){showBannedCommunityModal(knownBanned);return;}
   const prevCommId=curComm?curComm.id:null;
@@ -10490,7 +10497,18 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
   if(curComm&&commTab)commScrollY[curComm.id+':'+commTab]=window.scrollY;
   clearTimers();commTab=validCommTabKey(tabName)?tabName:null;
   const y=keepScroll?window.scrollY:(commScrollY[id+':'+commTab]||0);
-  commData=await api('/api/communities/'+id);
+  try{commData=await api('/api/communities/'+id);}
+  catch(e){
+    /* One quiet retry on a transient failure (deploy restart / slow
+       connection): a single tap from Explore must not land on an
+       error toast at the bottom. A stale tap never toasts. */
+    if(e&&e.transient&&mySeq===openCommSeq){
+      await new Promise(r=>setTimeout(r,700));
+      try{commData=await api('/api/communities/'+id,{fresh:true});}
+      catch(e2){if(mySeq===openCommSeq)toast(e2.message||L('تعذر فتح المجتمع، جرّب مرة ثانية','Could not open the community, try again'));return;}
+    }else{if(mySeq===openCommSeq)toast(e.message||L('تعذر فتح المجتمع، جرّب مرة ثانية','Could not open the community, try again'));return;}
+  }
+  if(mySeq!==openCommSeq)return;
   const c=commData.community;
   if(c.banned&&lockedCommunityId!==c.id){showBannedCommunityModal(c);return;}
   /* Entering a community from another section (My Communities, side
