@@ -9033,7 +9033,7 @@ function pruneStories(){
     for(const x of list.slice(100))drop.add(x);
   }
   if(drop.size){state.stories=state.stories.filter(x=>!drop.has(x));changed=true;}
-  if(changed)save(60000,60000);
+  if(changed){try{privMediaCache.at=0;}catch(e){}save(60000,60000);}
   /* Countdown reminders fire even after the story itself expires. */
   if(Array.isArray(state.storyCountdowns)){
     let changed=false;
@@ -11205,6 +11205,12 @@ async function redisCmd(cmd){
       if(mu&&storyVisibleTo(st,mu))
         notify(id,'mention',`${me.name} ذكرك في ستوري`,'',null,{fromId:me.id});}
     await persistNow();
+    /* A community story's image is private media: drop the cached
+       privacy map (persistNow bypasses save()'s invalidation) so this
+       response — and the client's immediate list reload — serve it
+       same-origin as /img/<hash>, never as an ImageKit URL whose
+       origin fetch has no viewer cookie and 404s. */
+    try{privMediaCache.at=0;}catch(e){}
     return send(res,201,{ok:true,story:storyView(st,me)});
   }
   const storyStickerAct=route.match(/^stories\/(\d+)\/sticker$/);
@@ -11268,6 +11274,7 @@ async function redisCmd(cmd){
       }
       privMediaCache.at=0;
       await persistNow();
+      try{privMediaCache.at=0;}catch(e){} /* archived = owner-only media */
       return send(res,200,{ok:true,archived:true});
     }
     if(storyAct[2]==='unarchive'){
@@ -11279,6 +11286,7 @@ async function redisCmd(cmd){
       st.archivedAt=null;
       st.expiresAt=now()+STORY_TTL_MS;
       await persistNow();
+      try{privMediaCache.at=0;}catch(e){}
       return send(res,200,{ok:true,archived:false,story:storyView(st,me)});
     }
     if(storyAct[2]==='delete'){
