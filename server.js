@@ -5441,7 +5441,7 @@ const clearRoomKickBan=(r,uid)=>{if(Array.isArray(r.kickBannedUsers))r.kickBanne
    ~1.35MB of device audio per queue, and unreferenced uploads are
    deleted after two hours. */
 const SCREEN_FILE_MAX=900*1024, SCREEN_QUEUE_DATA_MAX=1350*1024;
-const SCREEN_MIMES=new Set(['audio/mpeg','audio/mp4','audio/x-m4a','audio/ogg','audio/wav','audio/x-wav']);
+const SCREEN_MIMES=new Set(['audio/mpeg','audio/mp4','audio/x-m4a','audio/ogg','audio/wav','audio/x-wav','audio/aac','audio/flac','audio/x-flac','audio/webm','audio/opus','audio/x-opus']);
 const screenUploadLog=new Map(),screenUploadingUsers=new Set();let screenUploadsActive=0;
 const aiChatLog=new Map(),aiNoticeLog=new Map(); // AI bot rate limit + notice cooldowns
 const screenMediaMeta=new Map(); // hash -> {mime,ownerId,size,createdAt,persisted}
@@ -5532,11 +5532,25 @@ function extractScreenMedia(){
     }
   }catch(e){}
 }
+function screenYoutubeId(url){
+  try{
+    const u=new URL(String(url||''));
+    const host=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');
+    const seg=u.pathname.split('/').filter(Boolean);
+    let id='';
+    if(host==='youtu.be')id=seg[0]||'';
+    else if(host==='youtube.com'||host==='youtube-nocookie.com'){
+      if(seg[0]==='watch')id=u.searchParams.get('v')||'';
+      else if(['shorts','live','embed','clip','v'].includes(seg[0]))id=seg[1]||'';
+    }
+    return /^[\w-]{6,20}$/.test(id)?id:'';
+  }catch(e){return '';}
+}
 function screenItemKind(url){
   const u=String(url||'');
   if(/^data:video\//i.test(u))return 'phone-video';
   if(/^data:audio\//i.test(u))return 'phone-music';
-  if(/(?:youtube\.com\/(?:watch|shorts|live|embed)|youtu\.be\/)/i.test(u))return 'youtube';
+  if(screenYoutubeId(u))return 'youtube';
   if(/soundcloud\.com\//i.test(u))return 'soundcloud';
   if(/twitch\.tv\//i.test(u))return 'twitch';
   if(/kick\.com\//i.test(u))return 'kick';
@@ -5583,6 +5597,7 @@ function cleanScreenQueue(input,uid,existingQueue=null){
       mediaMime=meta.mime;mediaSize=meta.size;url='';
     }else{
       if(!url)continue;
+      if(!/^https?:\/\//i.test(url)&&/^(www\.|m\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(url))url='https://'+url;
       const grandfathered=Array.isArray(existingQueue)&&existingQueue.some(x=>x.url===url);
       if(url.length>500||!/^https:\/\//i.test(url))return {error:'رابط غير صالح — الصق رابط يوتيوب'};
       if(!grandfathered&&screenItemKind(url)!=='youtube')return {error:'التشغيل من يوتيوب فقط — الصق رابط يوتيوب'};
@@ -5618,6 +5633,12 @@ function roomLiveError(uid,room,forCreate=false){
   if(room.kind==='admin'&&!canModRoom(uid,room))return 'غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها لوكيل المجتمع والقادة والمنسقين';
   if(forCreate&&!canManageRoom(uid,room))return 'تشغيل اللايف في الشات للهوست ومساعديه بس';
   return null;
+}
+function liveTalkMuted(uid,s){
+  const room=s&&s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+  if(room&&(room.mutedUsers||[]).includes(uid))return true;
+  if(s&&s.communityId&&!activeMember(uid,s.communityId,true))return true;
+  return false;
 }
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
@@ -12278,7 +12299,7 @@ async function redisCmd(cmd){
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
-        live:(cv.joined&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended).map(l=>liveView(l,me&&me.id)):[]});
+        live:(cv.joined&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me&&me.id)):[]});
     }
     if(sub==='online'&&method==='GET'){
       if(needAuth())return;
@@ -14814,7 +14835,7 @@ async function redisCmd(cmd){
       return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.inviteAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.inviteAt||0)));
     const privateGroups=(state.privateGroups||[]).filter(g=>{const m=pgMember(g,me.id);return m&&m.status!=='declined'&&m.status!=='left';}).map(g=>pgView(g,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.createdAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.createdAt||0)));
     return send(res,200,{privateGroups,rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
-      live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)).map(l=>liveView(l,me.id)),
+      live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me.id)),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
       membersCount:state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)).length,
       members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
@@ -15644,17 +15665,22 @@ async function redisCmd(cmd){
       if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
-      if(!part){part={userId:me.id,role:(s.hostId===me.id||!s.askToTalk)?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+      if(!part){part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
       else accrueLiveRep(s,part);
       s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       const myInv=(Array.isArray(s.invites)?s.invites:[]).find(x=>x.userId===me.id&&x.status==='pending');
-      if(myInv){myInv.status='accepted';myInv.respondedAt=now();part.role='speaker';}
+      if(myInv){myInv.status='accepted';myInv.respondedAt=now();if(!liveTalkMuted(me.id,s))part.role='speaker';}
       part.lastSeen=now();
     }
     if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); }
     if(['presence','role','video','signal'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
-    if(sub==='presence'&&part){if(body.muted===false&&s.askToTalk&&s.hostId!==me.id&&part.role!=='speaker')return send(res,403,{error:'طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف'});accrueLiveRep(s,part);part.muted=!!body.muted;part.hand=!!body.hand;part.lastSeen=now();}
-    if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t)t.role=body.role==='speaker'?'speaker':'listener'; }
+    if(sub==='presence'&&part){
+      const accessErr=liveAccessError(s);if(accessErr)return send(res,403,{error:accessErr});
+      const canTalk=s.hostId===me.id||(!liveTalkMuted(me.id,s)&&(!s.askToTalk||part.role==='speaker'));
+      if(!canTalk&&part.role==='speaker'&&s.hostId!==me.id)part.role='listener';
+      accrueLiveRep(s,part);part.muted=canTalk?!!body.muted:true;part.hand=!!body.hand;part.lastSeen=now();
+    }
+    if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t){t.role=body.role==='speaker'&&!liveTalkMuted(t.userId,s)?'speaker':'listener';if(t.role!=='speaker')t.muted=true;} }
     if(sub==='message'){
       if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
       if(s.type==='screen')return send(res,400,{error:'المشاهدة ما لها شات خاص — اكتب في الشات نفسه'});
@@ -15680,8 +15706,11 @@ async function redisCmd(cmd){
       const cur=s.queue[s.currentIndex];
       s.videoUrl=cur?cur.url:'';
       const maxPos=cur&&cur.duration?cur.duration:86400;
-      s.videoState={playing:!!cur&&(body.playing===undefined?!!(s.videoState&&s.videoState.playing):!!body.playing),position:Math.min(maxPos,Math.max(0,+body.position||0)),updatedAt:now()}; }
+      const prevVs=s.videoState||{};
+      const curPos=Math.max(0,(+prevVs.position||0)+(prevVs.playing?Math.max(0,(now()-(+prevVs.updatedAt||now()))/1000):0));
+      s.videoState={playing:!!cur&&(body.playing===undefined?!!prevVs.playing:!!body.playing),position:Math.min(maxPos,Math.max(0,body.position===undefined?curPos:+body.position||0)),updatedAt:now()}; }
     if(sub==='signal'){
+      const accessErr=liveAccessError(s);if(accessErr)return send(res,403,{error:accessErr});
       if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان ترسل إشارات'});
       const target=(s.participants||[]).find(p=>p.userId===+body.toId);
       if(!target||now()-target.lastSeen>120000)return send(res,404,{error:'المستلم مو بالجلسة'});
@@ -15731,8 +15760,8 @@ async function redisCmd(cmd){
         if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
         else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
         inv.status='accepted';inv.respondedAt=now();
-        if(!part){part={userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
-        else{accrueLiveRep(s,part);part.role='speaker';part.muted=false;part.lastSeen=now();}
+        if(!part){const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+        else{accrueLiveRep(s,part);if(!liveTalkMuted(me.id,s))part.role='speaker';part.muted=true;part.lastSeen=now();}
         s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       }else{
         inv.status='declined';inv.respondedAt=now();
