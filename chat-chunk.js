@@ -1586,6 +1586,7 @@ function messageActions(mId,mine,roomId,cid){
   ${canDelete?`<button class="sheet-item" onclick="deleteChatMessage(${mId},${roomId||'null'},${cid||'null'})">${L('حذف لدى الجميع','Delete for everyone')}</button>`:''}
   ${canKick?`<button class="sheet-item" onclick="kickFromRoom(${roomId},${cid||'null'},${authorId},${jsArg(authorName)})">${'Remove from chat'}</button>`:''}
   ${!mine?`<button class="sheet-item" onclick="closeSheet();reportTarget('message',${mId},${cid||'null'})">${L('إبلاغ عن الرسالة','Report message')}</button>`:''}
+  ${!mine&&authorId?`<button class="sheet-item" onclick="closeSheet();blockUser(${authorId},true)">${L('حظر المرسل','Block sender','Bloquear remitente','Bloquear remetente','Заблокировать отправителя')}</button>`:''}
   </div>
   <button class="sheet-item msg-menu-cancel" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'msg-menu-sheet');
 }
