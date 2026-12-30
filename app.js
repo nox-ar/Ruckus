@@ -385,7 +385,7 @@ function flagSrc(code){if(code==='ar')return '/flag-sa.webp';if(code==='es')retu
 function flagSvg(code){
   /* The actual flags (Palestine for Arabic in Ruckus, Spain coat of arms,
      US stars), served as cached images — never system emoji. */
-  return `<img class="flag" src="${flagSrc(code)}" alt="" aria-hidden="true" draggable="false">`;
+  return `<img decoding="async" class="flag" src="${flagSrc(code)}" alt="" aria-hidden="true" draggable="false">`;
 }
 /* Flag switchers: inside the app they switch the SECTION. On the
    auth (login/signup) screen the switcher is for the APP LANGUAGE
@@ -537,7 +537,7 @@ function showSectionSwitchAnimation(code){
   for(let k=0;k<14;k++)sparks+=`<span class="ssw-spark" style="--a:${Math.round(k*360/14)}deg"></span>`;
   veil.innerHTML=`<div class="ssw-glow"></div>${sparks}
     <div class="ssw-card" dir="${meta.dir}">
-      <img class="ssw-flag" src="${flagSrc(code)}" alt="" draggable="false">
+      <img decoding="async" class="ssw-flag" src="${flagSrc(code)}" alt="" draggable="false">
       <div class="ssw-small">${meta.small}</div>
       <div class="ssw-big">${meta.big}</div>
       <div class="ssw-line"></div>
@@ -697,7 +697,7 @@ function themeCardsHtml(cur,handler){
     return `<button type="button" class="theme-phone ${selected?'on':''}" onclick="${handler}('${key}')" title="${name}" aria-label="${name}" aria-pressed="${selected}">
       <span class="theme-phone-screen" style="--tp-primary:${p.primary};--tp-bg:${p.bg}">
         <span class="theme-phone-notch"></span>
-        ${identityRuckus()?`<img class="theme-phone-logo" src="/ruckus-logo-${RUCKUS_LOGO_BY_THEME[key]||'blueviolet'}.webp" alt="" aria-hidden="true">`:''}
+        ${identityRuckus()?`<img decoding="async" class="theme-phone-logo" src="/ruckus-logo-${RUCKUS_LOGO_BY_THEME[key]||'blueviolet'}.webp" alt="" aria-hidden="true">`:''}
         <span class="theme-phone-check">${icon('check',13)}</span>
         <span class="theme-phone-home"></span>
       </span>
@@ -991,7 +991,7 @@ async function openRewardedAdTest(){
   const iv=setInterval(()=>{left--;const el=ov.querySelector('#adCount');if(el)el.textContent=Math.max(left,0);
     if(left<=0){clearInterval(iv);const b=ov.querySelector('#adClose');b.disabled=false;b.style.opacity=1;b.textContent='إغلاق واستلام '+ad.c+' ريالات (تست)';}},1000);
   ov.querySelector('#adClose').onclick=async()=>{clearInterval(iv);ov.remove();try{const d=await post('/api/games/reward',{token:ad.token});me.coins=d.coins;const fx=document.createElement('div');fx.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;pointer-events:none;color:#fff;padding:24px';
-      fx.innerHTML='<div style="width:min(430px,100%);text-align:center;background:rgba(20,16,48,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)"><img src="'+RIYAL_COIN+'" style="width:96px;height:96px;animation:adCoinPop .7s cubic-bezier(.2,1.6,.4,1)"><h2 style="animation:adCoinPop .7s .1s cubic-bezier(.2,1.6,.4,1) both">+'+ad.c+' ريالات 🎉</h2><style>@keyframes adCoinPop{0%{transform:scale(.3) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}</style></div>';
+      fx.innerHTML='<div style="width:min(430px,100%);text-align:center;background:rgba(20,16,48,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:24px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)"><img decoding="async" src="'+RIYAL_COIN+'" style="width:96px;height:96px;animation:adCoinPop .7s cubic-bezier(.2,1.6,.4,1)"><h2 style="animation:adCoinPop .7s .1s cubic-bezier(.2,1.6,.4,1) both">+'+ad.c+' ريالات 🎉</h2><style>@keyframes adCoinPop{0%{transform:scale(.3) rotate(-14deg);opacity:0}60%{transform:scale(1.18) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}</style></div>';
       document.body.appendChild(fx);fx.style.pointerEvents='auto';const nb=document.createElement('button');nb.textContent='شاهد إعلان ثاني';nb.style.cssText='margin-top:14px;padding:13px 26px;border-radius:8px;border:0;background:#f5c542;font-weight:800';nb.onclick=()=>{fx.remove();openRewardedAdTest();};fx.firstElementChild.appendChild(nb);const cb=document.createElement('button');cb.textContent='إغلاق';cb.style.cssText='margin-top:10px;padding:10px 22px;border-radius:8px;border:1px solid #fff8;background:transparent;color:#fff;font-weight:800';cb.onclick=()=>fx.remove();fx.firstElementChild.appendChild(cb);await walletReload('main');}catch(e){toast(e.message||'صار خطأ');}};
 }
 document.addEventListener('visibilitychange',()=>{
@@ -1198,7 +1198,7 @@ function modernGlyph(name){
 function icon(name,size=18,colorOverride){
   const sizes=[14,16,18,20,24,32,40,48,64];
   const s=sizes.reduce((a,b)=>Math.abs(b-size)<Math.abs(a-size)?b:a,18);
-  if(name==='coins')return `<img class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
+  if(name==='coins')return `<img decoding="async" class="ui-icon riyal-coin" data-icon-name="coins" src="${RIYAL_COIN}" width="${s}" height="${s}" alt="" aria-hidden="true" style="border-radius:50%;object-fit:cover;vertical-align:-3px">`;
   name=ICON_ALIAS[name]||name;
   const color=colorOverride||'currentColor';
   const glyph=modernGlyph(name);
@@ -1256,7 +1256,7 @@ function rcmLogoUrl(inCommunity){
 }
 function rcmMark(size,inCommunity){
   const s=size||22;
-  return `<img class="rcm-mark" src="${rcmLogoUrl(inCommunity)}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;border-radius:${Math.round(s*0.24)}px">`;
+  return `<img decoding="async" class="rcm-mark" src="${rcmLogoUrl(inCommunity)}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;border-radius:${Math.round(s*0.24)}px">`;
 }
 /* RCM entry splash: shows once when entering RCM from outside it
    (~2s, loading bar fills), never on internal section moves. */
@@ -1265,7 +1265,7 @@ function showRcmSplash(){
   if(document.querySelector('.rcm-splash'))return;
   const el=document.createElement('div');
   el.className='rcm-splash';el.setAttribute('aria-hidden','true');
-  el.innerHTML=`<img src="${rcmLogoUrl(false)}" alt=""><div class="rcm-splash-name">R C M</div><div class="rcm-splash-sub">Ruckus Community Manager</div><div class="rcm-splash-bar"><i></i></div>`;
+  el.innerHTML=`<img decoding="async" src="${rcmLogoUrl(false)}" alt=""><div class="rcm-splash-name">R C M</div><div class="rcm-splash-sub">Ruckus Community Manager</div><div class="rcm-splash-bar"><i></i></div>`;
   document.body.appendChild(el);
   const reduced=document.documentElement.classList.contains('reduce-motion')
     ||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1640,7 +1640,7 @@ function showAppUpdateBanner(version){
     b.style.cssText='position:fixed;inset-inline:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;background:rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;border:1.5px solid rgba(255,255,255,.35);border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px #0008';
     document.body.appendChild(b);
   }
-  b.innerHTML='<img src="'+ruckusLogoUrl()+'" alt="" style="width:46px;height:46px;border-radius:12px;flex:none;display:block;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)">'
+  b.innerHTML='<img decoding="async" src="'+ruckusLogoUrl()+'" alt="" style="width:46px;height:46px;border-radius:12px;flex:none;display:block;box-shadow:0 6px 16px var(--rk-logo-glow,#6d28d955)">'
     +'<span style="flex:1;min-width:0"><b style="display:block;font-size:15px;font-weight:900;line-height:1.5">'+L('في شي رهيب انضاف !','Something awesome was added!')+'</b>'
     +'<span style="display:block;font-size:12.5px;opacity:.85;line-height:1.6">'+L('لاتخاف بترجع لنفس مكانك بعد التحديث','Do not worry, you will return to the same place after updating')+'</span></span>'
     +'<button aria-label="x" style="background:none;border:0;color:#fff;opacity:.85;font-size:16px;font-weight:900;cursor:pointer;padding:4px;flex:none" onclick="document.getElementById(\'appUpdateBanner\').remove()">✕</button>'
@@ -1858,7 +1858,7 @@ function showInstallPrompt(platform,test){
     <button type="button" class="ip-main" onclick="installAppFromPrompt()">${L('تثبيت التطبيق','Install the app','Instalar la app')}</button>
     <p class="ip-alt">${L('أو من قائمة المتصفح ثم «تثبيت التطبيق»','Or from the browser menu, then “Install app”','O desde el menú del navegador, «Instalar app»')}</p>`;
   openSheet(`<div class="ip-grab"></div>
-   <div class="ip-head"><img class="ip-logo" src="/icon-192.png" alt="">
+   <div class="ip-head"><img decoding="async" class="ip-logo" src="/icon-192.png" alt="">
     <div><div class="ip-title">${L('ثبّت Ruckus','Install Ruckus','Instala Ruckus')}</div>
     <div class="ip-sub">${L('على شاشتك الرئيسية','On your home screen','En tu pantalla de inicio')}</div></div>
     <button type="button" class="ip-x" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="dismissInstallPrompt(${test?'true':'false'})">✕</button></div>
@@ -1950,7 +1950,7 @@ async function loadGlobalAnnouncementPost(wrap){
     const post=d&&d.post;if(!post||!document.body.contains(wrap))return;
     const box=wrap.querySelector('.global-ann-post');if(!box)return;
     const img=box.querySelector('.global-ann-post-img');
-    if(post.image&&img)img.innerHTML=`<img src="${esc(post.image)}" alt="" loading="lazy" onerror="this.remove()">`;
+    if(post.image&&img)img.innerHTML=`<img decoding="async" src="${esc(post.image)}" alt="" loading="lazy" onerror="this.remove()">`;
     const meta=box.querySelector('.global-ann-post-meta');
     if(meta)meta.innerHTML=`<b data-no-i18n dir="auto">${esc(post.title||'')}</b>`
       +`<small dir="auto">${esc([post.communityName,post.authorName].filter(Boolean).join(' · '))}</small>`;
@@ -2314,11 +2314,11 @@ function applyRepUpdate(cid,uid,rep,level){
    with the name and the 18px role pill (owner request): 20px default,
    18px in chat, 16px in online strips; only standalone displays
    (level bar, drawer, levels page, celebration) use bigger sizes. */
-const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l,'Nivel '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
+const levelBadgeImg=(level,size=30)=>{const l=Math.max(1,Math.min(20,Math.round(+level)||1));return `<img decoding="async" src="/lv/${l}.webp" width="${size}" height="${size}" alt="${L('المستوى '+l,'Level '+l,'Nivel '+l)}" data-level-badge="${l}" loading="lazy" decoding="async" draggable="false">`;};
 const lvBadge=(l,size=20)=>!l?'':`<span class="lv-badge" title="${L('المستوى ','Level ')}${Math.max(1,Math.min(20,Math.round(+l)||1))}">${levelBadgeImg(l,size)}</span>`;
 const badgeIcon=n=>ICON_PATHS[n]?icon(n,16):esc(n||'');
 function commIconInner(c,size=54){
-  if(c&&c.logo)return `<img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
+  if(c&&c.logo)return `<img decoding="async" src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit">`;
   const v=(c&&c.icon)||'svg:chat';
   if(String(v).startsWith('svg:'))return icon(String(v).slice(4),Math.round(size*.55));
   return esc(v); // legacy user-chosen community symbol stays as chosen
@@ -2329,7 +2329,7 @@ const plusFrameLogo=(id,size)=>{if(id!=='frame-plus')return '';const w=Math.max(
 /* Frame standard: 1000x1000 canvas, 800px avatar opening centered, so
    every image frame renders at exactly 1.25x the avatar in all positions. */
 const FRAME_CANVAS_PX=1000,FRAME_AVATAR_PX=800;
-const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<img class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" style="width:${fs}px;height:${fs}px" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
+const frameImg=(id,size)=>{const it=(boot?.store||[]).find(i=>i.id===id);if(!it||!it.img)return '';const fs=Math.round(size*FRAME_CANVAS_PX/FRAME_AVATAR_PX);return `<img decoding="async" class="avatar-frame-img" src="${it.img}" width="${fs}" height="${fs}" style="width:${fs}px;height:${fs}px" data-frame-canvas="${FRAME_CANVAS_PX}" data-frame-avatar="${FRAME_AVATAR_PX}" alt="" aria-hidden="true" loading="lazy">`;};
 /* Effective avatar frame: 'none' locally means explicitly no frame here
    (never fall back to the global frame), and the Ruckus+ frame only
    shows while the subscription is active. */
@@ -2927,7 +2927,7 @@ function showJoinWelcome(c){
     <div class="join-welcome-shade"></div>
     ${saudi?'<div class="sadu-strip top"></div><div class="sadu-strip bottom"></div>':''}
     <div class="join-welcome-head">
-      <span class="comm-card-logo">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,58)}</span>
+      <span class="comm-card-logo">${c.logo?`<img decoding="async" src="${c.logo}" alt="">`:commIcon(c,58)}</span>
       <span><div class="join-welcome-name">${esc(commDisplayName(c))}</div><div class="join-welcome-tag">${tag}</div></span>
     </div>
     <div class="join-welcome-stage">
@@ -3115,7 +3115,7 @@ async function openStreakRepair(cid,day){
         <span>${plus&&!plusFree?L('استخدمت إصلاح Ruckus+ المجاني لهذا الاشتراك','You already used this subscription’s free Ruckus+ repair'):L('مجاني مرة واحدة لأعضاء Ruckus+','Free once for Ruckus+ members')}</span></label>
       ${plus?'':`<button type="button" class="streak-fix-learn" onclick="openPlusSheet()">${L('اعرف أكثر','Learn more')}</button>`}
       <label class="streak-fix-opt"><input type="radio" name="streakFixPay" value="coins" ${plusFree?'':'checked'}>
-        <span style="display:inline-flex;align-items:center;gap:7px"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins')}</span>
+        <span style="display:inline-flex;align-items:center;gap:7px"><img decoding="async" src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins')}</span>
         <span style="font-size:calc(12px*var(--fs,1));color:#999;font-weight:700">${L('ويتضاعف مع كل إصلاح: '+nextCost+' ثم '+(nextCost*2),'Doubles with each repair: '+nextCost+' then '+(nextCost*2))}</span></label>
       <button type="button" class="streak-fix-go" onclick="confirmStreakRepair(${cid},this,'${targetDay}')">${L('أصلح هذا اليوم','Go Ahead, Fix This Day')}</button>
       <div class="streak-fix-bal">${L('رصيدك '+(me.coins||0)+' ريال.','You have '+(me.coins||0)+' coins left.')} <button type="button" onclick="closeSheet();openWallet()">${L('اشحن ريالات','Get Coins')} &gt;</button></div>
@@ -3189,7 +3189,7 @@ function officialIcon(c,size=54){
   if(identityRuckus()){
     /* The exact app logo artwork, recolored per section only:
        AR blue, EN orange, ES red. No redrawn R, no badge overlay. */
-    return `<span style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;display:block;flex:none;box-shadow:0 6px 18px #00000055"><img src="/official-logo-${c.official}.webp?v=2" alt="" width="${size}" height="${size}" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.05)" loading="lazy" decoding="async" draggable="false"></span>`;
+    return `<span style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;display:block;flex:none;box-shadow:0 6px 18px #00000055"><img decoding="async" src="/official-logo-${c.official}.webp?v=2" alt="" width="${size}" height="${size}" style="width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.05)" loading="lazy" decoding="async" draggable="false"></span>`;
   }
   const ring=Math.max(1.5,size*.035);
   return `<div style="position:relative;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffff38,transparent 46%),linear-gradient(150deg,${P.primary},${P.dark});display:flex;align-items:center;justify-content:center;flex:none;border:${ring}px solid #f5c542;box-shadow:0 6px 18px #00000055,inset 0 0 0 ${Math.max(1,size*.02)}px #ffffff2e,inset 0 -${size*.12}px ${size*.22}px #00000038">
@@ -3197,7 +3197,7 @@ function officialIcon(c,size=54){
   <span style="position:absolute;bottom:${Math.max(2,size*.055)}px;left:50%;transform:translateX(-50%);background:${P.accent};color:${P.badgeTx};font-size:${Math.max(6,size*.13)}px;font-weight:900;letter-spacing:1px;line-height:1;padding:${Math.max(1.5,size*.03)}px ${Math.max(4,size*.09)}px;border-radius:8px;box-shadow:0 2px 6px #0007">${P.label}</span></div>`;
 }
 function commIcon(c,size=54){
-  if(c.logo)return `<div style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;flex:none"><img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  if(c.logo)return `<div style="width:${size}px;height:${size}px;border-radius:8px;overflow:hidden;flex:none"><img decoding="async" src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
   if(c.official)return officialIcon(c,size);
   if(c.saudi)return saudiIcon(size);
   return `<div style="width:${size}px;height:${size}px;border-radius:${size*.22}px;background:${esc(c.color)};display:flex;align-items:center;justify-content:center;font-size:${size*.48}px;flex:none">${commIconInner(c,size)}</div>`;
@@ -4254,7 +4254,7 @@ function maybeShowWelcomeGift(){
   ov.innerHTML=`<div class="wg-card">
     <div class="wg-title">${L('أهلًا بك معنا','Welcome aboard')}</div>
     <div class="wg-sub">${L('حصلت على هدية ترحيبية','You received a welcome gift')}</div>
-    <div class="wg-coin-wrap"><img class="wg-coin" src="${RIYAL_COIN}" alt=""><span class="wg-shine"></span></div>
+    <div class="wg-coin-wrap"><img decoding="async" class="wg-coin" src="${RIYAL_COIN}" alt=""><span class="wg-shine"></span></div>
     <div class="wg-amount">+<span class="wg-count">0</span> ${L('ريال','riyals')}</div>
     <div class="wg-note">${L('تُضاف إلى محفظتك عند الاستلام','Added to your wallet when you claim it')}</div>
     <button type="button" class="wg-claim">${L('استلام الهدية','Claim gift')}</button>
@@ -4353,7 +4353,7 @@ function showProfileSetup(){
       </div>
       <div class="ps-ava-wrap">
         <label class="ps-ava" id="psAvaBtn" title="${L('اختر صورة الملف الشخصي','Choose a profile picture','Elige una foto de perfil')}">
-          ${draft.avatar?`<img src="${esc(draft.avatar)}" alt="">`:icon('camera',40)}
+          ${draft.avatar?`<img decoding="async" src="${esc(draft.avatar)}" alt="">`:icon('camera',40)}
           <input type="file" accept="image/*" class="hidden" id="psAvaFile">
         </label>
         <div class="ps-ava-label">${L('صورة الملف الشخصي','Profile picture','Foto de perfil')} <span class="ps-req">${L('(إجباري)','(required)','(obligatoria)')}</span></div>
@@ -4620,7 +4620,7 @@ function showAssistant(replay=false){
       <button type="button" class="ag-skip">${L('تخطي','Skip')}</button></div>
     <div class="ag-main">
       <div class="ag-text"><div class="ag-title"></div><div class="ag-sub"></div>
-        <img class="ag-coin" src="${RIYAL_COIN}" alt="" style="display:none"></div>
+        <img decoding="async" class="ag-coin" src="${RIYAL_COIN}" alt="" style="display:none"></div>
       <svg class="ag-ball" viewBox="0 0 120 120" aria-hidden="true">
         <defs><radialGradient id="agBall" cx="35%" cy="30%" r="80%">
           <stop offset="0%" stop-color="#7dd3fc"/><stop offset="55%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e3a8a"/>
@@ -4907,7 +4907,7 @@ function guestMsgRow(m,cid,room){
   const stickerObj=m.type==='sticker'?stickerById(m.sticker):null;
   const content=m.type==='sticker'?(m.image?stickerArt({custom:true,image:m.image,label:m.body},110):stickerObj?stickerArt(stickerObj,88):esc(m.body))
     :m.type==='video'&&m.video?`<div class="chat-clip">${mediaHtml(m.video.url,'chat-video',m.video.poster,m.video.duration)}</div>`
-    :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${esc(m.image)}" alt="">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
+    :m.type==='image'&&m.image?`<div><img decoding="async" class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${esc(m.image)}" alt="">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?`<span class="msg-text">${icon('camera',16)} ${L('صورة عرض مرة واحدة — سجّل عشان تشوفها','View-once photo — register to see it','Foto de una vista: regístrate para verla','Foto de visualização única — cadastre-se para ver','Фото с одним просмотром — зарегистрируйтесь, чтобы увидеть')}</span>`
     :m.type==='poll'&&m.poll?`<span class="msg-text">${icon('chart',16)} <b dir="auto">${esc(m.poll.question||m.body)}</b></span>`
     :m.type==='audio'&&m.audio?voiceMsgHtml(m,false)
@@ -4925,7 +4925,7 @@ function guestMsgRow(m,cid,room){
 function openGuestRegisterSheet(roomName,kind='chat'){
   if(me)return;
   const frame=kind==='frame',comm=kind==='community';
-  openSheet(`<img class="gr-logo" src="${ruckusLogoUrl()}" alt="Ruckus">
+  openSheet(`<img decoding="async" class="gr-logo" src="${ruckusLogoUrl()}" alt="Ruckus">
    <h3>${L('لازم تسجل عشان تكمل','You need an account to continue','Necesitas una cuenta para continuar')}</h3>
    <p>${comm
      ?`${L('أنت تتفرج على','You are viewing','Estás viendo')} <b dir="auto">${esc(roomName||'')}</b> ${L('كضيف. سوِّ حسابك عشان تنضم وتشارك — التسجيل بالإيميل أو Google وياخذ ثواني.','as a guest. Create your account to join and take part — sign up with email or Google in seconds.','como invitado. Crea tu cuenta para unirte: con correo o Google en segundos.')}`
@@ -5018,7 +5018,7 @@ async function openGuestCommunityPreview(link){
   else body=`<div class="card" style="margin:12px"><h3 style="margin-bottom:7px" dir="auto">${esc(commDisplayName(c))}</h3><p style="line-height:1.9;white-space:pre-wrap">${esc(c.description||c.tagline||'')}</p></div>`;
   clearTimers();syncGlobalNav();
   view.innerHTML=`<div class="guest-comm-landing">
-    ${c.banner?`<img src="${esc(c.banner)}" alt="" style="width:100%;display:block;aspect-ratio:16/7.7;object-fit:cover">`:''}
+    ${c.banner?`<img decoding="async" src="${esc(c.banner)}" alt="" style="width:100%;display:block;aspect-ratio:16/7.7;object-fit:cover">`:''}
     <div style="display:flex;align-items:center;gap:10px;padding:14px 16px 4px">
       <div style="flex:1;min-width:0"><div dir="auto" style="font-size:19px;font-weight:900">${esc(commDisplayName(c))}</div>
       <div class="muted">${title}</div></div>
@@ -5094,7 +5094,7 @@ async function checkPurchaseNotice(){
     const ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:24px';
     ov.innerHTML=`<div style="width:min(430px,100%);text-align:center;background:rgba(20,16,48,.42);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:24px 20px;color:var(--fg,#fff);text-shadow:0 1px 8px rgba(0,0,0,.35);box-shadow:0 20px 60px rgba(0,0,0,.25)">
-      <img src="${RIYAL_COIN}" style="width:64px;height:64px">
+      <img decoding="async" src="${RIYAL_COIN}" style="width:64px;height:64px">
       <h3 style="margin:10px 0">${L('تم الشراء بنجاح 🎉','Purchase successful 🎉')}</h3>
       <p style="margin:0 0 20px">${L('انضافت '+tx.amount+' ريال لمحفظتك، بتلقاها هناك.','Added '+tx.amount+' coins to your wallet.')}</p>
       <div style="display:flex;gap:8px"><button class="btn gold" style="flex:1;border-radius:8px;padding:14px" id="purchaseGoWallet">${L('المحفظة','Wallet')}</button>
@@ -5892,7 +5892,7 @@ async function openSearch(scopeCid=null){
   syncGlobalNav();
   let gtab=(window.__gsearchTab==='users')?'users':'communities',gdata=null,registered=null;
   const commRow=c=>`<button class="gsearch-row" onclick="openCommunity(${c.id})">
-    ${c.cover||c.cardBanner?`<img class="gsearch-cover" src="${c.cover||c.cardBanner}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center;${c.official?`background:linear-gradient(165deg,${commThemeColor(c)},${commThemeDark(c)})`:''}">${commIcon(c,52)}</span>`}
+    ${c.cover||c.cardBanner?`<img decoding="async" class="gsearch-cover" src="${c.cover||c.cardBanner}" alt="">`:`<span class="gsearch-cover" style="display:flex;align-items:center;justify-content:center;${c.official?`background:linear-gradient(165deg,${commThemeColor(c)},${commThemeDark(c)})`:''}">${commIcon(c,52)}</span>`}
     <span class="grow"><b style="font-size:16px">${esc(commDisplayName(c))}</b><br>
     <span class="gsearch-id">Ruckus ID: ${esc(c.slug||'')}</span><br>
     <span class="muted" style="color:#b9b3e6">${c.members} ${L('عضو','members','miembros')}${c.language?' | '+esc(c.language):''}</span><br>
@@ -6326,7 +6326,7 @@ function notifCardHtml(n){
   const inv=(n.link||'').match(/^game-invite:(\d+)$/),mat=(n.link||'').match(/^game-match:(\d+)$/),tr=(n.link||'').match(/^room-transfer:(\d+)$/);
   const comm=n.communityId?((boot.myCommunities||[]).find(c=>c.id===n.communityId)||(boot.communities||[]).find(c=>c.id===n.communityId)):null;
   const official=n.scope==='official'||n.type==='official-announcement';
-  const face=official?`<img class="notif-face-logo" src="${ruckusLogoUrl()}" alt="Ruckus" loading="lazy">`
+  const face=official?`<img decoding="async" class="notif-face-logo" src="${ruckusLogoUrl()}" alt="Ruckus" loading="lazy">`
     :(n.from?avatar(n.from,42):(comm?commIcon(comm,42):`<span class="notif-face">${icon('bell',19)}</span>`));
   const title=official?'Ruckus':(n.from?n.from.name:(n.communityName||'Ruckus'));
   /* Official news takes more room: post title + longer excerpt + image,
@@ -6334,7 +6334,7 @@ function notifCardHtml(n){
   const op=official?n.officialPost:null;
   const big=official&&(op||String(n.text||'').length>60);
   const bigHtml=big?`<span class="notif-official-big">
-      ${op&&op.image?`<img class="notif-official-img" src="${esc(op.image)}" alt="" loading="lazy">`:''}
+      ${op&&op.image?`<img decoding="async" class="notif-official-img" src="${esc(op.image)}" alt="" loading="lazy">`:''}
       <b class="notif-official-title">${esc(op?(op.title||n.text):n.text)}</b>
       ${(op&&op.body)?`<span class="notif-official-body">${esc(op.body)}</span>`:''}
     </span>`:'';
@@ -6670,7 +6670,7 @@ function maybeHostTransferPrompt(st){
 }
 let bannerIdx=0,bannerTimer=null,bannerDragging=false,bannerSwapToken=0;
 function commLogo(c,size=56){
-  if(c.logo)return `<span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:${size}px;height:${size}px;display:inline-block"><img src="${c.logo}" alt=""></span>`;
+  if(c.logo)return `<span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:${size}px;height:${size}px;display:inline-block"><img decoding="async" src="${c.logo}" alt=""></span>`;
   return commIcon(c,size);
 }
 function commCoverBg(c){
@@ -6687,7 +6687,7 @@ function commCardHtml(c,extra=''){
   const cardImg=c.cover||c.cardBanner;
   return `<div class="comm-card" ${extra} onclick="if(commSuppressClick())return;openCommunity(${c.id},null,false,'zoom')" title="${esc(commDisplayName(c))}">
     <div class="comm-card-cover ${!cardImg&&c.saudi?'sadu':!cardImg&&c.official?'official-cover official-cover-'+c.official:''}" style="${cardImg&&cssUrl(cardImg)?`background-image:url('${cssUrl(cardImg)}');background-size:cover;background-position:center`:commCoverBg(c)}">${!cardImg&&(c.saudi||c.official)?bannerScene(c,{noChip:true}):''}</div>
-    <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img src="${esc(c.logo)}" alt="" onerror="this.remove()">`:commIcon(c,56)}</span>
+    <span class="comm-card-logo${c.official&&identityRuckus()?' official-center':''}" style="width:56px;height:56px">${c.logo?`<img decoding="async" src="${esc(c.logo)}" alt="" onerror="this.remove()">`:commIcon(c,56)}</span>
     <div class="comm-card-bottom${active||(c.official&&identityRuckus())?' has-active':''}"><div class="comm-card-name">${esc(commDisplayName(c))}</div>${c.official&&identityRuckus()?`<div class="comm-official-strip">${icon('star',13)} ${L('رسمي','Official','Oficial')}</div>`:active?`<div class="comm-active-strip"><span class="comm-active-dot"></span>${L('متصل','Online','En línea','Online','Онлайн')} ${active}</div>`:''}</div>
   </div>`;
 }
@@ -6695,7 +6695,7 @@ function bannerScene(c,opts){
   /* Explore banner is fully separate from the community theme/cover:
      it renders only on Explore (opts.explore), never inside. */
   if(opts&&opts.explore&&c.banner){
-    if(c.banner.includes('vg-banner-20261226'))return `<div style="position:absolute;inset:0;background-image:url(/vg-banner-poster.jpg);background-size:cover;background-position:center"><img src="${c.banner}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s" onload="this.style.opacity=1"></div>`;
+    if(c.banner.includes('vg-banner-20261226'))return `<div style="position:absolute;inset:0;background-image:url(/vg-banner-poster.jpg);background-size:cover;background-position:center"><img decoding="async" src="${c.banner}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s" onload="this.style.opacity=1"></div>`;
     return `<div style="position:absolute;inset:0;background-image:url(${c.banner});background-size:cover;background-position:center"></div>`;}
   if(c.official){
     const P=officialPalette(c);
@@ -6703,8 +6703,8 @@ function bannerScene(c,opts){
       /* Approved preview: section-color gradient, faint actual flag,
          ghost R, gold official chip, accent line along the bottom. */
       return `<div style="position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 85% 12%,${P.light}59 0 64px,transparent 65px),linear-gradient(165deg,${P.primary} 0%,${P.primary} 38%,${P.dark} 100%)">
-      <img src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.38;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
-      <img src="/official-logo-${c.official}.webp?v=2" alt="" aria-hidden="true" style="position:absolute;left:50%;transform:translateX(-50%);top:10%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:contain;opacity:.18">
+      <img decoding="async" src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.38;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
+      <img decoding="async" src="/official-logo-${c.official}.webp?v=2" alt="" aria-hidden="true" style="position:absolute;left:50%;transform:translateX(-50%);top:10%;width:min(38vw,150px);height:min(38vw,150px);border-radius:26%;object-fit:contain;opacity:.18">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#00000040,transparent 55%),linear-gradient(180deg,transparent 55%,#00000073)"></div>
       ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14]].map(q=>`<span style="position:absolute;left:${q[0]/4}%;top:${q[1]/1.5}%;width:7px;height:7px;background:#f5c542;opacity:.8;transform:rotate(45deg)"></span>`).join('')}
       ${opts&&(opts.header||opts.noChip)?'':`<span class="official-chip" style="position:absolute;top:12px;right:12px">${P.chip}</span>`}
@@ -6712,7 +6712,7 @@ function bannerScene(c,opts){
     </div>`;
     }
     return `<div style="position:absolute;inset:0;overflow:hidden;background:linear-gradient(150deg,${P.g})">
-    <img src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
+    <img decoding="async" src="${P.flag}" alt="" style="position:absolute;right:0;top:0;width:64%;height:100%;object-fit:cover;opacity:.6;-webkit-mask-image:linear-gradient(90deg,transparent,#000 48%);mask-image:linear-gradient(90deg,transparent,#000 48%)">
     <div style="position:absolute;inset:0;background:linear-gradient(90deg,#00000059,transparent 55%),linear-gradient(180deg,transparent 55%,#00000073)"></div>
     ${[[36,26],[92,16],[160,30],[238,18],[322,28],[372,14]].map(q=>`<span style="position:absolute;left:${q[0]/4}%;top:${q[1]/1.5}%;width:7px;height:7px;background:#f5c542;opacity:.8;transform:rotate(45deg)"></span>`).join('')}
     ${opts&&opts.header?'':`<span class="official-chip" style="position:absolute;top:12px;inset-inline-start:12px">${P.chip}</span>`}
@@ -7007,7 +7007,7 @@ async function doCheckin(id,btn){
       doneEl=btn;
     }
     const capsule=document.querySelector('.comm-coins-capsule');
-    if(capsule)capsule.innerHTML=`<img src="${RIYAL_COIN}" alt="">${me.coins}`;
+    if(capsule)capsule.innerHTML=`<img decoding="async" src="${RIYAL_COIN}" alt="">${me.coins}`;
     celebrateCheckin(rect,reward,d.streak);
     try{if(typeof playCoinSound==='function')playCoinSound();}catch(e){}
     // Refresh after the celebration; skip if the user already navigated away.
@@ -7129,7 +7129,7 @@ function openCreateCommunity(){
   ccRender();
 }
 function ccSyncPreview(){const n=document.getElementById('ccPvName'),t=document.getElementById('ccPvTag'),l=document.getElementById('ccPvLogo');if(n)n.textContent=CC.name||L('مجتمعي','My community');if(t)t.textContent=CC.tagline||'';if(l&&!CC.logo)l.textContent=(CC.name||'؟').trim().charAt(0)||'؟';}
-function ccPreview(){const lang=CC.language==='English'?'English':CC.language==='Spanish'?'Español':CC.language==='Portuguese'?'Português':CC.language==='Russian'?'Русский':'عربي';const priv=CC.privacy==='approval'?L('يتطلب موافقة','Approval'):CC.privacy==='closed'?L('خاص','Private'):L('مفتوح','Open');return `<div class="cc-preview"><span class="pv-logo" id="ccPvLogo">${CC.logo?`<img src="${CC.logo}" alt="">`:esc((CC.name||'؟').trim().charAt(0)||'؟')}</span><span><b id="ccPvName">${esc(CC.name||L('مجتمعي','My community'))}</b><small id="ccPvTag">${esc(CC.tagline||'')}</small><small>${lang} · ${priv}</small></span></div>`;}
+function ccPreview(){const lang=CC.language==='English'?'English':CC.language==='Spanish'?'Español':CC.language==='Portuguese'?'Português':CC.language==='Russian'?'Русский':'عربي';const priv=CC.privacy==='approval'?L('يتطلب موافقة','Approval'):CC.privacy==='closed'?L('خاص','Private'):L('مفتوح','Open');return `<div class="cc-preview"><span class="pv-logo" id="ccPvLogo">${CC.logo?`<img decoding="async" src="${CC.logo}" alt="">`:esc((CC.name||'؟').trim().charAt(0)||'؟')}</span><span><b id="ccPvName">${esc(CC.name||L('مجتمعي','My community'))}</b><small id="ccPvTag">${esc(CC.tagline||'')}</small><small>${lang} · ${priv}</small></span></div>`;}
 function ccHead(title,nextFn,nextOn){
   return `<div class="ccw-head"><button onclick="ccBack()" aria-label="back">‹</button><span>${title}</span>${nextFn?`<button class="next ${nextOn?'on':''}" onclick="${nextOn?nextFn:`toast(L('اكتب اسم المجتمع بحرفين على الأقل','Enter a community name of at least 2 characters'))`}">${L('التالي','Next')}</button>`:'<span style="width:30px"></span>'}</div>`;
 }
@@ -7171,13 +7171,13 @@ function ccRender(){
   }
   else if(CC.step==='icon'){
     openSheet(`<div class="ccw">${ccHead(L('الإنشاء 2/3','Creation 2/3'),'CC.step=\'theme\';ccRender()',true)}
-    <div class="cc-iconbox" onclick="ccIconMenu()">${CC.logo?`<img src="${CC.logo}" alt="">`:icon('image',70)}</div>
+    <div class="cc-iconbox" onclick="ccIconMenu()">${CC.logo?`<img decoding="async" src="${CC.logo}" alt="">`:icon('image',70)}</div>
     <div class="cc-center">${L('أضف أيقونة مجتمعك','Add Your Community Icon')}</div>
     <div id="ccIconActions"></div></div>`);
   }
   else if(CC.step==='theme'){
     openSheet(`<div class="ccw" id="ccThemeWrap">${ccHead(L('الإنشاء 3/3','Creation 3/3'),'CC.step=\'privacy\';ccRender()',true)}
-    <div class="cc-theme-icon">${CC.logo?`<img src="${CC.logo}" alt="">`:icon('image',60)}</div>
+    <div class="cc-theme-icon">${CC.logo?`<img decoding="async" src="${CC.logo}" alt="">`:icon('image',60)}</div>
     <div class="cc-center"><b>${esc(CC.name)}</b><br><small>${esc(CC.tagline)}</small></div>
     <h2 class="cc-center" style="margin:44px 0 30px">${L('اختر لون ثيم مجتمعك','Choose your theme color')}</h2>
     <input type="range" class="cc-hue" min="0" max="360" value="${ccHue(CC.color)}" oninput="ccSetColor(this.value)">
@@ -7264,7 +7264,7 @@ function pollOptionsHtml(p){
     const pct=total?Math.round((o.votes||0)/total*100):0;
     const img=p.optionImages&&p.optionImages[i];
     return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} onpointerdown="pollHoldStart(event,'post',${p.id},${i})" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();votePost(${p.id},${i})}">
-      <span class="poll-thumb">${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:icon('image',24)}</span>
+      <span class="poll-thumb">${img?`<img decoding="async" src="${esc(img)}" alt="" onerror="this.remove()">`:icon('image',24)}</span>
       <span class="poll-bar"><span class="poll-fill" style="--pct:${voted?pct:100}%;width:var(--pct)"></span>${voted&&p.myChoice===i?`<span class="poll-check">${icon('check',17)}</span>`:''}<span class="poll-label" dir="auto">${esc(o.text)}</span>${voted?`<span class="poll-pct">${pct}%</span>`:''}</span>
     </button>`;
   }).join('');
@@ -7378,7 +7378,7 @@ async function shareQuizResult(pid,btn){
     closeQuizSharePreview();quizShareCard={pid,image};
     const el=document.createElement('div');el.id='quizSharePreview';el.className='quiz-share-preview';
     el.innerHTML=`<div class="quiz-share-card">
-      <img src="${image}" alt="">
+      <img decoding="async" src="${image}" alt="">
       <div class="quiz-share-actions">
         <button type="button" class="primary" onclick="nativeShareQuizImage()">${L('مشاركة','Share','Compartir','Compartilhar','Поделиться')}</button>
         <button type="button" onclick="saveQuizShareImage()">${L('حفظ الصورة','Save image','Guardar imagen','Salvar imagem','Сохранить картинку')}</button>
@@ -7425,7 +7425,7 @@ function quizCoverHtml(p){
   const src=p.coverMedia||p.inlineImage||p.image||'';
   if(src&&String(src).startsWith('data:video/'))
     return `<div class="quiz-cover has-media"><video src="${esc(src)}" muted playsinline preload="metadata"></video></div>`;
-  if(src)return `<div class="quiz-cover has-media"><img src="${esc(src)}" alt=""></div>`;
+  if(src)return `<div class="quiz-cover has-media"><img decoding="async" src="${esc(src)}" alt=""></div>`;
   return `<div class="quiz-cover"><span>${esc(p.title||L('اختبار','Quiz','Cuestionario','Questionário','Викторина'))}</span></div>`;
 }
 function quizSectionHtml(p){
@@ -7492,7 +7492,7 @@ function renderQuizPlay(pid){
       <button class="quiz-close inline" onclick="closeQuizOverlay(${pid})" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
     <div class="quiz-stage">
       <div class="quiz-q">${esc(q.text)}</div>
-      ${q.image?`<img class="quiz-qimg" src="${q.image}" alt="">`:''}
+      ${q.image?`<img decoding="async" class="quiz-qimg" src="${q.image}" alt="">`:''}
       <div class="quiz-grid">${q.options.map((o,oi)=>`<button class="quiz-opt" id="quizOpt-${pid}-${oi}" onclick="answerQuiz(${pid},${oi})">
         <span class="quiz-letter">${letters[oi]||oi+1}</span><span>${esc(o)}</span></button>`).join('')}</div>
       <div class="quiz-play-foot" id="quizFoot-${pid}">${L('الأسرع يأخذ نقاطًا أكثر','Faster answers earn more points')}</div>
@@ -7508,7 +7508,7 @@ function renderQuizPlay(pid){
     clock.textContent=Math.max(0,Math.ceil(left/1000));
     if(left<=0){stopQuizTimer(st);answerQuiz(pid,-1);}
   };
-  tick();st.timer=setInterval(tick,50);
+  tick();st.timer=setInterval(tick,100);
 }
 async function replayQuiz(pid,btn){
   if(btn&&btn.disabled)return;if(btn)btn.disabled=true;
@@ -7628,7 +7628,7 @@ function wikiCatalogStatusHtml(p){
 function wikiSectionHtml(p){
   const cat=p.wikiCatalog||{status:'none'};
   return `${cat.status!=='none'?`<div style="margin-top:9px">${wikiCatalogStatusHtml(p)}</div>`:''}
-   ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
+   ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img decoding="async" src="${g}" alt="">`).join('')}</div>`:''}
    ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
    ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value)
      .map(f=>`<tr><td>${esc(f.label)}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
@@ -7641,13 +7641,13 @@ function wikiEntries(cid){
 function wikiApprovedEntries(cid,includeCopies){return (commData&&commData.posts?commData.posts:[]).filter(p=>p.type==='wiki'&&p.communityId===cid&&(includeCopies||!p.wikiCatalogCopyOf)&&p.wikiCatalog&&p.wikiCatalog.status==='approved');}
 function wikiEntryThumb(p,cls='wiki-entry-thumb'){
   const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
-  return `<span class="${cls}">${m&&!m.video?`<img src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',30)}</span>`;
+  return `<span class="${cls}">${m&&!m.video?`<img decoding="async" src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',30)}</span>`;
 }
 function wikiStackHtml(list){
   if(!list.length)return `<span class="wiki-stack"><span class="stk">${icon('folder',26)}</span></span>`;
   return `<span class="wiki-stack">${list.slice(0,3).map(p=>{
     const m=typeof trendPostMedia==='function'?trendPostMedia(p):null;
-    return `<span class="stk">${m&&!m.video?`<img src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',24)}</span>`;}).join('')}</span>`;
+    return `<span class="stk">${m&&!m.video?`<img decoding="async" src="${esc(m.src)}" alt="" loading="lazy">`:icon('book',24)}</span>`;}).join('')}</span>`;
 }
 function wikiCatalogHtml(c){
   const isAdmin=['agent','leader','curator'].includes(c.role);
@@ -7741,7 +7741,7 @@ function wikiEntryHtml(p,cid){
    <div class="wiki-entry-hero">
     ${!hidden&&m&&!m.video?`<div class="wiki-entry-herobg" style="background-image:url(&quot;${esc(m.src)}&quot;)"></div>`:''}<div class="wiki-entry-herofade"></div>
     <div class="wiki-entry-cardbig${hidden?' hidden-card':''}">
-     <div class="pic">${hidden?'':m&&!m.video?`<img src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
+     <div class="pic">${hidden?'':m&&!m.video?`<img decoding="async" src="${esc(m.src)}" alt="">`:icon('book',54)}</div>
      <div class="name">${hidden?L('محجوب','Hidden','Oculto'):esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>
     </div>
     ${hidden?`<div class="wiki-hidden-caption">${L('اسم المدخل','Entry name','Nombre de la entrada')}</div><div class="wiki-hidden-title">${esc(p.title||L('مدخل ويكي','Wiki entry'))}</div>`:''}
@@ -7754,17 +7754,17 @@ function wikiEntryHtml(p,cid){
      ${mine?`<button class="wiki-add-desc" style="${desc?'margin-top:16px':''}" onclick="openWikiDescription(${p.id},${cid})">+ ${desc?L('تعديل الوصف','Edit Description'):L('إضافة وصف','Add Description')}</button>`
        :desc?'':`<div class="wiki-entry-empty" style="text-align:center">${L('لا وصف بعد','No description yet')}</div>`}
      ${(p.gallery&&p.gallery.length)||(p.keywords&&p.keywords.length)||(p.infoFields&&p.infoFields.length)?`<div class="wiki-entry-extra" style="margin-top:14px">
-       ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img src="${g}" alt="">`).join('')}</div>`:''}
+       ${p.gallery&&p.gallery.length?`<div class="wiki-gallery">${p.gallery.map(g=>`<img decoding="async" src="${g}" alt="">`).join('')}</div>`:''}
        ${p.keywords&&p.keywords.length?`<div style="margin-top:9px">${p.keywords.map(k=>`<span class="kw-chip" style="margin-bottom:4px">${esc(k)}</span>`).join('')}</div>`:''}
        ${p.infoFields&&p.infoFields.length?`<table class="wiki-info-table">${p.infoFields.filter(f=>f.label||f.value).map(f=>`<tr><td>${esc(wikiInfoLabel(f.label))}</td><td>${esc(f.value)}</td></tr>`).join('')}</table>`:''}
       </div>`:''}
     </div>
     <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
     ${isRuckusOfficialUser(p.author)?'':hidden?`<div class="give-props-wrap wiki-props-hidden">
-     <button class="wiki-props-capsule" onclick="wikiEntryDonate(${p.id},${cid})"><span class="coins-top"><img src="${RIYAL_COIN}" alt=""><img src="${RIYAL_COIN}" alt=""></span><img src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button>
+     <button class="wiki-props-capsule" onclick="wikiEntryDonate(${p.id},${cid})"><span class="coins-top"><img decoding="async" src="${RIYAL_COIN}" alt=""><img decoding="async" src="${RIYAL_COIN}" alt=""></span><img decoding="async" src="${RIYAL_COIN}" alt=""><span class="props-total">${p.propsTotal||0}</span></button>
      ${(p.propsGiverCount||0)?`<div class="wiki-props-givers"><span class="avatars-over">${(p.propsGivers||[]).map(u=>avatar(u,46)).join('')}</span>${mine?L(p.propsGiverCount+' تبرعوا لك',p.propsGiverCount+(p.propsGiverCount===1?' user gave props to you':' users gave props to you'),p.propsGiverCount+(p.propsGiverCount===1?' usuario te dio props':' usuarios te dieron props')):L(p.propsGiverCount+' تبرعوا للكاتب',p.propsGiverCount+(p.propsGiverCount===1?' user gave props':' users gave props'),p.propsGiverCount+(p.propsGiverCount===1?' usuario dio props':' usuarios dieron props'))}</div>`:''}
     </div>`:`<div class="give-props-wrap">
-     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
+     <button class="give-props-btn" onclick="wikiEntryDonate(${p.id},${cid})"><span class="props-coin"><img decoding="async" src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button>
     </div>`}
     <section class="post-likes"><h3>${L('الإعجاب','Likes','Me gusta','Curtidas','Лайки')}<span>${p.likes||0}</span></h3>
      ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
@@ -8198,8 +8198,8 @@ function postHtml(p,opts={}){
    ${p.officialCard==='uptodown'?officialUptodownPostHtml(p):`
    ${p.type==='quiz'?'':`${p.type==='blog'&&p.blogBlocks&&p.blogBlocks.length?blogPanelHtml(p.blogBlocks,p.coverMedia):(p.body?`<p>${esc(p.body)}</p>`:'')}
    ${p.type==='image'?imagePostPhotosHtml(p):`${mediaHtml(p.coverMedia,'cover-media',p.coverPoster,p.coverDuration)}
-   ${p.inlineImage?`<img class="pimg" src="${p.inlineImage}" alt="">`:''}
-   ${p.image?`<img class="pimg" src="${p.image}" alt="">`:''}`}`}
+   ${p.inlineImage?`<img decoding="async" class="pimg" src="${p.inlineImage}" alt="">`:''}
+   ${p.image?`<img decoding="async" class="pimg" src="${p.image}" alt="">`:''}`}`}
    ${safeHttpUrl(p.link)?`<p style="margin-top:7px"><a href="${esc(safeHttpUrl(p.link))}" target="_blank" rel="noopener noreferrer" style="color:#2ea6ff;word-break:break-all" dir="ltr">${icon('link',16)} ${esc(p.link)}</a></p>`:''}`}
    ${p.type==='wiki'?wikiSectionHtml(p):''}
    ${p.type==='quiz'?quizSectionHtml(p):''}
@@ -8246,7 +8246,7 @@ function trendSquareInner(p,c,hero){
   const m=trendPostMedia(p);
   if(m)return m.video
     ?`<video src="${esc(m.src)}" ${m.poster?`poster="${esc(m.poster)}"`:''} muted playsinline preload="metadata"></video>${m.duration?`<span class="clip-dur">${fmtClipDur(m.duration)}</span>`:''}${trendBadges(p)}`
-    :`<img src="${esc(m.src)}" alt="" loading="lazy">${trendBadges(p)}`;
+    :`<img decoding="async" src="${esc(m.src)}" alt="" loading="lazy">${trendBadges(p)}`;
   const col=(p.author&&(p.author.accentLocal||p.author.accent))||commThemeColor(c);
   return `<span class="trend-noimg" style="background:linear-gradient(150deg,${esc(col)},#241a52)">${icon(trendTypeIcon(p.type),hero?44:34)}<span class="trend-noimg-title">${esc(p.title||p.body||'')}</span></span>${trendBadges(p)}`;
 }
@@ -8313,7 +8313,7 @@ function latestRowHtml(p,c){
    <div class="latest-main">
     <div class="latest-head"><span class="latest-name" dir="auto">${nameTextHtml(p.author,L('عضو','Member'))}</span>${p.authorLevel?lvBadge(p.authorLevel,20):''}<span class="latest-time">${postRelTime(p.createdAt)}</span></div>
     <div class="latest-card">
-     ${m?(m.video?`<video src="${esc(m.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(m.src)}" alt="" loading="lazy">`):''}
+     ${m?(m.video?`<video src="${esc(m.src)}" muted playsinline preload="metadata"></video>`:`<img decoding="async" src="${esc(m.src)}" alt="" loading="lazy">`):''}
      <div class="latest-card-body">
       ${title?`<div class="latest-title" dir="auto">${esc(title)}</div>`:''}
       ${excerpt?`<div class="latest-excerpt" dir="auto">${esc(excerpt)}</div>`:''}
@@ -8465,11 +8465,11 @@ async function openPostPage(pid,cid){
     ${photos.length?`<section class="post-page-sec"><h3>${L('الصور','Photos','Fotos','Fotos','Фото')}</h3>
       ${sensitiveWarningHtml(p)}<div class="post-page-photos ${p.sensitive&&p.sensitive!=='none'?'sensitive-blur':''}" onclick="this.classList.remove('sensitive-blur')">${photos.map(src=>String(src).startsWith('data:video/')
         ?`<video src="${esc(src)}" controls playsinline preload="metadata"></video>`
-        :`<img src="${esc(src)}" alt="">`).join('')}</div></section>`:''}
+        :`<img decoding="async" src="${esc(src)}" alt="">`).join('')}</div></section>`:''}
    </div>
    <div class="post-stars" aria-hidden="true"><span>✳</span><span>✳</span><span>✳</span><span>✳</span></div>
    ${canDonate?`<div class="give-props-wrap"><button class="give-props-btn" onclick="postDonate(${p.id})">
-     <span class="props-coin"><img src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
+     <span class="props-coin"><img decoding="async" src="${RIYAL_COIN}" alt=""></span>${L('ادعم الكاتب','Give Props','Dar props','Dar props','Поддержать автора')}${p.propsTotal?` <span class="props-total">· ${p.propsTotal}</span>`:''}</button></div>`:''}
    <section class="post-likes"><h3>${L('الإعجاب','Likes','Me gusta','Curtidas','Лайки')}<span>${p.likes||0}</span></h3>
     ${(p.likers&&p.likers.length)?`<div class="post-likers">${p.likers.map(u=>`<button title="${esc(memberDisplayName(u))}" onclick="openMemberProfile(${cid},${u.id})">${avatar(u,40)}</button>`).join('')}</div>`
       :`<div class="muted">${L('لا إعجاب بعد','No likes yet')}</div>`}
@@ -8973,7 +8973,7 @@ function studioBannerPreviewHtml(c){
      or cover preview overlaid on it. */
   const img=c.banner||'';
   if(!img)return `<div class="sb-empty">${icon('image',30)}<span>${L('لا بانر بعد','No banner yet')}</span></div>`;
-  return `<img src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  return `<img decoding="async" src="${esc(img)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
 }
 
 /* ===== Rich editors: Public Chatroom / Quiz / Poll / Blog / Wiki =====
@@ -9048,7 +9048,7 @@ function openPixabayPicker(cb,onBack){
     try{
       const d=await api('/api/pixabay?q='+encodeURIComponent(q)+'&page=1&lang='+lang);
       if(!d.images.length){grid.innerHTML='<p class="muted" style="grid-column:1/-1;text-align:center">'+L('ما لقينا صور، جرّب كلمة ثانية','No images found, try another word')+'</p>';return;}
-      grid.innerHTML=d.images.map(im=>`<img src="${esc(im.thumb)}" alt="" loading="lazy" data-full="${esc(im.full)}" style="width:100%;height:86px;object-fit:cover;border-radius:8px;cursor:pointer">`).join('');
+      grid.innerHTML=d.images.map(im=>`<img decoding="async" src="${esc(im.thumb)}" alt="" loading="lazy" data-full="${esc(im.full)}" style="width:100%;height:86px;object-fit:cover;border-radius:8px;cursor:pointer">`).join('');
       grid.querySelectorAll('img').forEach(el=>el.onclick=()=>{const cb=pixabayCb;pixabayCb=null;window.__pixabayBack=null;closeSheet();if(cb)cb(el.dataset.full);});
     }catch(e){grid.innerHTML='<p class="muted" style="grid-column:1/-1;text-align:center">'+esc(e.message)+'</p>';}
   };
@@ -9246,7 +9246,7 @@ function pickMedia(cb){
 const fmtClipDur=s=>{s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const mediaHtml=(m,cls='cover-media',poster='',duration=0)=>!m?'':(String(m).startsWith('data:video/')||String(m).startsWith('/vid/'))
   ?`<span class="clip-wrap"><video class="${cls}" src="${esc(m)}" ${poster?`poster="${esc(poster)}"`:''} controls playsinline preload="metadata"></video>${duration?`<span class="clip-dur">${fmtClipDur(duration)}</span>`:''}</span>`
-  :`<img class="${cls}" src="${m}" alt="">`;
+  :`<img decoding="async" class="${cls}" src="${m}" alt="">`;
 /* ===== Rich editors: lazy chunk (first-load weight) =====
    Display helpers stay here (post/wiki rendering uses them); the
    editor screens load on first openRichEditor. ED lives here so
@@ -9287,14 +9287,14 @@ function imagePostPhotosHtml(p){
   if(!list.length)return '';
   const blur=p.sensitive&&p.sensitive!=='none';
   return `${sensitiveWarningHtml(p)}<div class="image-post-photos ${blur?'sensitive-blur':''}" onclick="this.classList.remove('sensitive-blur')">
-    ${list.map((src,i)=>`<img src="${esc(src)}" alt="" loading="lazy" class="${p.imageFormat43&&i===0?'fmt43':''}">`).join('')}</div>`;
+    ${list.map((src,i)=>`<img decoding="async" src="${esc(src)}" alt="" loading="lazy" class="${p.imageFormat43&&i===0?'fmt43':''}">`).join('')}</div>`;
 }
 function blogPanelHtml(blocks,cover){
   let coverSkipped=false;
   return `<div class="blog-panel">${(blocks||[]).filter(b=>{
       if(b.type==='image'&&cover&&b.image===cover&&!coverSkipped){coverSkipped=true;return false;}
       return true;}).map(b=>b.type==='image'
-    ?`<figure class="blog-fig"><img src="${b.image}" alt="">${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:''}</figure>`
+    ?`<figure class="blog-fig"><img decoding="async" src="${b.image}" alt="">${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:''}</figure>`
     :`<p style="white-space:pre-wrap;margin:0 0 10px;color:${BLOG_DARK_INK[String(b.format.color||'').toLowerCase()]||esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px">${esc(b.text)}</p>`).join('')}</div>`;
 }
 let __editorChunkPromise=null;
@@ -10109,7 +10109,7 @@ function homeTabBodyHtml(c,preview){
       if(['en','es','pt','ru'].includes(c.official))return officialIntlGuidelinesHtml(c,preview);
       return `<div class="card"><h3 style="margin-bottom:7px">${icon('scales',18)} ${L('إرشادات','Guidelines','Directrices')} ${esc(commDisplayName(c))}</h3>
       <p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'')}</p>
-      ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
+      ${c.descriptionImage?`<img decoding="async" src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
       <h3 style="margin:12px 0 7px">${L('القوانين','Rules','Reglas')}</h3><p style="line-height:1.8;font-size:calc(12.5px*var(--fs,1))">${esc(c.rules||L('احترام جميع الأعضاء.','Respect all members.','Respeta a todos los miembros.'))}</p>
       ${leaderPowers(c)?`<button class="btn primary" style="margin-top:12px" onclick="openCommunityInfo(${c.id})">${L('تعديل الوصف والقوانين','Edit description & rules')}</button>`:''}</div>`;
     case 'quizzes':return `<h2 class="sec">${L('الاختبارات','Quizzes','Cuestionarios')}</h2>`
@@ -10152,7 +10152,7 @@ function homeTabBodyHtml(c,preview){
       ${c.joined?`<label class="btn primary block" style="width:calc(100% - 24px);margin:12px;text-align:center">${icon('upload',16)} ${L('رفع صورة للمجلد','Upload to folder','Subir al álbum')}
         <input type="file" accept="image/*" class="hidden" onchange="sharedUpload(${c.id},this)"></label>`:''}
       ${items.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px">
-        ${items.map(item=>`<div style="position:relative"><img src="${esc(item.url)}" alt="${esc(item.title||'')}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block">
+        ${items.map(item=>`<div style="position:relative"><img decoding="async" src="${esc(item.url)}" alt="${esc(item.title||'')}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block">
         ${item.title?`<div class="muted" dir="auto" style="font-size:calc(11px*var(--fs,1));padding:3px 2px">${esc(item.title)}</div>`:''}
         ${(item.by===(me&&me.id)||['agent','leader','curator'].includes(c.role))?`<button class="btn danger" style="position:absolute;top:5px;inset-inline-end:5px;padding:4px 8px" onclick="sharedDelete(${c.id},${item.id})">✕</button>`:''}
         </div>`).join('')}</div>`:''}
@@ -10297,7 +10297,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     <div class="comm-top-row">
       <button class="comm-top-back" title="${L('الخروج من المجتمع','Exit community')}" aria-label="${L('الخروج من المجتمع','Exit community')}" onclick="communityBack(${c.id})">${icon('back',32)}</button>
       <button class="comm-top-icon comm-refresh-btn" id="commRefreshBtn" title="${L('تحديث كل شي: المجتمع وأحدث نسخة من التطبيق','Refresh everything: the community and the latest app version')}" aria-label="${L('تحديث كل شي','Refresh everything')}" onclick="refreshCommunity(${c.id},this)">${icon('refresh',32)}</button>
-      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestPreviewPrompt()`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
+      <button class="comm-coins-capsule" title="${L('محفظتي','My Wallet')} — ${me?me.coins:0}" aria-label="${L('محفظتي','My Wallet')} ${me?me.coins:0}" onclick="${!me?`guestPreviewPrompt()`:preview?'openWallet()':`openWallet('community:${c.id}')`}"><img decoding="async" src="${RIYAL_COIN}" alt=""><span class="comm-coins-num">${me?me.coins:0}</span></button>
       <button class="comm-top-icon comm-store-ic" title="${L('المتجر','Store','Tienda','Loja','Магазин')}" aria-label="${L('المتجر','Store','Tienda','Loja','Магазин')}" onclick="${!me?`guestSetTab('store')`:preview?'renderStore()':`openCommunityStore(${c.id})`}">${icon('store',32)}</button>
       <button class="comm-top-icon" title="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" aria-label="${L('تنبيهات المجتمع','Community notifications','Notificaciones de la comunidad')}" onclick="${!me?`guestPreviewPrompt()`:preview?'openNotifications()':`openNotifications(${c.id})`}">${icon('bell',32)}${!preview?notifCountBadge(commData.unreadNotifications):''}</button>
     </div>
@@ -10812,7 +10812,7 @@ async function openCommunityInfo(id,transition=null){
    <div class="row"><button class="icon-btn" onclick="navBack()">‹</button><span class="grow"></span>
    ${(c.invitePermission!=='leaders'||leaderPowers(c))?`<button class="icon-btn" onclick="shareComm(${jsArg(c.slug)})">↗</button>`:''}
   <button class="icon-btn" aria-label="${L('خيارات المجتمع','Community options')}" onclick="communityInfoMenu(${c.id})">⋯</button></div>
-   <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img src="${c.logo}" alt="">`:commIcon(c,96)}</span>
+   <div class="row" style="margin-top:22px;align-items:flex-start"><span class="comm-card-logo" style="position:relative;top:auto;inset-inline-start:auto;width:96px;height:96px;display:inline-block">${c.logo?`<img decoding="async" src="${c.logo}" alt="">`:commIcon(c,96)}</span>
     <div class="grow"><h2 style="font-size:calc(21px*var(--fs,1))">${esc(commDisplayName(c))}</h2>
     <div class="row" style="margin:7px 0"><span class="chip">${L('النشاط','Activity','Actividad','Atividade','Активность')}</span><span>${bars}</span></div>
     <div style="font-size:calc(14px*var(--fs,1))">${c.members} ${lang==='ar'?arPlural(c.members,'عضو','عضوان','أعضاء','عضوًا'):L('أعضاء','Members','miembros','membros','участников')}</div>
@@ -10832,7 +10832,7 @@ async function openCommunityInfo(id,transition=null){
    ${c.previewable?`<button class="btn block" style="margin-top:10px;background:#0e7490" onclick="openCommunity(${c.id},null,false,'zoom')">${icon('eye',17)} ${L('معاينة المجتمع قبل الانضمام','Preview the community before joining')}</button>`:''}</div>
    <h2 class="sec" style="margin-inline:0">${L('الوصف','Description')}</h2>
    <p style="line-height:1.9;font-size:calc(13px*var(--fs,1));white-space:pre-wrap">${esc(c.description||'..')}</p>
-   ${c.descriptionImage?`<img src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
+   ${c.descriptionImage?`<img decoding="async" src="${esc(c.descriptionImage)}" alt="" style="width:100%;border-radius:8px;display:block;margin-top:10px">`:''}
    ${c.joined&&c.role!=='agent'?`<button class="btn block" style="margin-top:10px;background:#e5484d" onclick="leaveCommunityMembership(${c.id})">${L('مغادرة عضوية المجتمع','Leave community')}</button>`:''}
   </div>`;};
   applyCommunityTransition(transition,applyInfoView);
@@ -11014,7 +11014,7 @@ async function openDrawer(cid,prepareOnly=false){
      ${(()=>{const mine=(boot.myCommunities&&boot.myCommunities.length?boot.myCommunities:boot.communities.filter(x=>x.joined&&!x.archived)).slice();if(c.joined&&!mine.some(x=>x.id===c.id))mine.push(c);return mine.map(x=>`<button type="button" class="ric ${x.saudi?'sadu':''} ${x.id===c.id?'current':''}" title="${esc(commDisplayName(x))}" aria-label="${esc(commDisplayName(x))}" aria-current="${x.id===c.id?'true':'false'}" style="${x.saudi||x.official||x.logo?'':`background:${esc(x.color)}`}" onclick="closeDrawer();openCommunity(${x.id},null,false,'slide')">${x.saudi&&!x.logo?saudiIcon(42):x.official||x.logo?commIcon(x,42):commIconInner(x,42)}</button>`).join('');})()}
    </div>
    <div class="drawer-main ${c.saudi&&!c.themeSecondaryBg&&!c.sideBanner?'sadu':''}" style="${c.themeSecondaryBg||c.sideBanner?`background-image:linear-gradient(180deg,#120d2e59,#120d2eb3),url(${c.themeSecondaryBg||c.sideBanner});background-size:100% 100%;background-position:center`:c.saudi?'':c.official?`background:linear-gradient(180deg,${commThemeColor(c)},${commThemeDark(c)})`:`background:linear-gradient(180deg,${esc(c.color)},${esc(c.themeGradient||'#120d2e')})`}">
-     <div style="position:relative;display:flex;justify-content:center;align-items:center;min-height:40px;margin-bottom:8px">${c.headerLogo?`<img src="${esc(c.headerLogo)}" alt="" title="${L('معلومات المجتمع','Community info')}" onclick="closeDrawer();openCommunityInfo(${c.id})" style="cursor:pointer;display:block;max-width:min(200px,62%);max-height:40px;object-fit:contain;filter:drop-shadow(0 2px 8px #000a)">`:''}
+     <div style="position:relative;display:flex;justify-content:center;align-items:center;min-height:40px;margin-bottom:8px">${c.headerLogo?`<img decoding="async" src="${esc(c.headerLogo)}" alt="" title="${L('معلومات المجتمع','Community info')}" onclick="closeDrawer();openCommunityInfo(${c.id})" style="cursor:pointer;display:block;max-width:min(200px,62%);max-height:40px;object-fit:contain;filter:drop-shadow(0 2px 8px #000a)">`:''}
      <button class="icon-btn search-plain-btn" title="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" aria-label="${L('بحث داخل المجتمع','Search in community','Buscar en la comunidad')}" style="color:#fff;position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%)" onclick="closeDrawer();openSearch(${c.id})"><svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>
      <button type="button" class="drawer-profile-btn" data-drawer-profile aria-label="${L('بروفايلي في هذا المجتمع','My profile in this community')}" title="${L('بروفايلي في هذا المجتمع','My profile in this community')}" onclick="closeDrawer();openMemberProfile(${c.id},${me.id})">${avatar(myM||me,84,'margin:0 auto')}
        <span style="display:block;font-size:calc(14px*var(--fs,1));font-weight:800;margin-top:7px">${esc((myM&&myM.localName)||me.name)}</span></button>
@@ -11249,7 +11249,7 @@ function mcListHtml(rooms,dms,cid,showCommunity,groups){
 function aiBotCardHtml(cid){
   if(!(boot&&boot.aiBot))return '';
   return `<button data-search="Ai Ruckus جوجو ذكاء اصطناعي jojo ai" onclick="openDM(${boot.aiBot.id}${cid?`,{cid:${cid}}`:''})" style="display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:4px 12px 12px;padding:12px;border-radius:8px;border:1px solid var(--at-border,#ffffff22);background:var(--at-surface2,#241a4d);color:var(--at-text,#fff);cursor:pointer;text-align:start;font:inherit">
-    <img src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
+    <img decoding="async" src="${esc(boot.aiBot.avatar||'')}" alt="" style="width:48px;height:48px;object-fit:contain;flex:none">
     <span style="flex:1;min-width:0"><b style="font-size:16px">${esc(boot.aiBot.name)}</b><br>
     <span style="color:var(--at-muted,#b9b0d8);font-size:13px">${L('مساعد ذكاء اصطناعي — سولف معه خاص أو منشنه بالشات','AI assistant — DM it or @mention it in chat','Asistente de IA — escríbele o menciónalo en el chat')}</span></span>
     ${icon('chev',18)}</button>`;
@@ -11462,7 +11462,7 @@ async function openChattingNow(cid){
       const cur=document.getElementById('chattingNowSheet');
       if(cur&&$('#sheetWrap').classList.contains('open'))cur.innerHTML=chattingNowHtml(cid,nd);
     }catch(e){}
-  },10000);
+  },15000);
 }
 /* «يشوفون منشورات الآن» (approved preview): from the online strip's
    purple card — members-viewing strip, then post cards with how many
@@ -11500,7 +11500,7 @@ async function openViewingNow(cid){
       const cur=document.getElementById('viewingNowSheet');
       if(cur&&$('#sheetWrap').classList.contains('open'))cur.innerHTML=viewingNowHtml(cid,nd);
     }catch(e){}
-  },10000);
+  },15000);
 }
 let chatFilter='all';
 function mcSetFilter(f){chatFilter=f;renderChats();}
@@ -11857,7 +11857,7 @@ function hostDonationDate(ts){
 }
 function renderHostReceivedDonations(stateHtml){
   openSheet(`<div class="host-donations-handle"></div>
-    <div class="host-donations-head"><img src="${RIYAL_COIN}" alt="">
+    <div class="host-donations-head"><img decoding="async" src="${RIYAL_COIN}" alt="">
       <div><h3>${L('تبرعات هذا الشات','Donations in this chat','Donaciones de este chat')}</h3>
       <p>${L('التبرعات اللي جتك في هذا الشات بس، الأحدث أولًا','Only donations you received in this chat, newest first','Solo las donaciones que recibiste en este chat, de la más reciente a la más antigua')}</p></div>
       <button type="button" class="host-donations-close" aria-label="${L('إغلاق','Close','Cerrar')}" onclick="closeSheet()">${icon('x',18)}</button>
@@ -11878,18 +11878,18 @@ async function openHostReceivedDonations(roomId,cid){
         <div class="host-donation-main"><div class="host-donation-name" dir="auto">${esc(memberDisplayName(donor)||L('عضو','Member','Miembro'))}</div>
         ${meta?`<div class="host-donation-meta" dir="auto">${esc(meta)}</div>`:''}
         ${x.message?`<div class="host-donation-message" dir="auto">“${esc(x.message)}”</div>`:''}</div>
-        <div class="host-donation-amount"><img src="${RIYAL_COIN}" alt="">+${num(x.amount)}</div></div>`;
+        <div class="host-donation-amount"><img decoding="async" src="${RIYAL_COIN}" alt="">+${num(x.amount)}</div></div>`;
     }).join('');
     renderHostReceivedDonations(`
       <div class="host-donations-summary">
-        <div class="host-donations-total"><img src="${RIYAL_COIN}" alt="">${num(d.totalReceived)}</div>
+        <div class="host-donations-total"><img decoding="async" src="${RIYAL_COIN}" alt="">${num(d.totalReceived)}</div>
         <small>${L('مجموع اللي وصلك من هذا الشات','Total received from this chat','Total recibido de este chat')}</small>
         <div class="host-donations-stats">
           <div class="host-donations-stat"><b>${num(d.donationCount)}</b><span>${L('تبرع','Donations','Donaciones')}</span></div>
           <div class="host-donations-stat"><b>${num(d.donorCount)}</b><span>${L('متبرع','Donors','Donantes')}</span></div>
         </div>
       </div>
-      ${rows||`<div class="host-donations-empty"><img src="${RIYAL_COIN}" alt=""><div>${L('لسا ما جاك أي تبرع في هذا الشات','No donations in this chat yet','Aún no hay donaciones en este chat')}</div></div>`}
+      ${rows||`<div class="host-donations-empty"><img decoding="async" src="${RIYAL_COIN}" alt=""><div>${L('لسا ما جاك أي تبرع في هذا الشات','No donations in this chat yet','Aún no hay donaciones en este chat')}</div></div>`}
       <div class="host-donations-note">${L('المبلغ الظاهر هو اللي وصلك فعليًا بعد حصة المجتمع إن وجدت.','Amounts shown are what actually reached you after any community share.','Los importes son lo que recibiste después de la parte de la comunidad, si la hubo.')}</div>`);
   }catch(e){
     if(req!==hostReceivedDonationsReq)return;
@@ -11914,7 +11914,7 @@ function showHostDonationFx(m){
     const left=Math.random()*100,delay=(Math.random()*.9).toFixed(2),dur=(1.6+Math.random()*1.4).toFixed(2);
     if(i%3===2)bits+='<i style="left:'+left+'%;animation-delay:'+delay+'s;animation-duration:'+dur+'s"></i>';
     else{const size=22+Math.round(Math.random()*20);
-      bits+='<img src="'+RIYAL_COIN+'" alt="" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-delay:'+delay+'s;animation-duration:'+dur+'s">';}
+      bits+='<img decoding="async" src="'+RIYAL_COIN+'" alt="" style="left:'+left+'%;width:'+size+'px;height:'+size+'px;animation-delay:'+delay+'s;animation-duration:'+dur+'s">';}
   }
   rain.innerHTML=bits;document.body.appendChild(rain);
   if(navigator.vibrate)navigator.vibrate(30);
@@ -12129,7 +12129,7 @@ async function openRoom(roomId,cid,highlightId=null){
       <button class="chat-head-btn" onclick="navBack()" title="${L('خروج','Exit')}" aria-label="${L('خروج','Exit')}">${icon('x',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div></div>
       <button class="chat-head-btn" onclick="openRoomSearch(${roomId},${cid})" title="${L('بحث في الشات','Search in chat')}" aria-label="${L('بحث في الشات','Search in chat')}">${icon('search',24)}</button>
-      ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img src="${RIYAL_COIN}" alt=""></button>`:''}
+      ${r.joined&&r.canPost!==false&&(r.hostId===me.id||(r.propsEnabled!==false&&(!r.host||r.host.donationCoinVisible!==false)))?`<button class="chat-head-coin" title="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" aria-label="${r.hostId===me.id?L('التبرعات اللي وصلتك','Donations you received','Donaciones recibidas'):L('تبرع','Donate','Donar')}" onclick="openHostDonate(${roomId},${cid})"><img decoding="async" src="${RIYAL_COIN}" alt=""></button>`:''}
       <button class="chat-head-btn" onclick="openRoomInfo(${roomId},${cid})" title="${L('إعدادات الشات','Chat settings')}" aria-label="${L('إعدادات الشات','Chat settings')}">${icon('settings',24)}</button>
     </div>
     <div id="roomFakeAdBar">${fakeAdChatBarHtml(r)}</div>
@@ -12247,13 +12247,13 @@ function storyMiniHtmlInner(story){
     const it=story.items[i];
     let media='';
     if(it&&it.type==='video')
-      media=it.poster?`<img src="${esc(it.poster)}" alt="" loading="lazy" style="filter:${f}" onerror="storyImgError(this)">`
+      media=it.poster?`<img decoding="async" src="${esc(it.poster)}" alt="" loading="lazy" style="filter:${f}" onerror="storyImgError(this)">`
         :`<video src="${esc(it.src)}" muted playsinline preload="metadata" style="filter:${f}"></video>`;
     else if(it){
       const fit=it.fit&&isFinite(it.fit.x)&&isFinite(it.fit.y)?it.fit:null;
       const pos=fit?`object-position:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`
         +(fit.s>1?`transform:scale(${Math.min(4,fit.s)});transform-origin:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`:''):'';
-      media=`<img src="${esc(it.src)}" alt="" loading="lazy" style="filter:${f};${pos}" onerror="storyImgError(this)">`;
+      media=`<img decoding="async" src="${esc(it.src)}" alt="" loading="lazy" style="filter:${f};${pos}" onerror="storyImgError(this)">`;
     }
     return `<span class="story-grid-cell${storyFilterClass(story.filter)}" style="grid-area:${a}">${media}</span>`;
   }).join('');
@@ -12272,7 +12272,7 @@ function storyReplyHtml(m,mine){
   let mini='';try{mini=r.story?storyMiniHtml(r.story):'';}catch(e){mini='';}
   const preview=r.expired||(!mini&&!r.image)
     ?`<span class="story-reply-preview expired">${L('انتهى الستوري','Story expired','Historia caducada','Story expirado','Стори истекло')}</span>`
-    :`<span class="story-reply-preview" role="button" tabindex="0" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')}" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}">${mini||`<img src="${esc(r.image)}" alt="" loading="lazy">`}</span>`;
+    :`<span class="story-reply-preview" role="button" tabindex="0" onclick="event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openRuckusLink(location.origin+'/#story/${r.userId}/${r.storyId}')}" aria-label="${L('مشاهدة الستوري','View story','Ver historia','Ver story','Смотреть стори')}">${mini||`<img decoding="async" src="${esc(r.image)}" alt="" loading="lazy">`}</span>`;
   const user=r.username?`<span class="story-preview-user" dir="ltr">@${esc(String(r.username).replace(/^@/,''))}</span>`:'';
   return `<span class="story-reply-title" dir="auto"><span>${esc(title)}</span>${user}</span>${preview}`;
 }
@@ -12320,7 +12320,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   const content=m.type==='sticker'?`<div class="sticker-msg" data-sticker-msg="${m.id}" title="${esc(stickerObj?stickerObj.label:m.body)}">${m.image?stickerArt({custom:true,image:m.image,label:m.body},128):stickerObj?stickerArt(stickerObj,96):esc(m.body)}</div>`
     :m.type==='album'&&Array.isArray(m.images)&&m.images.length?`<div class="chat-album n${Math.min(m.images.length,4)}">${m.images.map(src=>`<img draggable="false" loading="lazy" decoding="async" src="${src}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">`).join('')}</div>`
     :m.type==='video'&&m.video?`<div class="chat-clip">${mediaHtml(m.video.url,'chat-video',m.video.poster,m.video.duration)}</div>`
-    :m.type==='image'&&m.image?`<div><img class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
+    :m.type==='image'&&m.image?`<div><img decoding="async" class="chat-image ${m.aiGenerated?'ai-generated':''}" draggable="false" loading="lazy" decoding="async" src="${m.image}" alt="${L('صورة مرسلة','Sent photo')}" title="${L('عرض الصورة كاملة','View full photo')}" onclick="event.stopPropagation();openChatImage(this)">${m.body&&m.body!=='صورة'?`<div class="chat-image-caption" dir="auto">${esc(m.body)}</div>`:''}</div>`
     :m.type==='view-once'?viewOnceHtml(m)
     :m.type==='poll'&&m.poll?chatPollHtml(m)
     :m.type==='game'&&m.gameCard?chatGameHtml(m)
@@ -12367,7 +12367,7 @@ function openChatImage(img){
   const v=document.createElement('div');
   v.className='chat-image-viewer';v.id='chatImageViewer';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');
   v.setAttribute('aria-label',L('صورة كاملة','Full photo'));
-  v.innerHTML=`<button class="chat-image-close" aria-label="${L('إغلاق','Close')}">${icon('x',24)}</button><img src="${src}" alt="${L('صورة مرسلة','Sent photo')}">`;
+  v.innerHTML=`<button class="chat-image-close" aria-label="${L('إغلاق','Close')}">${icon('x',24)}</button><img decoding="async" src="${src}" alt="${L('صورة مرسلة','Sent photo')}">`;
   v.addEventListener('click',closeChatImage);
   document.body.appendChild(v);
   document.addEventListener('keydown',chatImageEsc);
@@ -12387,7 +12387,7 @@ function emojiTextHtml(html){return html;}
 const STICKER_FACES=['smile','grin','wink','cool','shy','think','tongue','laugh','rofl','sweat','xd','party','love','kiss','hug','sad','cry','tear','plead','tired','sigh','angry','steam','wow','shock','sleep','calm','yawn'];
 function stickerArt(st,size=72){
   if(!st)return '';
-  if(st.custom&&st.image)return `<img class="custom-sticker-img" draggable="false" src="${st.image}" alt="${esc(st.label||'ملصق')}" loading="lazy" decoding="async" style="width:${size}px;height:${size}px">`;
+  if(st.custom&&st.image)return `<img decoding="async" class="custom-sticker-img" draggable="false" src="${st.image}" alt="${esc(st.label||'ملصق')}" loading="lazy" decoding="async" style="width:${size}px;height:${size}px">`;
   const bg=st.bg||'#ffd93b',fg=st.fg||'#7a4a00',art=st.art||'smile';
   if(art.startsWith('tw:'))return nativeEmoji(art.slice(3),size,st.label||'');
   if(art==='sadu')return `<span class="sticker-art sadu" style="width:${size}px;height:${size}px;border-radius:${size*.24}px;display:inline-flex;align-items:center;justify-content:center;color:#f3e2c7">${icon('palm',Math.round(size*.62))}</span>`;
@@ -12755,7 +12755,7 @@ async function openChatGameTableById(tableId){
 function openChatGameTable(t){
   t={...t,id:t.id||t.tableId};
   if(chatGameTablePoll){clearInterval(chatGameTablePoll);chatGameTablePoll=null;}
-  const seat=(name,avatar,sub,empty)=>`<div class="gt-seat"><div class="gt-disc">${avatar?`<img src="${esc(avatar)}" alt="">`:empty?'+':esc((name||'؟').slice(0,1))}</div><b dir="auto">${esc(name||'')}</b><small>${sub}</small></div>`;
+  const seat=(name,avatar,sub,empty)=>`<div class="gt-seat"><div class="gt-disc">${avatar?`<img decoding="async" src="${esc(avatar)}" alt="">`:empty?'+':esc((name||'؟').slice(0,1))}</div><b dir="auto">${esc(name||'')}</b><small>${sub}</small></div>`;
   const render=tb=>{
     const waiting=tb.status==='waiting';
     openSheet(`<h3 style="margin:2px 2px 4px" dir="auto">${esc(gameDisplayName(tb.game,tb.gameName||''))}</h3>
@@ -12894,7 +12894,7 @@ async function openViewOnce(mId){
   const v=document.createElement('div');v.className='vo-viewer';v.id='voViewer';
   v.innerHTML=`<button class="vo-close" aria-label="${L('إغلاق','Close')}">✕</button>`
     +(d.kind==='video'?`<video src="${d.media}" controls autoplay playsinline></video>`
-      :`<img src="${d.media}" alt="">`)
+      :`<img decoding="async" src="${d.media}" alt="">`)
     +`<div class="vo-tag">① ${L('عرض مرة واحدة','View once','Una vista')}</div>`;
   const close=()=>{
     v.remove();document.removeEventListener('keydown',esc);
@@ -13500,7 +13500,7 @@ async function openDmSettings(userId,cid=null){
       ${chip(o,memberDisplayName(o),`openChatProfile(${o.id},${cid||'null'})`)}
       <button class="room-member-chip" onclick="dmSettingsPlus(${userId},${cid||'null'})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('إضافة','Add')}</span></button>
     </div>
-    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),nameTextHtml(o),'renameAiBot('+userId+','+(cid||'null')+')')}${row('image',L('صورة البوت عندك','Bot picture for you'),'', 'changeAiBotAvatar('+userId+','+(cid||'null')+')','<img src="'+esc(o.avatar||'')+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%">')}</div>`:''}
+    ${o.isAiBot?`<div class="room-set-group">${row('edit',L('اسم البوت عندك','Bot name for you'),nameTextHtml(o),'renameAiBot('+userId+','+(cid||'null')+')')}${row('image',L('صورة البوت عندك','Bot picture for you'),'', 'changeAiBotAvatar('+userId+','+(cid||'null')+')','<img decoding="async" src="'+esc(o.avatar||'')+'" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:50%">')}</div>`:''}
     <div class="room-set-group">
       ${row('search',L('بحث في الشات','Search in chat'),'','openDmSearch('+userId+','+(cid||'null')+')')}
       ${row('star',L('الرسائل المفضلة','Favorite messages'),'','openDmFavMessages('+userId+','+(cid||'null')+')')}
@@ -13541,7 +13541,7 @@ function changeAiBotAvatar(userId,cid){
   const cur=(boot&&boot.aiBot&&boot.aiBot.customAvatar)||'';
   openSheet(`<h3>${icon('image',18)} ${L('صورة البوت عندك','Bot picture for you')}</h3>
     <p style="color:#666;font-size:14px;margin:4px 0 12px">${L('اختر صورة للبوت، تظهر عندك بس بدل الروبوت','Pick a picture for the bot — only you see it instead of the robot')}</p>
-    <div style="text-align:center;margin:8px 0"><img src="${esc((boot&&boot.aiBot&&boot.aiBot.avatar)||'/ai-robot.png?v=1')}" alt="" style="max-width:120px;max-height:120px;width:auto;height:auto;object-fit:contain;background:transparent"></div>
+    <div style="text-align:center;margin:8px 0"><img decoding="async" src="${esc((boot&&boot.aiBot&&boot.aiBot.avatar)||'/ai-robot.png?v=1')}" alt="" style="max-width:120px;max-height:120px;width:auto;height:auto;object-fit:contain;background:transparent"></div>
     <button class="btn block" onclick="pickAiBotAvatar(${userId},${cid||'null'})">${L('اختيار صورة','Choose picture')}</button>
     ${cur?`<button class="btn block" style="margin-top:10px;background:#f3f4f6;color:#111" onclick="saveAiBotAvatar(${userId},${cid||'null'},'')">${L('رجّع الروبوت','Back to the robot')}</button>`:''}`);
 }
@@ -14119,7 +14119,7 @@ function scrThumbHtml(item){
   const yt=scrYtId(item.url);
   const thumb=item.thumbnail||(yt?'https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg':'');
   const audio=(item.kind||'').includes('music')||(item.kind||'').includes('audio')||item.kind==='soundcloud';
-  return `<span class="scr-thumb">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy">`:icon(audio?'music':'video',30)}${item.duration?`<span class="scr-dur">${scrFmtDur(item.duration)}</span>`:''}</span>`;
+  return `<span class="scr-thumb">${thumb?`<img decoding="async" src="${esc(thumb)}" alt="" loading="lazy">`:icon(audio?'music':'video',30)}${item.duration?`<span class="scr-dur">${scrFmtDur(item.duration)}</span>`:''}</span>`;
 }
 function openScreenQueueCreate(ctx){
   scrState={mode:'create',ctx:ctx||{},liveId:null,queue:[],view:'list',results:[],query:'',error:'',currentIndex:0,readonly:false};
@@ -14971,7 +14971,7 @@ async function scrInvite(cid){
     <h3>${L('دعوة','Invite')}</h3></div>
     <button class="scr-invite-all" onclick="scrInviteAll(${cid})">${icon('user-plus',20)} ${L('دعوة أعضاء آخرين للانضمام','Invite other members to join')}</button>
     <div id="scrInviteList"><p class="muted" style="text-align:center;padding:18px;color:#ffffff99">…</p></div>
-    ${thumb?`<span class="scr-mini"><img src="${esc(thumb)}" alt=""></span>`:''}
+    ${thumb?`<span class="scr-mini"><img decoding="async" src="${esc(thumb)}" alt=""></span>`:''}
   </div>`);
   try{
     const comm=await api('/api/communities/'+(cid||l.communityId));
@@ -15779,7 +15779,7 @@ function streakLabel(n){
   return `سلسلة ${n} يومًا`;
 }
 function profile2Ribbons(streak,coins,walletAction,donateAction){
-  return `<div class="profile2-ribbons-start">${donateAction?`<button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="${donateAction}"><img src="${RIYAL_COIN}" alt=""></button>`:''}
+  return `<div class="profile2-ribbons-start">${donateAction?`<button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="${donateAction}"><img decoding="async" src="${RIYAL_COIN}" alt=""></button>`:''}
     <div class="streak-ribbon" title="${L('سلسلة الحضور','Check-in streak')}">${icon('trophy',16)}<span>${streakLabel(streak)}</span></div></div>
     ${walletAction?`<div class="coins-ribbon" role="button" tabindex="0" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('${walletAction}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openWallet('${walletAction}')}"><span class="coin-ic">${icon('coins',18)}</span><span>${coins||0}</span></div>`:''}`;
 }
@@ -15839,7 +15839,7 @@ function profileMusicCard({music,song,isMe,cid}){
   }
   const playable=!!(song.streamUrl||song.source==='spotify');
   return `<div class="music-card has-song">
-    ${song.artwork?`<img class="music-art" src="${esc(song.artwork)}" alt="">`:`<span class="music-ic">${musicNoteIcon()}</span>`}
+    ${song.artwork?`<img decoding="async" class="music-art" src="${esc(song.artwork)}" alt="">`:`<span class="music-ic">${musicNoteIcon()}</span>`}
     <span class="music-main"><b>${esc(song.title)}</b>
       <span>${esc([song.artist,songSourceLabel(song)].filter(Boolean).join(' • '))}</span>
       ${song.source==='spotify'?`<span>${L('اضغط تشغيل لفتح مشغّل Spotify الرسمي','Tap play to open the official Spotify player','Toca reproducir para abrir el reproductor oficial de Spotify','Toque em tocar para abrir o player oficial do Spotify','Нажмите воспроизведение, чтобы открыть официальный плеер Spotify')}</span>`:playable?`<span class="song-progress"><i data-song-progress></i></span><span class="song-time" data-song-time>0:00 / ${fmtSongTime(song.duration)}</span>`:''}
@@ -16958,7 +16958,7 @@ function supportTicketHtml(t){
       <span class="rk-ticket-meta" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${supportTypeLabel(t.type)} - ${notifRelTime(t.createdAt)}</span><span class="rk-ticket-chev" aria-hidden="true">⌄</span></span>
     </button>
     ${open?`${t.details?`<div class="rk-ticket-details"><b>${t.type==='banner'?L('نص الطلب','Request text','Texto de la solicitud','Texto do pedido','Текст заявки'):L('تفاصيل البلاغ','Report details','Detalles del reporte')}</b><span data-no-i18n>${esc(t.details)}</span></div>`:''}
-    ${t.image?`<img class="rk-ticket-img" src="${esc(t.image)}" alt="">`:''}
+    ${t.image?`<img decoding="async" class="rk-ticket-img" src="${esc(t.image)}" alt="">`:''}
     ${t.reply?`<div class="rk-reply"><b>${L('رد','Reply from','Respuesta de')} <span data-no-i18n>${esc(t.repliedByName||L('فريق الدعم','Support','Soporte'))}</span> - ${L('فريق','Team','Equipo')} Ruckus</b><div class="rk-reply-text" data-no-i18n>${esc(t.reply)}</div></div>`:''}`:''}
   </div>`;
 }
@@ -17101,7 +17101,7 @@ function renderSupportPage(){
   const st=supportState;if(!st)return;
   const inList=!!(me&&st.view==='list'&&!st.sent);
   const head=`<div class="rk-support-head">
-    <img src="/icon-192.png?v=ruckus1" alt="Ruckus">
+    <img decoding="async" src="/icon-192.png?v=ruckus1" alt="Ruckus">
     <div class="rk-titles"><h1>${(st.sent||inList)?L('بلاغاتي','My reports','Mis reportes'):st.type==='banner'?L('طلب عرض بانر','Banner request','Solicitud de banner','Pedido de banner','Заявка на баннер'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</h1>
     <div class="rk-sub">${st.type==='banner'&&!st.sent&&!inList?L('بانر مجتمعك في صفحة استكشف','Your community banner on Explore','El banner de tu comunidad en Explorar','O banner da sua comunidade no Explorar','Баннер вашего сообщества в обзоре'):L('تواصل معنا وبلاغ','Contact us & report','Contacto y reportes')}</div></div>
     <button type="button" class="rk-support-back" aria-label="${L('رجوع','Back','Atrás')}" onclick="supportBack()">${icon('back',22)}</button></div>`;
@@ -17138,7 +17138,7 @@ function renderSupportPage(){
       ${st.type==='banner'?`
       <label>${L('ملف البانر','Banner file','Archivo del banner','Arquivo do banner','Файл баннера')}</label>
       <div class="support-banner-box">
-        <div class="sb-img">${st.image?`<img src="${esc(st.image)}" alt="">`:L('لا بانر بعد','No banner yet','Sin banner aún','Sem banner ainda','Баннера пока нет')}</div>
+        <div class="sb-img">${st.image?`<img decoding="async" src="${esc(st.image)}" alt="">`:L('لا بانر بعد','No banner yet','Sin banner aún','Sem banner ainda','Баннера пока нет')}</div>
         <div class="sb-bar"><span>${st.image?L('انرفع البانر','Banner uploaded','Banner subido','Banner enviado','Баннер загружен'):L('ارفع بانر مجتمعك','Upload your community banner','Sube el banner de tu comunidad','Envie o banner da sua comunidade','Загрузите баннер сообщества')}</span>
         <button type="button" onclick="supportPickBanner()">${st.image?L('تغيير','Change','Cambiar','Trocar','Заменить'):L('رفع','Upload','Subir','Enviar','Загрузить')}</button></div>
       </div>
@@ -17161,7 +17161,7 @@ function renderSupportPage(){
       <label for="supDetails">${L('التفاصيل','Details','Detalles')}</label>
       <textarea id="supDetails" maxlength="1000" data-no-i18n placeholder="${supportExample(st.type,'details')}">${esc(st.details)}</textarea>
       <label>${L('صورة (اختياري)','Screenshot (optional)','Captura (opcional)')}</label>
-      ${st.image?`<div class="support-attach"><img src="${esc(st.image)}" alt="">
+      ${st.image?`<div class="support-attach"><img decoding="async" src="${esc(st.image)}" alt="">
           <span class="grow"><b>${L('انرفقت الصورة','Screenshot attached','Captura adjunta')}</b><br>
           <span class="muted">${L('لقطة شاشة تساعدنا نفهم أسرع','A screenshot helps us understand faster','Una captura nos ayuda a entender más rápido')}</span></span>
           <button type="button" class="btn" onclick="supportRemoveImage()">${L('إزالة','Remove','Quitar')}</button></div>`
@@ -17276,7 +17276,7 @@ function sdStatusChip(t){
 }
 function sdAvatar(t){
   const u=t.user||{};const initial=esc((u.name||'؟').trim().charAt(0)||'؟');
-  return u.avatar?`<img src="${esc(u.avatar)}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none">`
+  return u.avatar?`<img decoding="async" src="${esc(u.avatar)}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none">`
     :`<span style="width:44px;height:44px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;flex:none">${initial}</span>`;
 }
 function sdWhen(ts){
@@ -17426,7 +17426,7 @@ function showSupportAlert(a){
     <div class="sd-alert-icon">${icon('headphones',48,'#ffffff')}</div>
     <h3 style="margin:12px 0 4px;font-size:20px">${L('طلب دعم فني حقيقي','Real support request','Solicitud de soporte real')}</h3>
     <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0">
-      ${u.avatar?`<img src="${esc(u.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">`
+      ${u.avatar?`<img decoding="async" src="${esc(u.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">`
         :`<span style="width:40px;height:40px;border-radius:50%;background:#ec4899;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px">${esc((u.name||'؟').trim().charAt(0)||'؟')}</span>`}
       <span style="text-align:start"><b>${esc(u.name||'')}</b><br>
       <span class="muted" style="font-size:12px" dir="ltr">${esc(u.username||'')}</span></span>
@@ -17464,7 +17464,7 @@ async function claimSupportAlert(){
     toast(e.message||'صار خطأ');setTimeout(pollSupportAlerts,600);
   }
 }
-setInterval(pollSupportAlerts,8000);
+setInterval(pollSupportAlerts,15000);
 setTimeout(pollSupportAlerts,2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollSupportAlerts();});
 function globalProfileMenu(uid){
@@ -17915,7 +17915,7 @@ function renderOtherProfilePhoto(){
     const price=me.plus&&item.plusPrice!==undefined?item.plusPrice:item.price;
     card=`<div class="other-photo-card">
       <div class="other-photo-price"><span>${L('سعر الإطار','Frame price','Precio del marco')}</span>
-        <span class="amount">${price<item.price?`<span class="old">${item.price}</span>`:''}<img src="${RIYAL_COIN}" alt="">${price}</span></div>
+        <span class="amount">${price<item.price?`<span class="old">${item.price}</span>`:''}<img decoding="async" src="${RIYAL_COIN}" alt="">${price}</span></div>
       <button type="button" class="other-photo-buy" ${equipped?'disabled':''} onclick="buyOtherPhotoFrame()">${equipped?'✓ '+L('مجهّز عندك','Equipped','Equipado'):owned?L('تجهيز الإطار','Equip frame','Equipar marco'):L('شراء الإطار','Buy frame','Comprar marco')}</button>
     </div>
     <p class="other-photo-note">${L('يُضاف الإطار لمجموعتك وتقدر تجهّزه من بروفايلك','The frame is added to your collection and you can equip it from your profile','El marco se añade a tu colección y puedes equiparlo desde tu perfil')}</p>`;
@@ -17956,7 +17956,7 @@ async function openProfileCard(scope,cid,uid,white){
       fileName:'saudimino-'+safe+'.png',name:data.name};
     const canShare=!!(navigator.canShare&&navigator.share);
     openSheet(`<h3>${profileCardTitle(uid)}</h3>
-      <img class="profile-card-preview" src="${profileCardState.url}" alt="${esc(L('بطاقة بروفايل ','Profile card of ','Tarjeta de perfil de ')+data.name)}">
+      <img decoding="async" class="profile-card-preview" src="${profileCardState.url}" alt="${esc(L('بطاقة بروفايل ','Profile card of ','Tarjeta de perfil de ')+data.name)}">
       <div class="profile-card-actions">
         <a class="btn primary" href="${profileCardState.url}" download="${esc(profileCardState.fileName)}">${icon('download',18)} ${L('تحميل PNG','Download PNG')}</a>
         ${canShare?`<button class="btn" onclick="shareProfileCard()">${icon('share',18)} ${L('مشاركة','Share')}</button>`:''}
@@ -18019,7 +18019,7 @@ async function openGlobalProfile(uid,opts={}){
   view.innerHTML=`<div class="gp-page">
     <div class="gp-topbar">
       <button class="gp-icon-btn gp-back" aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button>
-      ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('global:${uid}')"><img src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
+      ${isMe?`<button class="gp-coins" title="${L('محفظتي','My Wallet')}" aria-label="${L('فتح محفظة العملات','Open coin wallet','Abrir billetera')}" onclick="openWallet('global:${uid}')"><img decoding="async" src="${RIYAL_COIN}" alt="">${u.coins||0}</button>`:''}
       <button class="gp-icon-btn" aria-label="${L('مشاركة البروفايل','Share profile')}" title="${L('مشاركة البروفايل','Share profile')}" onclick="copyGlobalProfileLink(${uid})">${icon('share',25)}</button>
       ${isMe?`<button class="gp-icon-btn" data-app-settings aria-label="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" title="${L('إعدادات التطبيق','App settings','Ajustes de la app')}" onclick="openAppSettings()">${icon('settings',25)}</button>`:''}
       ${!isMe&&!official?(u.online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:u.lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(u.lastSeenAt)}</span>`:''):''}
@@ -18042,7 +18042,7 @@ async function openGlobalProfile(uid,opts={}){
               ${profileFollowBtn(u,`openGlobalProfile(${u.id},{keepScroll:true})`)}
               ${isRuckusOfficialUser(u)?'':`<button class="profile2-message" onclick="openDM(${u.id},null)">${icon('chat',18)} ${L('رسالة','Message')}</button>`}
             </div>
-            ${!official&&gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
+            ${!official&&gp.donationCoinVisible!==false?`<div class="gp-donate-row"><button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="openDonate(${uid},null)"><img decoding="async" src="${RIYAL_COIN}" alt=""></button></div>`:''}`}
         ${!official&&gp.inviteCountVisible===true?`<div style="margin-top:10px"><span class="badge-chip">${icon('users',16)} ${gp.inviteCount||0} ${L('دعوة','invites','invitaciones')}</span></div>`:''}
         ${official?'':`<div class="gp-bio"><h3>${L('النبذة','BIO','BIO','BIO','О СЕБЕ')}</h3>
           ${isMe?`<button type="button" class="bio-tap" style="${profileFontCss(gp.font)}" onclick="openGlobalProfileEditor('gpe-bio')" aria-label="${L('تعديل النبذة','Edit bio')}">${gp.bio?esc(gp.bio):L('اضغط هنا لإضافة نبذتك!','Tap here to add your bio!')}</button>`
@@ -18150,7 +18150,7 @@ function upeRemoveImage(scope,field,i){upeState(scope).draft[field].splice(i,1);
 function upeImagesSheet(scope,field,max,title){
   const d=upeState(scope).draft,arr=d[field]||[];
   return `<h3>${title}</h3><p class="upe-sheet-sub">${arr.length} / ${max}</p>
-   <div class="upe-card pad"><div class="pe-gallery">${arr.map((g,i)=>`<span><img src="${esc(g)}" alt=""><button type="button" aria-label="${L('حذف','Delete','Eliminar')}" onclick="upeRemoveImage('${scope}','${field}',${i})">✕</button></span>`).join('')}
+   <div class="upe-card pad"><div class="pe-gallery">${arr.map((g,i)=>`<span><img decoding="async" src="${esc(g)}" alt=""><button type="button" aria-label="${L('حذف','Delete','Eliminar')}" onclick="upeRemoveImage('${scope}','${field}',${i})">✕</button></span>`).join('')}
    ${arr.length<max?`<label class="pe-gal-add" aria-label="${L('إضافة صورة','Add image','Añadir imagen')}">＋<input type="file" accept="image/*" multiple class="hidden" onchange="upeAddImages('${scope}','${field}',this,${max})"></label>`:''}</div></div>
    <button class="btn primary" style="width:100%;margin-top:14px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
 }
@@ -18164,7 +18164,7 @@ function upeBadgesSheet(scope){
       <span class="grow"><span class="upe-preview-name">${esc(nm)}${d.plusLogoVisible!==false&&me.plus?`<span style="width:25px;height:21px;display:inline-flex;flex:none">${plusMark()}</span>`:''}</span>
       <span class="upe-preview-user" dir="ltr">${esc(me.username||'')}</span></span></div>
     <div class="upe-preview-chips">
-    ${d.donationCoinVisible?`<span class="badge-chip coin"><img src="${RIYAL_COIN}" alt="" style="width:18px;height:18px;border-radius:50%"> ${L('عملة','Coin','Moneda')}</span>`:''}
+    ${d.donationCoinVisible?`<span class="badge-chip coin"><img decoding="async" src="${RIYAL_COIN}" alt="" style="width:18px;height:18px;border-radius:50%"> ${L('عملة','Coin','Moneda')}</span>`:''}
     ${d.inviteCountVisible?`<span class="badge-chip invites">${icon('users',16)} ${L('دعوات','Invites','Invitaciones')}</span>`:''}
     ${isC&&d.roleBadgeVisible&&['agent','leader','curator'].includes(role)?`<span class="badge-chip role">${esc(role==='agent'?L('وكيل','Agent','Agente'):role==='leader'?L('قائد','Leader','Líder'):L('منسق','Curator','Curador'))}</span>`:''}
     ${(d.badges||[]).map(b=>`<span class="badge-chip sel">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}
@@ -18182,7 +18182,7 @@ function upeBadgesSheet(scope){
   return `<h3>${L('شارات البروفايل','Profile badges','Insignias del perfil')}</h3>
    <p class="upe-sheet-sub">${L('اختر وش يظهر بجانب اسمك','Choose what shows next to your name','Elige qué se muestra junto a tu nombre')}</p>${chips}
    <div class="upe-card">
-   ${sw('donationCoinVisible',`<img src="${RIYAL_COIN}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`,'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
+   ${sw('donationCoinVisible',`<img decoding="async" src="${RIYAL_COIN}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`,'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
    ${sw('inviteCountVisible',icon('users',20),'#10b981',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
    ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',32,'#7c3aed'),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
    ${sw('plusLogoVisible',`<span style="width:34px;height:28px;display:inline-flex;flex:none">${plusMark()}</span>`,'#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
@@ -18283,10 +18283,10 @@ async function unblockFromList(uid){
   catch(e){toast(e.message);}
 }
 function profileBioImagesHtml(arr){
-  return arr&&arr.length?`<div class="upe-bio-imgs">${arr.map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:'';
+  return arr&&arr.length?`<div class="upe-bio-imgs">${arr.map(g=>`<img decoding="async" src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:'';
 }
 function profileGalleryHtml(arr){
-  return arr&&arr.length?`<div class="upe-gallery-sec"><h3>${L('المعرض','Gallery','Galería')}</h3><div class="pe-gallery">${arr.map(g=>`<span><img src="${esc(g)}" alt="" loading="lazy"></span>`).join('')}</div></div>`:'';
+  return arr&&arr.length?`<div class="upe-gallery-sec"><h3>${L('المعرض','Gallery','Galería')}</h3><div class="pe-gallery">${arr.map(g=>`<span><img decoding="async" src="${esc(g)}" alt="" loading="lazy"></span>`).join('')}</div></div>`:'';
 }
 /* Global profile editor: edits ONLY the global profile data. */
 let gpe=null;
@@ -18530,7 +18530,7 @@ function profileWikiEntries(cid,uid,m){
 function profileWikiMedia(p){
   const media=typeof trendPostMedia==='function'?trendPostMedia(p):null;
   if(media&&media.video)return `<span class="profile-wiki-media"><video src="${esc(media.src)}" muted playsinline preload="metadata"></video></span>`;
-  if(media)return `<span class="profile-wiki-media"><img src="${esc(media.src)}" alt="" loading="lazy"></span>`;
+  if(media)return `<span class="profile-wiki-media"><img decoding="async" src="${esc(media.src)}" alt="" loading="lazy"></span>`;
   return `<span class="profile-wiki-media">${icon('book',38)}</span>`;
 }
 function profileWikiSection(cid,uid,m,isMe){
@@ -18558,7 +18558,7 @@ function renderProfileWikiReorder(){
   openSheet(`<h3>${L('إعادة ترتيب مداخل الويكي','Reorder wiki entries')}</h3>
     <p class="muted" style="line-height:1.7">${L('قدّم أو أخّر كل مدخل، ثم احفظ. بيظهر الترتيب نفسه لكل من يفتح بروفايلك.','Move each entry earlier or later, then save. Everyone who opens your profile will see the same order.')}</p>
     ${st.ids.map((id,i)=>{const p=byId(id);if(!p)return '';const media=typeof trendPostMedia==='function'?trendPostMedia(p):null;
-      return `<div class="profile-wiki-order-row">${media&&!media.video?`<img src="${esc(media.src)}" alt="">`:`<span class="profile-wiki-order-thumb">${icon('book',22)}</span>`}
+      return `<div class="profile-wiki-order-row">${media&&!media.video?`<img decoding="async" src="${esc(media.src)}" alt="">`:`<span class="profile-wiki-order-thumb">${icon('book',22)}</span>`}
       <b>${esc(p.title||L('مدخل ويكي','Wiki entry'))}</b>
       <button class="profile-wiki-move" ${i===0?'disabled':''} onclick="moveProfileWiki(${i},-1)" aria-label="${L('تقديم','Move earlier')}" title="${L('تقديم','Move earlier')}">↑</button>
       <button class="profile-wiki-move" ${i===st.ids.length-1?'disabled':''} onclick="moveProfileWiki(${i},1)" aria-label="${L('تأخير','Move later')}" title="${L('تأخير','Move later')}">↓</button></div>`;}).join('')||`<p class="muted">${L('لا مداخل ويكي بعد','No wiki entries yet')}</p>`}
@@ -18617,7 +18617,7 @@ function profilePostCard(p,cid,opts={}){
     const summary=(p.body||(p.blogBlocks||[]).filter(b=>b.type==='text').map(b=>b.text).join(' ')).trim().slice(0,180);
     return `<article class="pp-card pp-blog${media?'':' pp-blog-text'}" onclick="openTrendPost(${p.id},${cid})">
     ${meta}
-    ${media?`<div class="pp-cover wide">${media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(media.src)}" alt="" loading="lazy">`}</div>`:''}
+    ${media?`<div class="pp-cover wide">${media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img decoding="async" src="${esc(media.src)}" alt="" loading="lazy">`}</div>`:''}
     <div class="pp-title" dir="auto">${esc(title)}</div>
     ${summary?`<div class="pp-desc" dir="auto">${esc(summary)}</div>`:''}
     <div class="pp-read">${L('اقرأ المزيد','Read more','Leer más','Leia mais','Читать далее')} · ${mins===1?L('دقيقة قراءة','1 minute read','1 minuto de lectura','1 minuto de leitura','1 минута чтения'):L(mins+' دقائق قراءة',mins+' minute read',mins+' minutos de lectura',mins+' minutos de leitura',mins+' минут чтения')}</div>
@@ -18627,7 +18627,7 @@ function profilePostCard(p,cid,opts={}){
     <div class="pp-meta"><span>${postRelTime(p.createdAt)}</span>
       ${opts.pinned?`<span class="pp-reposted">${icon('pin',13)} ${L('مثبّت في البروفايل','Pinned to profile')}</span>`:''}
       ${opts.reposted?`<span class="pp-reposted">${icon('refresh',13)} ${L('أعاد نشرها','Reposted')} · ${postRelTime(p.repostedAt||p.createdAt)}</span>`:''}</div>
-    <div class="pp-cover">${media?(media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(media.src)}" alt="" loading="lazy">`):icon(trendTypeIcon(p.type),46)}</div>
+    <div class="pp-cover">${media?(media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img decoding="async" src="${esc(media.src)}" alt="" loading="lazy">`):icon(trendTypeIcon(p.type),46)}</div>
     <div class="pp-title">${esc(title)}</div>
     <div class="pp-read">${L('اقرأ المزيد','Read more')}، ${mins===1?L('دقيقة قراءة','1 minute read'):L(mins+' دقائق قراءة',mins+' minute read')}</div>
     ${actions}</article>`;
@@ -18839,7 +18839,7 @@ function psCurrentHtml(){
 }
 function psResultHtml(t,i){
   return `<div class="ps-result">
-    ${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
+    ${t.artwork?`<img decoding="async" src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
     <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Audius')}${t.duration?' • '+fmtSongTime(t.duration):''}</span></span>
     <button class="ps-mini-play" aria-label="${L('معاينة','Preview','Vista previa','Pré-visualizar','Предпросмотр')}" onclick="previewAudius(${i},this)">${icon('play',18)}</button>
     <button class="ps-choose" onclick="chooseProfileSong(psState.results[${i}])" ${psState.saving?'disabled':''}>${L('اختيار','Choose','Elegir','Escolher','Выбрать')}</button>
@@ -18877,7 +18877,7 @@ function renderProfileSongSheet(){
       <button class="ps-search-btn" onclick="loadSpotifyTrack()" ${st.loading?'disabled':''}>${st.loading?'…':L('بحث','Search','Buscar','Buscar','Поиск')}</button></div>
       <p class="ps-note">${L('الصق رابط أغنية من Spotify (Share ← Copy link). بحث كتالوج Spotify الكامل يحتاج حساب مطوّر، فهنا الاختيار بالرابط مع مشغّل Spotify الرسمي للمعاينة والتشغيل.','Paste a Spotify track link (Share ← Copy link). Full Spotify catalog search needs a developer account, so here you choose by link with the official Spotify player for preview and playback.','Pega el enlace de una canción de Spotify (Share ← Copy link). La búsqueda completa en Spotify requiere cuenta de desarrollador; aquí eliges por enlace con el reproductor oficial.','Cole o link de uma música do Spotify (Share ← Copy link). A busca completa no Spotify exige conta de desenvolvedor; aqui você escolhe pelo link com o player oficial.','Вставьте ссылку на трек Spotify (Share ← Copy link). Полный поиск по каталогу Spotify требует аккаунта разработчика, поэтому здесь выбор по ссылке с официальным плеером.')}</p>
       ${st.spotifyError?`<div class="ps-error"><span>${esc(st.spotifyError)}</span><button onclick="loadSpotifyTrack()">${L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить')}</button></div>`:''}
-      ${t?`<div class="ps-result">${t.artwork?`<img src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
+      ${t?`<div class="ps-result">${t.artwork?`<img decoding="async" src="${esc(t.artwork)}" alt="">`:`<span class="ps-art">${icon('music',24)}</span>`}
         <span class="grow"><b>${esc(t.title)}</b><span>${esc(t.artist||'Spotify')}</span></span></div>
         <iframe class="spotify-embed" src="${esc(safeHttpsHost(t.embedUrl,'open.spotify.com'))}" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player"></iframe>
         <button class="ps-save" onclick="chooseProfileSong(psState.spotifyTrack)" ${st.saving?'disabled':''}>${L('استخدم هذه الأغنية','Use this song','Usar esta canción','Usar esta música','Использовать эту песню')}</button>`:''}`;
@@ -19050,7 +19050,7 @@ function pePreview(){
     ${d.music?`<div class="muted" style="margin-top:5px">${icon('music',18)} ${esc(d.music)}</div>`:''}
     ${d.badges.length?`<div style="margin-top:7px">${d.badges.map(b=>`<span class="badge-chip">${icon('medal',18)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}</div>`:''}
     <div class="muted" style="margin-top:7px">${L('السمعة (الشعبية) REP:','Reputation (popularity) REP:','Reputación (popularidad) REP:','Reputação (popularidade) REP:','Репутация (популярность) REP:')} <b style="color:#fff">${pe.member.rep}</b></div>
-    <div style="margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px">${d.donationCoinVisible?`<img src="${RIYAL_COIN}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 6px 14px #ff9f1a66)"><span style="font-size:calc(12px*var(--fs,1));font-weight:800">${L('عملة التبرع ظاهرة في بروفايلك','Donation coin shown on your profile')}</span>`:`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('عملة التبرع مخفية في هذا المجتمع','Donation coin hidden in this community')}</span>`}</div>
+    <div style="margin-top:9px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px">${d.donationCoinVisible?`<img decoding="async" src="${RIYAL_COIN}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 6px 14px #ff9f1a66)"><span style="font-size:calc(12px*var(--fs,1));font-weight:800">${L('عملة التبرع ظاهرة في بروفايلك','Donation coin shown on your profile')}</span>`:`<span class="muted" style="font-size:calc(12px*var(--fs,1))">${L('عملة التبرع مخفية في هذا المجتمع','Donation coin hidden in this community')}</span>`}</div>
   </div>`;
 }
 function peItemPicker(field,kind,label){
@@ -19614,7 +19614,7 @@ function storeItemName(i){return i?i.name:'';}
 /* ===== Community wallet (owner video 2026-12-25) ===== */
 let cwState=null;
 const cwFmt=n=>(+n||0).toLocaleString(locale());
-const cwCoin='<img class="cw-coin" src="'+RIYAL_COIN+'" alt="">';
+const cwCoin='<img decoding="async" class="cw-coin" src="'+RIYAL_COIN+'" alt="">';
 async function openCommunityWallet(cid){
   try{const d=await api('/api/communities/'+cid+'/wallet');cwState={cid,w:d.wallet,members:d.members||[],view:'main'};renderCommunityWallet();}
   catch(e){toast(e.message||'صار خطأ');}
@@ -19704,7 +19704,7 @@ function renderCommunityWallet(){
 function cwMemberRow(m){
   const sel=cwState.giveTo===m.id;
   return `<button type="button" class="cw-member ${sel?'sel':''}" data-name="${esc((m.name||'')+' '+(m.username||''))}" onclick="cwPick(${m.id})">
-    ${m.avatar?`<img src="${esc(m.avatar)}" alt="">`:'<span class="cw-av"></span>'}
+    ${m.avatar?`<img decoding="async" src="${esc(m.avatar)}" alt="">`:'<span class="cw-av"></span>'}
     <span class="grow"><b>${esc(m.name||'')}</b>${m.username?`<small>@${esc(String(m.username).replace(/^@/,''))}</small>`:''}</span>${sel?'<b class="cw-gold">✓</b>':''}</button>`;
 }
 function cwPick(id){cwState.giveTo=id;renderCommunityWallet();}
@@ -19720,7 +19720,7 @@ function cwLogRow(x){
   else if(x.source==='leader-add')text=L(esc(x.fromName)+' أضاف '+x.amount+' عملة',esc(x.fromName)+' added '+x.amount+' coins',esc(x.fromName)+' añadió '+x.amount+' monedas');
   else text=L('دخل '+x.amount+' من '+(x.source==='donation'?'تبرع':'صرف')+' المجتمع','+'+x.amount+' from community '+(x.source==='donation'?'donation':'spending'),'+'+x.amount+' de '+(x.source==='donation'?'donación':'gasto')+' de la comunidad');
   return `<div class="cw-logrow">
-    ${x.fromAvatar?`<img src="${esc(x.fromAvatar)}" alt="">`:'<span class="cw-av"></span>'}
+    ${x.fromAvatar?`<img decoding="async" src="${esc(x.fromAvatar)}" alt="">`:'<span class="cw-av"></span>'}
     <span class="grow"><span>${text}</span><small>${ago}${x.burned?' · '+L('انحرق '+x.burned,'burned '+x.burned,'quemado '+x.burned):''}</small></span>
     <b class="${x.type==='in'?'cw-gold':'cw-out'}">${x.type==='in'?'+':'−'}${cwFmt(x.amount)}</b></div>`;
 }
