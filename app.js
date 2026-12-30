@@ -2334,6 +2334,16 @@ const bubbleCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='bub
 const effectCss=id=>{const it=(boot?.store||[]).find(i=>i.id===id&&i.kind==='effect');return it?it.css:'';};
 const ROLE_RANK={member:0,curator:1,leader:2,agent:3};
 const roleRank=r=>ROLE_RANK[r]??0;
+/* One moderation gate for the profile menu and the reset banner, matching
+   the server's moderate checks: actor is agent/leader/curator, target is
+   not the agent, target's effective rank (coordinator counts as leader,
+   like effRank server-side) is below the actor's, and never yourself. */
+function moderationCanAct(c,m,uid){
+  const myRole=c?(agentPowers(c)?'agent':c.myCoordinator&&c.role==='member'?'leader':c.role):null;
+  const targetRole=m?m.role:'member';
+  const targetRank=Math.max(roleRank(targetRole),(m&&m.coordinatorHere)?2:0);
+  return ['agent','leader','curator'].includes(myRole)&&uid!==me.id&&targetRole!=='agent'&&targetRank<roleRank(myRole);
+}
 const roleLabel=r=>r==='agent'?L('الوكيل','Agent'):r==='leader'?L('قائد','Leader'):r==='curator'?L('منسق','Curator'):L('عضو','Member');
 const DEFAULT_ROLE_BADGE_COLORS={agent:'#d97706',leader:'#7c3aed',curator:'#0284c7'};
 const ROLE_BADGE_COLOR_PRESETS=['#d97706','#f59e0b','#dc2626','#db2777','#7c3aed','#2563eb','#0284c7','#059669','#16a34a','#111827'];
@@ -17364,8 +17374,13 @@ async function toggleMute(id,canTalk=1){
 }
 async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else if(voiceLiveCache&&voiceLiveCache.id===id){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}else openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
-function rtcEnableSound(){let ok=0;Object.values(rtc.audioEls).forEach(a=>{a.play().then(()=>ok++).catch(()=>{});});
-  toast(L('فعّلت الصوت','Sound enabled'));}
+async function rtcEnableSound(){
+  const els=Object.values(rtc.audioEls);
+  if(!els.length){toast(L('ما في صوت شغال الحين','No audio playing right now','No hay audio ahora','Nenhum áudio tocando agora','Сейчас нет звука'));return;}
+  const res=await Promise.allSettled(els.map(a=>Promise.resolve().then(()=>a.play())));
+  if(res.some(r=>r.status==='fulfilled'))toast(L('فعّلت الصوت','Sound enabled'));
+  else toast(L('ما قدر المتصفح يشغّل الصوت','The browser could not enable sound','El navegador no pudo activar el sonido','O navegador não conseguiu ativar o som','Браузер не смог включить звук'));
+}
 function rtcStartPoll(){
   if(rtc.pollInt)return;
   rtc.pollInt=setInterval(async()=>{
@@ -18220,7 +18235,7 @@ function profileModerationMenu(cid,uid,white){
   const isSelf=uid===me.id;
   const isAdmin=['agent','leader','curator'].includes(myRole);
   const canTitles=isAdmin&&(isSelf||(targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole)));
-  const canAct=isAdmin&&!isSelf&&targetRole!=='agent'&&roleRank(targetRole)<roleRank(myRole);
+  const canAct=moderationCanAct(c,m,uid);
   if(!canTitles){
     openSheet(`<div class="profile-menu-note">${L('لا توجد أدوات إشراف متاحة ضد هذا العضو حسب دورك.','No moderation tools are available against this member for your role.')}</div>
       <button type="button" class="profile-menu-row gp-menu-row" onclick="${isSelf?`profileSelfMenu(${cid})`:`profileOtherMenu(${cid},${uid})`}"><span class="gp-menu-ic">${icon('back',40,'#64748b')}</span><span class="gp-menu-label">${L('رجوع','Back','Volver')}</span></button>`,'profile-menu-sheet',white);
@@ -18694,15 +18709,16 @@ function profileHideBar(cid,uid,m,myRole){
     ${hide.reason?`<small>${L('السبب: ','Reason: ')}${esc(hide.reason)}</small>`:''}</span>
     ${canUnhide?`<button type="button" class="profile-hide-unhide" onclick="moderateFromProfile(${cid},${uid},'unhide-profile')">${L('إلغاء الحجب','Unhide')}</button>`:''}</div>`;
 }
-function profileResetBar(cid,uid,m,myRole){
+function profileResetBar(cid,uid,m,c){
   if(!m||!m.profileReset)return '';
-  const canRestore=['agent','leader','curator'].includes(myRole)&&uid!==me.id;
+  const canRestore=moderationCanAct(c,m,uid);
   return `<div class="profile-hide-bar" data-profile-reset-bar>${icon('refresh',20)}
     <span class="grow">${L('هذا العضو «عضو مخالف» — بروفايله معاد تعيينه إشرافيًا','This member is a “Violating Member” — their profile was reset by moderation','Este miembro es un «miembro infractor»: su perfil fue restablecido por moderación','Este membro é um «membro infrator» — o perfil foi redefinido pela moderação','Этот участник — «нарушитель»: его профиль сброшен модерацией')}</span>
     ${canRestore?`<button type="button" class="profile-hide-unhide" onclick="moderateFromProfile(${cid},${uid},'restore-profile')">${L('إعادة بروفايل العضو','Restore Member Profile','Restaurar perfil','Restaurar perfil','Восстановить профиль')}</button>`:''}</div>`;
 }
 async function moderateFromProfile(cid,uid,action){
   const needsReason=['warn','mute','kick','ban','hide-posts','hide-profile','reset-profile'].includes(action);
+  if(action==='restore-profile'&&!confirm(L('إعادة بروفايل هذا العضو؟ بيرجع اسمه وصورته وكل شي كان قبل إعادة التعيين.','Restore this member\'s profile? Their name, picture and everything from before the reset will come back.','¿Restaurar el perfil de este miembro? Volverán su nombre, foto y todo lo anterior al restablecimiento.','Restaurar o perfil deste membro? O nome, a foto e tudo de antes da redefinição voltarão.','Восстановить профиль этого участника? Вернутся его имя, фото и всё, что было до сброса.')))return;
   if(action==='reset-profile'&&!confirm(L('إعادة تعيين بروفايل هذا العضو في المجتمع؟ ستشيل صورة بروفايله واسمه وخلفيته وكل شي ببروفايله، ويصير اسمه الظاهر «عضو مخالف» حتى يعدل بروفايله بنفسه.','Reset this member\'s community profile? Their profile picture, name, background and everything on their profile will be removed, and their displayed name becomes “Violating Member” until they edit their own profile.')))return;
   const reason=needsReason?prompt(L('سبب الإجراء','Action reason'),L('مخالفة قوانين المجتمع','Breaking community rules')):'';
   if(reason===null)return;
@@ -20667,7 +20683,7 @@ async function openMemberProfile(cid,uid,opts={}){
       :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
     :wallTabHtml(cid,uid,isMe,extra);
   if(!isMe)recordProfileVisit(uid,cid);
-  view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+profileResetBar(cid,uid,m,c.role)+
+  view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+profileResetBar(cid,uid,m,c)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:official?false:m.online,lastSeenAt:official?null:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:official?false:m.inviteCountVisible,
       official,menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:official?0:(m.visitorsToday||0),visitorsCid:cid,
