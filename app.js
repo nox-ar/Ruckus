@@ -11971,8 +11971,8 @@ function roomLiveBarHtml(r,cid){
   const label=first?L('لايف الآن','Live now'):L('بث مباشر','Go Live');
   const title=first?L('جلسة لايف جارية — اضغط للدخول','Live session running — tap to join'):L('بدء لايف','Start a live');
   const screenId=live.screen?live.screen.id:0;
-  if(!r.canManageRoom&&!first)return '';
-  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}',${r.canManageRoom?1:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
+  if(!r.canManageRoom&&!r.canStartLive&&!first)return '';
+  const btn=`<button class="go-live-pill ${first?'active':''}" title="${title}" aria-label="${title}" onclick="openRoomGoLive(${r.id},${cid},${r.joined?1:0},${r.canModerate?1:0},'${r.readOnly||''}',${first?first.id:0},${screenId},'${first?first.type:''}',${(r.canManageRoom||r.canStartLive)?1:0})">${icon('broadcast',17)}<span>${label}</span>${first?`<span class="room-live-count">${total}</span>`:''}</button>`;
   return `<div class="room-live-actions">${btn}</div>`;
 }
 /* Announcements bar (video spec): thin orange strip, megaphone, 1/2
@@ -16115,9 +16115,9 @@ async function pickScreenChat(st){
   try{
     const d=await api('/api/my-chats');
     if(!sheetGenAlive(gen))return;
-    const rooms=(d.rooms||[]).filter(r=>!r.archived&&r.canManageRoom&&(!st.cid||r.communityId===st.cid)
+    const rooms=(d.rooms||[]).filter(r=>!r.archived&&(r.canManageRoom||r.canStartLive)&&(!st.cid||r.communityId===st.cid)
       &&(r.kind!=='admin'||r.canModerate));
-    if(!rooms.length){toast(L('اللايف يبدأ من شات أنت هوسته أو مساعد فيه — ما عندك شات مؤهل هنا','Live starts from a chat you host or co-host — none eligible here'));return;}
+    if(!rooms.length){toast(L('اللايف يبدأ من شات أنت هوسته أو مساعد فيه أو وكيل/قائد مجتمعه — ما عندك شات مؤهل هنا','Live starts from a chat you host, co-host, or lead — none eligible here'));return;}
     openSheet(`<div class="ls-handle"></div>
      <div class="ls-head"><h3>${L('اختر الشات للمشاهدة','Choose the chat for screening')}</h3>
        <button class="ls-close" onclick="closeSheet()" title="${L('إغلاق','Close')}" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
