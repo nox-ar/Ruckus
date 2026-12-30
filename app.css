@@ -8947,18 +8947,44 @@ html[data-app-theme] .lb-row.lb-my-row{background:linear-gradient(135deg,var(--a
 .chats-head .sec{margin:0}
 .chats-sort-btn{flex:none;display:flex;align-items:center;gap:6px;background:#ffffff22;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:8px 12px;font-weight:900;font-size:calc(12.5px*var(--fs,1))}
 
-/* Option menus = approved white bottom sheet (user 2026-12-30): white
-   sheet, title, options at the start with theme-color icons and divider
-   lines, cancel at the end. Replaces iOS-style centered blue menus. */
-.sheet:not(.rkp-sub):not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet) .sheet-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 6px;text-align:start;justify-content:flex-start;font-weight:700;color:#1b1830;border-bottom:1px solid #eceaf6;background:transparent}
-.sheet:not(.rkp-sub) .sheet-item:not([style*="e5484d"]):not([style*="c81e1e"]){color:#1b1830!important}
-.sheet:not(.rkp-sub) .sheet-item svg{color:var(--at-primary,#2563eb);flex:none}
-.sheet:not(.rkp-sub) .sheet-item:active{background:#f1f3fa}
-.sheet h3{text-align:start}
-.sheet.msg-menu-sheet{background:#fff!important;border-radius:8px 8px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45)}
+/* Option menus = Noura white template (owner 2026-12-30): clean white
+   sheet, drag handle, centered title, X close, light rounded group
+   cards, small rows, icon in a tinted square in the theme color,
+   chevron, cancel at the bottom with an X. Height fits the options. */
+.sheet.noura-menu,.sheet:not(.rkp-sub):not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet):not(.msg-menu-sheet):has(>.sheet-item){background:#ffffff!important;color:#14172e!important;border-radius:28px 28px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45);color-scheme:light;text-align:start}
+.sheet.noura-menu .nm-handle{width:44px;height:5px;border-radius:99px;background:#d5d9ea;margin:2px auto 8px}
+.sheet.noura-menu .nm-head{display:flex;align-items:center;gap:8px}
+.sheet.noura-menu .nm-head-sp{width:32px;flex:none}
+.sheet.noura-menu .nm-head h3{flex:1;min-width:0;text-align:center;font-size:calc(15px*var(--fs,1));font-weight:900;color:#14172e;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet.noura-menu .nm-x{width:32px;height:32px;flex:none;border-radius:50%;background:#f1f3fa;border:1px solid #e6e9f5;color:#4b5270;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sheet.noura-menu .nm-x svg{width:16px;height:16px}
+.sheet.noura-menu .nm-group{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;overflow:hidden;margin-top:12px}
+.sheet.noura-menu .nm-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px;background:transparent;border:0;border-bottom:1px solid #e6e9f5;color:#14172e;font-weight:700;font-size:calc(13.5px*var(--fs,1));text-align:start;cursor:pointer}
+.sheet.noura-menu .nm-group .nm-row:last-child{border-bottom:0}
+.sheet.noura-menu .nm-row:active{background:#eef0f9}
+.sheet.noura-menu .nm-row.danger{color:#c81e1e}
+.sheet.noura-menu .nm-ic{width:34px;height:34px;flex:none;border-radius:11px;background:color-mix(in srgb,var(--at-primary,#7c3aed) 12%,#fff);border:1px solid color-mix(in srgb,var(--at-primary,#7c3aed) 24%,#fff);color:var(--at-primary,#7c3aed);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sheet.noura-menu .nm-row.danger .nm-ic{background:#fff1f2;border-color:#fecdd3;color:#c81e1e}
+.sheet.noura-menu .nm-ic svg{width:17px;height:17px;flex:none}
+.sheet.noura-menu .nm-ic img{width:100%;height:100%;object-fit:cover}
+.sheet.noura-menu .nm-label{flex:1;min-width:0}
+.sheet.noura-menu .nm-chev{color:#9aa1bc;display:flex;flex:none}
+.sheet.noura-menu .nm-chev svg{width:15px;height:15px}
+html[dir="rtl"] .sheet.noura-menu .nm-chev{transform:scaleX(-1)}
+.sheet.noura-menu .nm-extra{margin-top:12px;color:#646b88}
+.sheet.noura-menu .nm-cancel{margin-top:10px;background:#f1f3fa;border:1px solid #e6e9f5;border-radius:16px;color:#3d4463}
+.sheet.noura-menu .nm-cancel .nm-ic{background:#fff;border-color:#e6e9f5;color:#646b88}
+/* Option sheets that keep a form (GIF/YouTube search) still sit on the
+   same white sheet with small rows. */
+.sheet:not(.rkp-sub):not(.msg-menu-sheet):has(>.sheet-item) h3{text-align:center;color:#14172e}
+.sheet:not(.rkp-sub):not(.msg-menu-sheet):has(>.sheet-item) .sheet-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px;text-align:start;justify-content:flex-start;font-weight:700;font-size:calc(13.5px*var(--fs,1));color:#14172e;background:#f5f6fc;border:1px solid #e6e9f5;border-radius:16px;margin-top:8px}
+.sheet:not(.rkp-sub):not(.msg-menu-sheet):has(>.sheet-item) .sheet-item svg{width:18px;height:18px;color:var(--at-primary,#7c3aed);flex:none}
+.sheet:not(.rkp-sub):not(.msg-menu-sheet):has(>.sheet-item) input{background:#fff;border:1px solid #d9ddf0;border-radius:16px;color:#14172e}
+.sheet.msg-menu-sheet{background:#fff!important;border-radius:28px 28px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45)}
 .sheet.msg-menu-sheet .rx-bar{background:#f5f6fc;border:1px solid #e6e9f5;box-shadow:none}
 .msg-menu-card{background:#fff;border-radius:0;box-shadow:none;overflow:visible}
-.sheet.msg-menu-sheet .sheet-item{justify-content:flex-start;text-align:start;min-height:52px;padding:12px 6px;color:#1b1830!important;border-bottom:1px solid #eceaf6;font-weight:700}
+.sheet.msg-menu-sheet .sheet-item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px;justify-content:flex-start;text-align:start;color:#14172e!important;border-bottom:1px solid #eceaf6;background:transparent;font-weight:700;font-size:calc(13.5px*var(--fs,1))}
+.sheet.msg-menu-sheet .sheet-item svg{width:18px;height:18px;color:var(--at-primary,#7c3aed);flex:none}
 .sheet.msg-menu-sheet .sheet-item:active{background:#f1f3fa}
 .sheet.msg-menu-sheet .msg-menu-cancel{margin-top:0;background:transparent;border-radius:0;box-shadow:none;border-bottom:0;color:#646b88!important}
 /* Poll voting is a long press: the bar fills gradually and the vote
