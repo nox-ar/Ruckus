@@ -9180,3 +9180,6 @@ html body .gp-card button.profile-visitors-btn.gp svg.ui-icon circle{color:#ffff
 .acct-tile-user{max-width:100%;font-size:calc(12px*var(--fs,1));font-weight:800;color:#14172e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .acct-tile .acct-add-ic{width:52px;height:52px;border-radius:50%;border:2px dashed #cfd4ea;background:#f0ebff;color:#6d4aff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
 .acct-logout{display:block;margin:8px auto 0;padding:9px 22px;background:none;border:0;color:#c81e1e;font:inherit;font-size:calc(14px*var(--fs,1));font-weight:800;cursor:pointer}
+/* Leaderboards/Boosts buttons: shadow follows the theme color,
+   not fixed purple/blue (owner 2026-12-30). */
+.comm-purple-btn{box-shadow:0 5px 14px color-mix(in srgb,var(--at-primary,#9333ea) 33%,transparent)}
