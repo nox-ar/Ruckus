@@ -37078,7 +37078,7 @@ async function serveStatic(req,res,url){
   const chatBgMatch=url.pathname.match(/^\/chat-bg\/([a-z-]+)\.webp$/);
   if(chatBgMatch&&CHAT_BGS[chatBgMatch[1]])
     return serveEmbeddedAsset(res,chatBgMatch[1]+'.webp',()=>Buffer.from(CHAT_BGS[chatBgMatch[1]],'base64'),null,'image/webp',{'Cache-Control':'public, max-age=31536000, immutable'});
-  const introImgMatch=url.pathname.match(/^\/intro-(amino|no|yes)\.webp$/);
+  const introImgMatch=url.pathname.match(/^\/intro-(amino|no|yes|theme-(?:blue|hotpink|magenta|coral|night|night-grad|green))\.webp$/);
   if(introImgMatch&&INTRO_IMGS[introImgMatch[1]])
     return serveEmbeddedAsset(res,'intro-'+introImgMatch[1]+'.webp',()=>Buffer.from(INTRO_IMGS[introImgMatch[1]],'base64'),null,'image/webp',{'Cache-Control':'public, max-age=31536000, immutable'});
   if(url.pathname==='/coin.webp')
