@@ -12132,7 +12132,7 @@ function openRoomGoLive(roomId,cid,joined,canModerate,readOnly,activeId,screenId
   if(screenId&&scrLiveCache&&scrLiveCache.id===screenId){scrLiveMenu();return;}
   if(activeId&&activeType==='voice'){voiceLiveMenu(activeId,roomId,cid);return;}
   if(activeId&&activeId!==screenId){openLive(activeId);return;}
-  if(screenId){api('/api/live/'+screenId).then(d=>{scrLiveCache=d.live;scrLiveMenu();}).catch(e=>toast(e.message));return;}
+  if(screenId){api('/api/live/'+screenId).then(d=>{scrLiveCache=d.live;if(d.live)scrLiveCache._clockOffset=(d.live.serverNow||Date.now())-Date.now();scrLiveMenu();}).catch(e=>toast(e.message));return;}
   openStartLiveSheet({cid,roomId});
 }
 /* ===== Smooth chat engine (rooms + DMs) =====
@@ -16099,7 +16099,7 @@ async function startLiveFromSheet(){
     const d=await post('/api/live',{type:st.type,communityId:st.cid,roomId:st.roomId,askToTalk:st.askToTalk});
     liveSheetState=null;closeSheet();
     if(st.type==='voice'&&st.roomId){
-      voiceLiveCache=d.live;rtc.liveId=d.live.id;rtc.muted=false;rtc.hand=false;
+      voiceLiveCache=d.live;rtc.liveId=d.live.id;rtc.muted=true;rtc.hand=false;
       if(chatState&&chatState.target==='room'&&chatState.id===st.roomId){
         if(chatState.room){chatState.room.live=chatState.room.live||{};chatState.room.live.voice={id:d.live.id,participants:1,hostId:me.id};}
         voiceRoomPanel(chatState.room,st.cid,true);
@@ -16183,6 +16183,7 @@ function openScreenQueueCreate(ctx){
   renderScreenSheet();
 }
 function openScreenQueueEdit(live,readonly){
+  if(live.serverNow&&live._clockOffset===undefined)live._clockOffset=live.serverNow-Date.now();
   const cur=(live.queue||[])[live.currentIndex||0];
   scrState={mode:'edit',ctx:{},liveId:live.id,queue:JSON.parse(JSON.stringify(live.queue||[])),
     view:'list',results:[],query:'',error:'',currentIndex:live.currentIndex||0,readonly:!!readonly,
@@ -16354,13 +16355,13 @@ async function scrPersistEdit(){
   const playing=cur?(same?st.origPlaying:true):false;
   const payload={queue:st.queue,currentIndex:st.currentIndex,playing};
   if(!same)payload.position=0;
-  await post('/api/live/'+st.liveId+'/video',payload);
+  if(scrLiveCache&&scrLiveCache.id===st.liveId&&scrLiveCache.videoState)
+    payload.baseSeq=scrLiveCache.videoState.seq||0;
+  const d=await post('/api/live/'+st.liveId+'/video',payload);
   st.origCurrentId=cur?cur.id:null;st.origPlaying=playing;
   if(!same)st.origPosition=0;
   if(scrLiveCache&&scrLiveCache.id===st.liveId){
-    scrLiveCache.queue=JSON.parse(JSON.stringify(st.queue));
-    scrLiveCache.currentIndex=st.currentIndex;
-    scrLiveCache.videoState={playing,position:same?scrSyncPosition(scrLiveCache):0,updatedAt:Date.now()};
+    if(d&&d.live){scrLiveCache=d.live;scrLiveCache._clockOffset=(d.live.serverNow||Date.now())-Date.now();}
     scrRoomSig='';
     scrDockRefresh(true);
   }
@@ -16432,7 +16433,7 @@ async function scrStart(){
     }
   }catch(e){toast(e.message);}
 }
-let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,liveId:null,muted:true,hand:false,makingOffer:{},iceQueue:{},audioEls:{},iceServers:null,icePromise:null,pcPromises:{},micPromise:null,pollInt:null,presenceAt:0};
+let rtc={pcs:{},stream:null,videoStream:null,remoteVideoStream:null,remoteVideoPeerId:0,liveId:null,muted:true,hand:false,makingOffer:{},iceQueue:{},audioEls:{},iceServers:null,icePromise:null,pcPromises:{},micPromise:null,pollInt:null,presenceAt:0,seenSignals:new Set()};
 /* ---------- Screening live screen helpers ---------- */
 let scrLiveCache=null;
 function scrSyncPosition(l){
@@ -16566,12 +16567,30 @@ async function scrSeek(e){
   scrYtCmd('seekTo',[target,true]);
   if(mediaEl){try{mediaEl.currentTime=target;}catch(e){}if(l.videoState.playing)mediaEl.play().catch(()=>{});}
   if(l.videoState.playing)scrYtCmd('playVideo');
-  try{await post('/api/live/'+l.id+'/video',{currentIndex:l.currentIndex||0,playing:!!l.videoState.playing,position:target});
+  try{await scrVideoPost(l,{currentIndex:l.currentIndex||0,playing:!!l.videoState.playing,position:target});
     scrRoomSig='';scrDockRefresh(true);}catch(err){toast(err.message);}
 }
 function scrOpenQueue(){
   if(!scrLiveCache)return;
   openScreenQueueEdit(scrLiveCache,scrLiveCache.hostId!==me.id);
+}
+/* Host playback writes carry the seq they were based on; a stale
+   device gets 409 + the current state instead of silently rewinding
+   everyone, and resyncs to it. */
+async function scrVideoPost(l,payload){
+  try{
+    const d=await post('/api/live/'+l.id+'/video',
+      {...payload,baseSeq:l.videoState?(l.videoState.seq||0):0});
+    if(d&&d.live){scrLiveCache=d.live;scrLiveCache._clockOffset=(d.live.serverNow||Date.now())-Date.now();}
+    return d;
+  }catch(e){
+    if(e.status===409&&e.data&&e.data.live){
+      scrLiveCache=e.data.live;
+      scrLiveCache._clockOffset=(e.data.live.serverNow||Date.now())-Date.now();
+      scrRoomSig='';scrDockRefresh(true);
+    }
+    throw e;
+  }
 }
 async function scrHostControl(action){
   const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
@@ -16586,14 +16605,14 @@ async function scrHostControl(action){
     else{scrYtCmd('pauseVideo');const m=document.querySelector('[data-scr-media]');if(m)m.pause();}
   }
   try{
-    await post('/api/live/'+l.id+'/video',{currentIndex:idx,playing,position});
+    await scrVideoPost(l,{currentIndex:idx,playing,position});
     scrRoomSig='';scrDockRefresh(true);
   }catch(e){toast(e.message);}
 }
 async function scrPlayIndex(i){
   const l=scrLiveCache;if(!l||l.hostId!==me.id)return;
   scrLoadYtItem((l.queue||[])[i],i,true,false);
-  try{await post('/api/live/'+l.id+'/video',{currentIndex:i,playing:true,position:0});
+  try{await scrVideoPost(l,{currentIndex:i,playing:true,position:0});
     scrRoomSig='';scrDockRefresh(true);}
   catch(e){toast(e.message);}
 }
@@ -16746,6 +16765,7 @@ async function scrDockRefresh(force){
     }
     const prevLive=scrLiveCache&&scrLiveCache.id===l.id?scrLiveCache:null;
     l._clockOffset=(l.serverNow||Date.now())-Date.now();scrLiveCache=l;scrDockLiveId=l.id;
+    rtcSyncPeerPermissions(l);
     scrDockStartPoll();
     const panel=scrDockPanelEl();if(!panel)return;
     const queue=l.queue||[],isHost=l.hostId===me.id,cid=l.communityId;
@@ -16917,9 +16937,13 @@ function scrTickTimer(){
     if(scrEndedGuard!==guard){scrEndedGuard=guard;
       if((l.currentIndex||0)<(l.queue||[]).length-1)scrHostControl('next');else scrHostControl('toggle');}
   }
-  if(l.videoState&&l.videoState.playing&&scrYtCurrentTime!=null&&Math.abs(scrSyncPosition(l)-scrYtCurrentTime)>5){
+  if(l.videoState&&l.videoState.playing&&scrYtState===1&&scrYtCurrentTime!=null&&Math.abs(scrSyncPosition(l)-scrYtCurrentTime)>4){
     scrYtCmd('seekTo',[scrSyncPosition(l),true]);scrYtCurrentTime=scrSyncPosition(l);
   }
+  {const media=document.querySelector('[data-scr-media]');
+   if(media&&l.videoState&&l.videoState.playing&&!media.paused
+     &&Math.abs((media.currentTime||0)-scrSyncPosition(l))>4){
+     try{media.currentTime=scrSyncPosition(l);}catch(e){}}}
   el.textContent='⏱ '+scrFmtElapsed(Date.now()-(l._clockOffset||0)-(l.startedAt||l.createdAt||Date.now()));
   const item=(l.queue||[])[l.currentIndex||0];
   if(item){const pos=scrSyncPosition(l),dur=+item.duration||0;
@@ -17005,7 +17029,7 @@ async function scrInviteAll(cid){
 }
 function scrLiveMenu(){
   const l=scrLiveCache;if(!l)return;
-  const canTalk=l.hostId===me.id||!l.askToTalk||(l.participants.find(p=>p.userId===me.id)||{}).role==='speaker';
+  const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||(l.participants.find(p=>p.userId===me.id)||{}).role==='speaker');
   openSheet(`<h3>${esc(l.title)}</h3>
    ${l.hostId===me.id&&(l.queue||[]).length?`<button class="sheet-item" onclick="closeSheet();scrHostControl('toggle')">${icon(l.videoState.playing?'pause':'play',18)} ${l.videoState.playing?L('إيقاف للكل','Pause for everyone'):L('تشغيل للكل','Play for everyone')}</button>
    <button class="sheet-item" onclick="closeSheet();scrHostControl('prev')"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.6v14H6zM19 5.5v13L9.5 12z"/></svg> ${L('السابق','Previous')}</button>
@@ -17024,7 +17048,7 @@ function scrMembers(){
   const row=p=>`<div class="mrow">${avatar(p.user,40)}
     <span class="grow"><b>${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
     <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
-    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button>`:''}</div>`;
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}</div>`;
   openSheet(`<h3>${L('الأعضاء','Members')} (${l.participants.length})</h3>
    <h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
    ${l.participants.filter(p=>p.role==='speaker').map(row).join('')||'<p class="muted">—</p>'}
@@ -17067,9 +17091,7 @@ async function voiceRoomPanel(r,cid,force){
   if(!$('#roomVoiceBar'))return;
   voiceLiveCache=l;rtc.liveId=l.id;
   const mePart0=l.participants.find(p=>p.userId===me.id);
-  if(mePart0&&l.askToTalk&&l.hostId!==me.id&&mePart0.role!=='speaker'&&!rtc.muted){
-    rtc.muted=true;if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=false);
-  }
+  rtcSyncPeerPermissions(l);
   if(mePart0&&!rtc.stream)rtc.muted=!!mePart0.muted;
   if(l.participants.some(p=>p.userId===me.id)&&nowMs-voicePresenceAt>20000){
     voicePresenceAt=nowMs;
@@ -17087,7 +17109,7 @@ function renderVoicePanel(l,cid,room){
   const speakers=l.participants.filter(p=>p.role==='speaker'&&p.userId!==l.hostId);
   const pending=(l.invites||[]).filter(x=>!l.participants.some(p=>p.userId===x.userId));
   const mePart=l.participants.find(p=>p.userId===me.id);
-  const canTalk=l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker');
+  const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker'));
   const canInvite=l.hostId===me.id||!!(room&&room.canManageRoom);
   const filled=speakers.length+pending.length;
   const total=Math.max(6,Math.ceil((filled+1)/3)*3);
@@ -17128,8 +17150,8 @@ async function voiceJoin(id,cid){
     if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     const mePart=d.live.participants.find(p=>p.userId===me.id);
     if(mePart)rtc.muted=!!mePart.muted;
-    const canTalk=d.live.hostId===me.id||!d.live.askToTalk||(mePart&&mePart.role==='speaker');
-    if(canTalk)rtc.muted=false;
+    const canTalk=d.live.myCanTalk!==undefined?d.live.myCanTalk:(d.live.hostId===me.id||!d.live.askToTalk||(mePart&&mePart.role==='speaker'));
+    rtc.muted=true; /* joining never opens the mic — explicit tap only */
     if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,cid,true);
     startVoice(id,canTalk?1:0);
   }catch(e){toast(e.message);}
@@ -17157,7 +17179,7 @@ function voiceMembers(cid){
   const row=p=>`<div class="mrow">${avatar(p.user,40)}
     <span class="grow"><b dir="auto">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
     <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
-    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button>`:''}</div>`;
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}</div>`;
   openSheet(`<h3>${L('الحاضرون','Participants')} (${l.participants.length})</h3>
    ${l.participants.map(row).join('')}
    ${(l.invites||[]).length?`<h2 class="sec" style="margin-inline:0">${L('مدعوون بانتظار الرد','Invited, waiting')}</h2>
@@ -17168,7 +17190,7 @@ async function voiceLiveMenu(id,roomId,cid){
   if(!l){try{l=(await api('/api/live/'+id)).live;voiceLiveCache=l;}catch(e){toast(e.message);return;}}
   const mePart=l.participants.find(p=>p.userId===me.id);
   if(!mePart){voiceJoin(id,cid);return;}
-  const canTalk=l.hostId===me.id||!l.askToTalk||mePart.role==='speaker';
+  const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||mePart.role==='speaker');
   openSheet(`<h3>${L('الدردشة الصوتية','Voice chat')}</h3>
    <button class="sheet-item" onclick="closeSheet();toggleMute(${l.id},${canTalk?1:0})">${icon(rtc.muted?'mic':'mic-off',18)} ${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم الميكروفون','Mute')}</button>
    <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
@@ -17257,7 +17279,7 @@ async function voiceInviteRespond(id,accept,cid){
         if(chatState&&chatState.target==='room'&&chatState.id===d.live.roomId)voiceRoomPanel(chatState.room,cid||d.live.communityId,true);
         else await openRoom(d.live.roomId,d.live.communityId);
       }else openLive(id);
-      rtc.muted=false;startVoice(id,1);
+      rtc.muted=true;startVoice(id,1);
       toast(L('انضممت للدردشة الصوتية 🎙','You joined the voice chat 🎙'));
     }else{
       toast(L('رفضت الدعوة','Invitation declined'));
@@ -17293,7 +17315,8 @@ async function openLive(id){
     await handleSignals(d.signals||[],l);if(l.participants.some(p=>p.userId===me.id))connectVoicePeers(l);
     const speakers=l.participants.filter(p=>p.role==='speaker'),listeners=l.participants.filter(p=>p.role!=='speaker');
     const myPart=l.participants.find(p=>p.userId===me.id);
-    const canTalk=l.hostId===me.id||!l.askToTalk||(myPart&&myPart.role==='speaker');
+    const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||(myPart&&myPart.role==='speaker'));
+    rtcSyncPeerPermissions(l);
     const partHtml=p=>`<div class="live-part"><button class="chat-avatar-btn" title="عرض البروفايل" onclick="openChatProfile(${p.userId},${l.communityId||'null'})">${hostAvatar(p.user,54,p.userId===l.hostId,p.muted?'':'speaking')}</button>
       <span class="ell chat-name-link" onclick="openChatProfile(${p.userId},${l.communityId||'null'})" style="max-width:76px;font-size:calc(11px*var(--fs,1))">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</span>${nameBadge(p.user)}
       <span class="muted">${p.muted?icon('mic-off',16):''}${p.hand?icon('hand',16):''}</span>
@@ -17350,6 +17373,14 @@ async function openLive(id){
 async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);scrMembers();}else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
 else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
 else openLive(id);}
+async function liveKick(id,uid){
+  try{await post(`/api/live/${id}/kick`,{userId:uid});toast(L('انطرد من الجلسة','Kicked from the session'));}
+  catch(e){toast(e.message);return;}
+  if(rtc.pcs[uid]){try{rtc.pcs[uid].close();}catch(e){}delete rtc.pcs[uid];}
+  if(rtc.audioEls[uid]){rtc.audioEls[uid].remove();delete rtc.audioEls[uid];}
+  if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,scrLiveCache.communityId,true);}
+  else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}
+}
 async function setVideo(id){scrOpenQueue();}
 async function toggleMute(id,canTalk=1){
   if(!canTalk){toast(L('طلب التحدث مفعّل — ارفع يدك وانتظر موافقة المضيف','Ask to talk is on — raise your hand and wait for host approval'));return;}
@@ -17381,6 +17412,29 @@ async function rtcEnableSound(){
   if(res.some(r=>r.status==='fulfilled'))toast(L('فعّلت الصوت','Sound enabled'));
   else toast(L('ما قدر المتصفح يشغّل الصوت','The browser could not enable sound','El navegador no pudo activar el sonido','O navegador não conseguiu ativar o som','Браузер не смог включить звук'));
 }
+/* Established peer connections bypass signaling, so permission changes
+   (demote / room-mute / kick) are also enforced on the receiving side:
+   a peer who may not talk (or reports muted) is silenced locally, a
+   non-host video track is dropped, and losing my own talk permission
+   closes my mic track at once. */
+function rtcSyncPeerPermissions(l){
+  if(!l||rtc.liveId!==l.id)return;
+  if(l.myCanTalk===false&&!rtc.muted){
+    rtc.muted=true;
+    if(rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=false);
+  }
+  for(const peerId of Object.keys(rtc.audioEls)){
+    const p=(l.participants||[]).find(x=>x.userId===+peerId);
+    const audible=!!p&&!p.muted&&(p.userId===l.hostId||p.role==='speaker'||!l.askToTalk);
+    const el=rtc.audioEls[peerId];
+    el.muted=!audible;
+    if(audible)el.play().catch(()=>{});
+  }
+  if(rtc.remoteVideoStream&&rtc.remoteVideoPeerId&&rtc.remoteVideoPeerId!==l.hostId){
+    rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;
+    const rv=$('#remoteVideo');if(rv)rv.srcObject=null;
+  }
+}
 function rtcStartPoll(){
   if(rtc.pollInt)return;
   rtc.pollInt=setInterval(async()=>{
@@ -17388,7 +17442,8 @@ function rtcStartPoll(){
     try{
       const d=await api('/api/live/'+rtc.liveId);const l=d.live;
       if(!l||l.ended){stopVoice();return;}
-      if(!l.participants.some(p=>p.userId===me.id))return;
+      if(!l.participants.some(p=>p.userId===me.id)){stopVoice();return;}
+      rtcSyncPeerPermissions(l);
       if(d.signals&&d.signals.length)await handleSignals(d.signals,l);
       await connectVoicePeers(l);
       if(Date.now()-rtc.presenceAt>15000){rtc.presenceAt=Date.now();
@@ -17401,7 +17456,7 @@ function stopVoice(){if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null
   Object.values(rtc.audioEls).forEach(a=>{try{a.pause();a.srcObject=null;a.remove();}catch(e){}});rtc.audioEls={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
-  rtc.remoteVideoStream=null;rtc.liveId=null;rtc.muted=true;rtc.hand=false;rtc.iceServers=null;rtc.icePromise=null;}
+  rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;rtc.liveId=null;rtc.muted=true;rtc.hand=false;rtc.iceServers=null;rtc.icePromise=null;rtc.seenSignals=new Set();}
 async function startHostVideo(liveId,mode){
   try{
     if(mode==='screen'){
@@ -17433,16 +17488,14 @@ async function stopHostVideo(liveId){
  toast(L('توقف الفيديو','Video stopped','Video detenido','Vídeo parado','Видео остановлено'));
   if(liveId)openLive(liveId);
 }
-async function rtcIceServers(){
+async function rtcIceServers(liveId){
   if(rtc.iceServers)return rtc.iceServers;
-  if(!rtc.icePromise)rtc.icePromise=api('/api/live/ice-servers')
+  if(!rtc.icePromise)rtc.icePromise=api('/api/live/ice-servers?liveId='+encodeURIComponent(liveId||rtc.liveId||''))
     .then(d=>Array.isArray(d.iceServers)&&d.iceServers.length?d.iceServers:null)
     .catch(()=>null);
-  rtc.iceServers=await rtc.icePromise||[
-    {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
-    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
-  ];
-  return rtc.iceServers;
+  const fetched=await rtc.icePromise;
+  if(fetched)rtc.iceServers=fetched;else rtc.icePromise=null; /* retry TURN next peer */
+  return rtc.iceServers||[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
 }
 function rtcRemoteAudio(peerId,stream){
   let a=rtc.audioEls[peerId];
@@ -17518,13 +17571,14 @@ async function newPC(liveId,peerId){
   if(rtc.pcs[peerId]&&rtc.pcs[peerId].connectionState!=='closed')return rtc.pcs[peerId];
   if(rtc.pcPromises[peerId])return rtc.pcPromises[peerId];
   rtc.pcPromises[peerId]=(async()=>{
-  const pc=new RTCPeerConnection({iceServers:await rtcIceServers()});
+  const pc=new RTCPeerConnection({iceServers:await rtcIceServers(liveId)});
   rtc.pcs[peerId]=pc;rtc.iceQueue[peerId]=rtc.iceQueue[peerId]||[];
   const audioTrack=rtc.stream&&rtc.stream.getAudioTracks()[0];
   pc.addTransceiver(audioTrack||'audio',{direction:audioTrack?'sendrecv':'recvonly',streams:rtc.stream?[rtc.stream]:[]});
   if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>pc.addTrack(t,rtc.videoStream));
   pc.ontrack=e=>{
     if(e.track&&e.track.kind==='video'){
+      rtc.remoteVideoPeerId=peerId;
       rtc.remoteVideoStream=e.streams[0]||new MediaStream([e.track]);
       const rv=$('#remoteVideo');if(rv)rv.srcObject=rtc.remoteVideoStream;
     }else rtcRemoteAudio(peerId,e.streams[0]||new MediaStream([e.track]));
@@ -17553,7 +17607,12 @@ async function makeOffer(liveId,peerId){
 async function handleSignals(signals,l){
   if(!l||!Array.isArray(signals))return;
   rtc.liveId=l.id;
-  for(const s of signals){
+  const fresh=signals.filter(s=>!s.id||!rtc.seenSignals.has(s.id));
+  fresh.forEach(s=>{if(s.id)rtc.seenSignals.add(s.id);});
+  if(rtc.seenSignals.size>500)rtc.seenSignals=new Set([...rtc.seenSignals].slice(-250));
+  const ackIds=fresh.map(s=>s.id).filter(Boolean);
+  if(ackIds.length)post(`/api/live/${l.id}/signal-ack`,{ids:ackIds}).catch(()=>{});
+  for(const s of fresh){
     try{
       const pc=rtc.pcs[s.fromId]||await newPC(l.id,s.fromId);
       if(s.data&&s.data.sdp){
@@ -17566,7 +17625,7 @@ async function handleSignals(signals,l){
         for(const ice of queued)await pc.addIceCandidate(new RTCIceCandidate(ice)).catch(()=>{});
         if(s.data.sdp.type==='offer'){
           const mePart=l.participants.find(p=>p.userId===me.id);
-          const canTalk=l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker');
+          const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker'));
           if(canTalk&&!rtc.muted&&!rtc.stream){try{await ensureMic();}catch(e){}}
           rtcAttachMic(pc);
           const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
