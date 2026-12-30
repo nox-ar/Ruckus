@@ -6659,7 +6659,7 @@ body:has(.mc-head) #scrollDock{opacity:1!important;transform:none!important;visi
 #scrollDockPlus span::before{width:18px;height:3px}
 #scrollDockPlus span::after{width:3px;height:18px}
 
-#scrollDock{bottom:calc(6px + env(safe-area-inset-bottom))}
+#scrollDock{bottom:calc(18px + env(safe-area-inset-bottom))}
 
 /* Cue golden reel design, our prizes */
 .wheel-page{background:radial-gradient(90% 36% at 50% 22%,rgba(247,196,83,.20),rgba(247,196,83,0) 70%),radial-gradient(130% 50% at 50% 12%,rgba(37,99,235,.30),rgba(37,99,235,0) 64%),linear-gradient(180deg,#0c1628,#0a1120 46%,#060a14)}
