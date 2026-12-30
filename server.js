@@ -7552,9 +7552,12 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
 // daily live cap (100) and overall cap (400) still apply via awardRep.
 function accrueLiveRep(s,part){
   if(!s||!part||!s.communityId)return 0;
-  const t=now(), elapsed=t-(+part.lastSeen||t);
+  const t=now();
+  if(!part.repLastAccrueAt)part.repLastAccrueAt=+part.lastSeen||t;
+  const elapsed=t-part.repLastAccrueAt;
   if(elapsed<=0)return 0;
-  const countedMs=Math.min(elapsed,65000);
+  part.repLastAccrueAt=t;
+  const countedMs=Math.min(elapsed,125000);
   const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<120000).length;
   part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.01*others);
   let awarded=0;
@@ -16057,7 +16060,7 @@ async function redisCmd(cmd){
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),
       queue,currentIndex:0,videoUrl:queue.length?queue[0].url:'',
       videoState:{playing:queue.length>0,position:0,updatedAt:now(),seq:0},ended:false,createdAt:now(),
-      entrants:[me.id],repByUser:{},endedAt:0,invites:[],kickedIds:[],participants:[{userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
+      entrants:[me.id],repByUser:{},endedAt:0,invites:[],kickedIds:[],participants:[{userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
   if(route==='live/ice-servers'&&method==='GET'){
@@ -16095,6 +16098,8 @@ async function redisCmd(cmd){
          panel, RTC poll, live screen) and never ends the session.
          Signals go only to a fresh participant; the client dedupes
          by signal id and acknowledges via POST signal-ack. */
+      if(me&&!liveEndedView(s)){const mp=s.participants.find(p=>p.userId===me.id);
+        if(mp&&now()-mp.lastSeen<120000&&accrueLiveRep(s,mp)>0)save();}
       const mySignals=(me&&!liveEndedView(s)&&liveFreshPart(s,me.id))
         ?(s.signals||[]).filter(x=>x.toId===me.id&&now()-(+x.createdAt||0)<120000).slice(-100):[];
       return send(res,200,{live:liveView(s,me&&me.id),signals:mySignals});
@@ -16108,14 +16113,14 @@ async function redisCmd(cmd){
       if(Array.isArray(s.kickedIds)&&s.kickedIds.includes(me.id))return send(res,403,{error:'انطردت من هذه الجلسة'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
-      if(!part){part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+      if(!part){part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
       else accrueLiveRep(s,part);
       if(liveTalkMuted(me.id,s)&&s.hostId!==me.id)part.role='listener';
       s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       const myInv=(Array.isArray(s.invites)?s.invites:[]).find(x=>x.userId===me.id&&x.status==='pending');
       if(myInv){myInv.status='accepted';myInv.respondedAt=now();if(!liveTalkMuted(me.id,s))part.role='speaker';}
       /* (Re)joining never opens the mic: unmuting is an explicit tap. */
-      part.muted=true;part.lastSeen=now();
+      part.muted=true;part.lastSeen=now();part.repLastAccrueAt=now();
     }
     if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();s.signals=[];} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); if(!s.ended)s.signals=(s.signals||[]).filter(x=>x.fromId!==me.id&&x.toId!==me.id); }
     if(['presence','role','video','signal','signal-ack','end','kick'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
@@ -16272,7 +16277,7 @@ async function redisCmd(cmd){
         if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
         else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
         inv.status='accepted';inv.respondedAt=now();
-        if(!part){const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
+        if(!part){const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
         else{accrueLiveRep(s,part);if(!liveTalkMuted(me.id,s))part.role='speaker';else part.role='listener';part.muted=true;part.lastSeen=now();}
         s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       }else{
