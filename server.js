@@ -1839,21 +1839,25 @@ function applyVideoGamesBannerLight20261226(){
   }
   return 0;
 }
-/* Owner 2026-12-30: the Video Games Explore banner disappeared when its
-   «عزز مجتمعك» promo period ended and expireBannerPromos restored the
-   empty previous banner. Restore the lightened animated banner as a
-   long-running display for members; the community stays hidden from
-   guests/non-members (canSeeCommunity filters it out of guest boot). */
+/* Owner 2026-12-30: the Video Games Explore banner disappeared before
+   its «عزز مجتمعك» period ended. His chosen end is 2027-01-02 only —
+   restore the lightened animated banner until end of that day
+   (Asia/Riyadh), no extension; expireBannerPromos then restores the
+   previous banner. Community stays hidden from guests/non-members. */
 function applyVideoGamesBannerRestore20261230(){
   state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
-  if(state.grants.ownerVideoGamesBannerRestore20261230At)return 0;
+  if(state.grants.ownerVideoGamesBannerUntil20270102At)return 0;
   const c=state.communities.find(x=>x&&(x.id===3||(typeof x.name==='string'&&x.name.includes('فيديو قيمز'))));
   if(!c||!VG_ANIMATED_BANNER_20261226)return 0;
-  state.grants.ownerVideoGamesBannerRestore20261230At=now();
+  state.grants.ownerVideoGamesBannerUntil20270102At=now();
+  const until=Date.UTC(2027,0,2,20,59,59); // 2027-01-02 23:59:59 Asia/Riyadh
   c.banner='/vg-banner-20261226-v2.webp';
-  c.bannerPromoPrev='';c.bannerPromoTicketId=0;
-  c.bannerPromoUntil=now()+365*864e5;
-  console.log('Video games Explore banner restored (members only, hidden from guests)');
+  c.bannerPromoPrev='';
+  c.bannerPromoUntil=until;
+  const tk=(state.supportTickets||[]).find(t=>t&&t.type==='banner'&&(+t.bannerCommunityId===c.id||(typeof t.image==='string'&&t.image.includes('9ebf2485ea58e7b41640a04ead423ff2'))));
+  if(tk){c.bannerPromoTicketId=tk.id;tk.bannerDecision='approved';tk.bannerCommunityId=c.id;tk.bannerUntil=until;tk.updatedAt=now();}
+  else c.bannerPromoTicketId=0;
+  console.log('Video games Explore banner restored until 2027-01-02 (members only, hidden from guests)');
   return 1;
 }
 function applySaudiCommunityTheme(){
