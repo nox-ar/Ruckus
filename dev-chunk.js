@@ -1,4 +1,4 @@
-let devData=null,devCid=null,devSection=null,devGroupPage=null,devSectionReturn=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames';
+let devData=null,devCid=null,devSection=null,devGroupPage=null,devSectionReturn=null,devAcctQuery='',devAcctFilter='all',devStoreTab='frames',devModTab='all';
 async function openDeveloperSettings(cid){
   if(!me||!(me.isDeveloper||me.appBadge||me.appBadgePink)){toast(L('هذه الأداة غير متاحة لحسابك','This tool is not available for your account','Esta herramienta no está disponible para tu cuenta'));return;}
   clearTimers();closeDrawer();closeSheet();closeChatProfile();
@@ -1064,10 +1064,27 @@ function renderDeveloperSettings(){
      <div class="rk-dev-support-body">
      <p>${L('يفحص المنشورات والتعليقات ورسائل الغرف العامة والحائط (نص وصور) بعد نشرها، وإذا علّم على محتوى يوصلك تنبيه ويظهر هنا للمراجعة. ما فيه حظر أو حذف أو إخفاء تلقائي — القرار لك. الخاص والقروبات الخاصة وصور العرض مرة واحدة ما تنفحص.','Checks posts, comments, public room messages and wall comments (text and images) after publishing; flagged content notifies you and lands here for review. No automatic ban, delete or hide — you decide. DMs, private groups and view-once media are not scanned.','Revisa publicaciones, comentarios, mensajes de salas públicas y muro (texto e imágenes) tras publicar; lo marcado te avisa y llega aquí para revisar. Sin baneo, borrado ni ocultación automática: tú decides. No se revisan privados, grupos privados ni contenido de una vista.')}</p>
      ${(()=>{const cm=d.contentModeration||{},alerts=cm.alerts||[];
-       const kindLabel=k=>({'post':L('منشور','Post','Publicación'),'comment':L('تعليق','Comment','Comentario'),
-         'room-message':L('رسالة غرفة','Room message','Mensaje de sala'),'wall':L('حائط','Wall','Muro')}[k]||k);
-       if(!alerts.length)return `<p>${L('ما فيه تنبيهات فحص بعد.','No moderation alerts yet.','Aún no hay alertas de moderación.')}</p>`;
-       return `<p>${L('بانتظار المراجعة','Pending review','Esperando revisión')}: <b>${cm.pending||0}</b></p>`+alerts.map(a=>`
+       const kindLabel=k=>({'post':L('منشور','Post','Publicación','Publicação','Пост'),'comment':L('تعليق','Comment','Comentario','Comentário','Комментарий'),
+         'room-message':L('رسالة غرفة','Room message','Mensaje de sala','Mensagem da sala','Сообщение комнаты'),'message':L('رسالة','Message','Mensaje','Mensagem','Сообщение'),'wall':L('حائط','Wall','Muro','Mural','Стена')}[k]||k);
+       /* Sections: messages / images / posts / comments+wall. Images overlap
+          the others on purpose — a flagged photo shows under صور and under
+          its own kind too. */
+       const sections=[
+         ['all',L('الكل','All','Todo','Tudo','Все'),()=>true],
+         ['messages',L('رسايل','Messages','Mensajes','Mensagens','Сообщения'),a=>a.kind==='room-message'||a.kind==='message'],
+         ['images',L('صور','Images','Imágenes','Imagens','Фото'),a=>!!a.hasImage],
+         ['posts',L('منشورات','Posts','Publicaciones','Publicações','Посты'),a=>a.kind==='post'],
+         ['comments',L('تعليقات وحائط','Comments & wall','Comentarios y muro','Comentários e mural','Комментарии и стена'),a=>a.kind==='comment'||a.kind==='wall']];
+       if(!sections.some(x=>x[0]===devModTab))devModTab='all';
+       const tabs=`<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none">`+sections.map(([id,label,match])=>{
+         const pend=alerts.filter(a=>a.status==='pending'&&match(a)).length;
+         const on=devModTab===id;
+         return `<button type="button" onclick="devSetModTab('${id}')" style="flex:none;border-radius:8px;padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer;border:1px solid ${on?'#7c3aed':'#ffffff2b'};background:${on?'#7c3aed':'#ffffff14'};color:#fff">${label}${pend?` <span style="background:#f59e0b;color:#111827;border-radius:8px;padding:1px 7px;font-size:11px">${pend}</span>`:''}</button>`;}).join('')+`</div>`;
+       if(!alerts.length)return tabs+`<p>${L('ما فيه تنبيهات فحص بعد.','No moderation alerts yet.','Aún no hay alertas de moderación.','Ainda não há alertas de moderação.','Пока нет оповещений модерации.')}</p>`;
+       const match=(sections.find(x=>x[0]===devModTab)||sections[0])[2];
+       const shown=alerts.filter(match);
+       if(!shown.length)return tabs+`<p>${L('ما فيه مخالفات في هذا القسم.','No violations in this section.','No hay infracciones en esta sección.','Não há violações nesta seção.','В этом разделе нарушений нет.')}</p>`;
+       return tabs+`<p>${L('بانتظار المراجعة','Pending review','Esperando revisión','Esperando revisão','Ожидает проверки')}: <b>${shown.filter(a=>a.status==='pending').length}</b></p>`+shown.map(a=>`
        <div style="border:1px solid ${a.status==='pending'?'#f59e0b':'#e5e7eb'};border-radius:8px;padding:12px;margin:10px 0;background:#fff;color:#111827">
          <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
            <b>${kindLabel(a.kind)}</b>
@@ -1116,6 +1133,7 @@ function renderDeveloperSettings(){
   window.scrollTo(0,0);
 }
 
+function devSetModTab(tab){devModTab=tab;renderDeveloperSettings();devOpenSection('contentmod');}
 async function devReviewContentMod(id,status){
   try{
     const d=await post('/api/developer/content-moderation-review',{id,status});
