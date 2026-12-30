@@ -1465,7 +1465,7 @@ function modHistChipClass(action){
   if(action==='strike')return 'red';
   if(action==='reset-profile')return 'orange';
   if(['role-leader','role-curator','role-offer-leader','role-offer-curator','role-offer-agent',
-    'join-approved','join-accepted','broadcast','notify-members','unban','unmute'].includes(action))return 'green';
+    'join-approved','join-accepted','broadcast','notify-members','unban','unmute','restore-profile'].includes(action))return 'green';
   if(['ban','kick','post-delete','message-delete','room-delete','community-delete'].includes(action))return 'red';
   if(['warning','warn','mute','hide-posts'].includes(action))return 'orange';
   return 'light';

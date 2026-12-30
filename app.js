@@ -18237,7 +18237,9 @@ function profileModerationMenu(cid,uid,white){
     ${canAct?`
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="warning-strike" onclick="openWarningStrike(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('alert',40,'#b45309')}</span><span class="gp-menu-label">${L('إعطاء تحذير أو ضربة','Give Warning or Strike','Dar aviso o golpe')}</span></button>
     <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="hide-profile" onclick="${m&&m.profileHidden?`moderateFromProfile(${cid},${uid},'unhide-profile')`:`openHideProfile(${cid},${uid},${white})`}"><span class="gp-menu-ic">${icon('eye-off',40,'#ea580c')}</span><span class="gp-menu-label">${m&&m.profileHidden?L('إلغاء حجب بروفايل هذا العضو','Unhide This User Profile'):L('إخفاء بروفايل هذا العضو','Hide This User Profile')}</span></button>
-    <button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#ea580c')}</span><span class="gp-menu-label">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile','Restablecer perfil')}</span></button>
+    ${m&&m.profileReset
+      ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="restore-profile" onclick="moderateFromProfile(${cid},${uid},'restore-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#15803d')}</span><span class="gp-menu-label">${L('إعادة بروفايل العضو','Restore Member Profile','Restaurar perfil del miembro','Restaurar perfil do membro','Восстановить профиль участника')}</span></button>`
+      :`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="reset-profile" onclick="moderateFromProfile(${cid},${uid},'reset-profile')"><span class="gp-menu-ic">${icon('refresh',40,'#ea580c')}</span><span class="gp-menu-label">${L('إعادة تعيين بروفايل المجتمع','Reset Community Profile','Restablecer perfil')}</span></button>`}
     ${leaderTools?(banned
       ?`<button type="button" class="profile-menu-row gp-menu-row" data-moderation-action="unban" onclick="openUnban(${cid},${uid},'profile',${white})"><span class="gp-menu-ic">${icon('check',40,'#15803d')}</span><span class="gp-menu-label">${L('فك حظر هذا العضو','Unban This Member','Desbanear')}</span></button>`
       :`<button type="button" class="profile-menu-row gp-menu-row danger" data-moderation-action="ban" onclick="openBanConfirm(${cid},${uid},${white})"><span class="gp-menu-ic">${icon('ban',40,'#e5484d')}</span><span class="gp-menu-label">${L('حظر هذا العضو','Ban This Member','Banear')}</span></button>`):''}`:''}
@@ -18380,6 +18382,7 @@ const MOD_ACTION_LABELS={
   kick:['طرد','Kicked'],'hide-posts':['إخفاء منشورات العضو','Hid member posts'],
   'hide-profile':['إخفاء البروفايل','Profile hidden'],'unhide-profile':['إظهار البروفايل','Profile unhidden'],
   'reset-profile':['إعادة تعيين بروفايل المجتمع','Community profile reset'],
+  'restore-profile':['إعادة بروفايل العضو','Member profile restored'],
   'role-leader':['ترقية إلى قائد','Promoted to Leader'],'role-curator':['ترقية إلى منسق','Promoted to Curator'],
   'role-offer-leader':['عرض ترقية إلى قائد','Promotion offer: Leader'],'role-offer-curator':['عرض ترقية إلى منسق','Promotion offer: Curator'],
   'role-offer-agent':['عرض نقل الوكالة','Agency transfer offer'],'role-offer-accepted':['قبل عرض الترقية','Accepted promotion offer'],
@@ -18691,6 +18694,13 @@ function profileHideBar(cid,uid,m,myRole){
     ${hide.reason?`<small>${L('السبب: ','Reason: ')}${esc(hide.reason)}</small>`:''}</span>
     ${canUnhide?`<button type="button" class="profile-hide-unhide" onclick="moderateFromProfile(${cid},${uid},'unhide-profile')">${L('إلغاء الحجب','Unhide')}</button>`:''}</div>`;
 }
+function profileResetBar(cid,uid,m,myRole){
+  if(!m||!m.profileReset)return '';
+  const canRestore=['agent','leader','curator'].includes(myRole)&&uid!==me.id;
+  return `<div class="profile-hide-bar" data-profile-reset-bar>${icon('refresh',20)}
+    <span class="grow">${L('هذا العضو «عضو مخالف» — بروفايله معاد تعيينه إشرافيًا','This member is a “Violating Member” — their profile was reset by moderation','Este miembro es un «miembro infractor»: su perfil fue restablecido por moderación','Este membro é um «membro infrator» — o perfil foi redefinido pela moderação','Этот участник — «нарушитель»: его профиль сброшен модерацией')}</span>
+    ${canRestore?`<button type="button" class="profile-hide-unhide" onclick="moderateFromProfile(${cid},${uid},'restore-profile')">${L('إعادة بروفايل العضو','Restore Member Profile','Restaurar perfil','Restaurar perfil','Восстановить профиль')}</button>`:''}</div>`;
+}
 async function moderateFromProfile(cid,uid,action){
   const needsReason=['warn','mute','kick','ban','hide-posts','hide-profile','reset-profile'].includes(action);
   if(action==='reset-profile'&&!confirm(L('إعادة تعيين بروفايل هذا العضو في المجتمع؟ ستشيل صورة بروفايله واسمه وخلفيته وكل شي ببروفايله، ويصير اسمه الظاهر «عضو مخالف» حتى يعدل بروفايله بنفسه.','Reset this member\'s community profile? Their profile picture, name, background and everything on their profile will be removed, and their displayed name becomes “Violating Member” until they edit their own profile.')))return;
@@ -18705,7 +18715,7 @@ async function moderateFromProfile(cid,uid,action){
   }
   try{
     await post(`/api/communities/${cid}/moderate`,{action,userId:uid,reason,durationMinutes});
-    closeSheet();toast(action==='reset-profile'?L('تمت إعادة تعيين البروفايل — صار «عضو مخالف»','Profile reset — now “Violating Member”'):L('تم تنفيذ الإجراء','Action completed'));
+    closeSheet();toast(action==='reset-profile'?L('تمت إعادة تعيين البروفايل — صار «عضو مخالف»','Profile reset — now “Violating Member”'):action==='restore-profile'?L('رجع بروفايل العضو — اسمه وصورته وكل شي','Member profile restored — name, picture and everything','Perfil restaurado: nombre, foto y todo','Perfil restaurado — nome, foto e tudo','Профиль восстановлен — имя, фото и всё остальное'):L('تم تنفيذ الإجراء','Action completed'));
     if(action==='kick')openCommunity(cid);else openMemberProfile(cid,uid);
   }catch(e){toast(e.message);}
 }
@@ -20657,7 +20667,7 @@ async function openMemberProfile(cid,uid,opts={}){
       :`<div class="pp-empty">${L('لا إعادة نشر بعد','No reposts yet')}</div>`)
     :wallTabHtml(cid,uid,isMe,extra);
   if(!isMe)recordProfileVisit(uid,cid);
-  view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+
+  view.innerHTML=(m.status==='banned'?`<div class="profile-hide-bar" data-banned-bar>${icon('ban',20)}<span class="grow">${L('هذا العضو محظور من هذا المجتمع','This member is banned from this community')}${m.banCategory?`<small>${esc(m.banCategory)}${m.banNote?' — '+esc(m.banNote):''}</small>`:''}</span></div>`:'')+profileHideBar(cid,uid,m,c.role)+profileResetBar(cid,uid,m,c.role)+
     profile2Top({
       back:`navBack()`,isMe,visibility:m.visibility,online:official?false:m.online,lastSeenAt:official?null:m.lastSeenAt,inviteCount:m.inviteCount,inviteCountVisible:official?false:m.inviteCountVisible,
       official,menu:`profileSelfMenu(${cid})`,otherMenu:isMe?'':`profileOtherMenu(${cid},${uid})`,visibilityAction:`toggleVisibility('member',${cid},${uid})`,visitorsToday:official?0:(m.visitorsToday||0),visitorsCid:cid,
