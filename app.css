@@ -77,6 +77,20 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
    reload — no splash. */
 html.app-updating #splash{display:none}
 html.intro-play #splash{display:none}
+/* Noura theme launch screen (90%): full-bleed image in the member's theme
+   colour over the splash node, children and starfield hidden, 1s only
+   (the head script fades/removes it). Solid theme colour behind the image
+   so there is never a flash of the old splash while it loads. */
+html.intro-theme #splash{background-size:cover;background-position:center;padding:0}
+html.intro-theme #splash::before{display:none}
+html.intro-theme #splash>*{display:none!important}
+html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb;background-image:url(/intro-theme-blue.webp)}
+html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777;background-image:url(/intro-theme-hotpink.webp)}
+html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf;background-image:url(/intro-theme-magenta.webp)}
+html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c;background-image:url(/intro-theme-coral.webp)}
+html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed;background-image:url(/intro-theme-night.webp)}
+html.intro-theme[data-intro-theme="night-grad"] #splash{background-color:#7b39ec;background-image:url(/intro-theme-night-grad.webp)}
+html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f;background-image:url(/intro-theme-green.webp)}
 html.deep-link #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
