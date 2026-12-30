@@ -4813,6 +4813,27 @@ function quizPoints(uid,cid){
 }
 function decayWeight(t,halfLifeHours=72){const age=Math.max(0,now()-t)/3600e3;return Math.pow(.5,age/halfLifeHours);}
 const communityActivityCache=new Map();
+/* One grouped pass over memberships/posts/messages shared by every
+   communityView/activity call in a burst (bootstrap renders all
+   communities at once; per-community scans were O(communities x
+   posts+messages)). 2s staleness only affects counts/ranking. */
+let commStatsCache=null;
+function commStats(){
+  const t=now();
+  if(commStatsCache&&t-commStatsCache.at<2000)return commStatsCache;
+  const members=new Map(),recent=new Map();
+  for(const m of state.memberships){
+    const a=members.get(m.communityId);if(a)a.push(m);else members.set(m.communityId,[m]);}
+  const roomCommunity=new Map(state.rooms.map(r=>[r.id,r.communityId]));
+  const postCommunity=new Map(state.posts.map(p=>[p.id,p.communityId]));
+  const since=t-7*864e5;
+  for(const p of state.posts)if(p.createdAt>=since)recent.set(p.communityId,(recent.get(p.communityId)||0)+1);
+  for(const msg of state.messages){if(msg.createdAt<since)continue;
+    const cid=roomCommunity.get(msg.roomId);
+    if(cid!=null)recent.set(cid,(recent.get(cid)||0)+1);}
+  commStatsCache={at:t,members,recent,roomCommunity,postCommunity};
+  return commStatsCache;
+}
 function communityActivity(c){
   const cached=communityActivityCache.get(c.id);
   if(cached&&now()-cached.at<30000)return cached.value;
@@ -4826,8 +4847,7 @@ function communityActivityFresh(c){
   const members=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m));
   score+=Math.log2(members.length+1)*8;
   score+=members.filter(m=>presenceOnlineInCommunity(userById(m.userId),null,cid)).length*4;
-  const postCommunity=new Map(state.posts.map(x=>[x.id,x.communityId]));
-  const roomCommunity=new Map(state.rooms.map(x=>[x.id,x.communityId]));
+  const {postCommunity,roomCommunity}=commStats();
   state.posts.filter(p=>p.communityId===cid&&!p.hidden).forEach(p=>add(p.createdAt,p.authorId,6));
   state.comments.filter(cm=>postCommunity.get(cm.postId)===cid).forEach(cm=>add(cm.createdAt,cm.authorId,2));
   state.likes.filter(l=>postCommunity.get(l.postId)===cid).forEach(l=>add(l.createdAt,l.userId,1));
@@ -5145,10 +5165,9 @@ const postOrderSort=(a,b)=>((b.pinned-a.pinned)||(isFeaturedPost(b)-isFeaturedPo
   ||(b.createdAt-a.createdAt));
 function communityView(c,meId){
   const m=meId?memberOf(meId,c.id):null;
-  const members=state.memberships.filter(x=>x.communityId===c.id);
-  const roomCommunity=new Map(state.rooms.map(r=>[r.id,r.communityId]));
-  const recent=state.posts.filter(p=>p.communityId===c.id&&now()-p.createdAt<7*864e5).length
-    +state.messages.filter(msg=>roomCommunity.get(msg.roomId)===c.id&&now()-msg.createdAt<7*864e5).length;
+  const stats=commStats();
+  const members=stats.members.get(c.id)||[];
+  const recent=stats.recent.get(c.id)||0;
   const act=communityActivity(c);
   // «نشط الآن» card strip: count of members shown online only
   // (10-minute grace; Invisible excluded for everyone but
@@ -8285,23 +8304,60 @@ const brotliAsync=(buf,quality)=>new Promise(resolve=>zlib.brotliCompress(buf,
   (e,b)=>resolve(e?null:b)));
 const gzipAsync=(buf,level=9)=>new Promise(resolve=>zlib.gzip(buf,{level},
   (e,b)=>resolve(e?null:b)));
-function send(res,code,obj,headers){
-  const body=Buffer.from(JSON.stringify(rewriteImages(obj)));
+function sendJsonBody(res,code,body,headers,pre){
   const h={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(headers||{})};
+  const done=(buf,enc)=>{if(res.writableEnded||res.destroyed)return;
+    if(enc){h['Content-Encoding']=enc;h['Vary']='Accept-Encoding, Origin';}
+    h['Content-Length']=buf.length;res.writeHead(code,h);res.end(buf);};
   if(body.length>4096&&acceptsBrotli(res.req)){
+    if(pre&&pre.br)return done(pre.br,'br');
     /* Dynamic JSON: brotli q4 costs about the same CPU as gzip q3
-       here and ships ~10% fewer bytes on boot/chat payloads. */
-    const br=zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}});
-    h['Content-Encoding']='br';h['Vary']='Accept-Encoding, Origin';h['Content-Length']=br.length;
-    res.writeHead(code,h);return res.end(br);
+       here and ships ~10% fewer bytes on boot/chat payloads. Large
+       bodies compress on the zlib threadpool instead of stalling
+       every other request on the event loop. */
+    if(body.length>32768)return zlib.brotliCompress(body,
+      {params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}},
+      (e,br)=>done(e?body:br,e?null:'br'));
+    return done(zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}}),'br');
   }
   if(body.length>1024&&acceptsGzip(res.req)){
-    const gz=zlib.gzipSync(body,{level:3});
-    h['Content-Encoding']='gzip';h['Vary']='Accept-Encoding, Origin';h['Content-Length']=gz.length;
-    res.writeHead(code,h);return res.end(gz);
+    if(pre&&pre.gz)return done(pre.gz,'gzip');
+    if(body.length>32768)return zlib.gzip(body,{level:3},
+      (e,gz)=>done(e?body:gz,e?null:'gzip'));
+    return done(zlib.gzipSync(body,{level:3}),'gzip');
   }
-  h['Content-Length']=body.length;
-  res.writeHead(code,h);res.end(body);
+  return done(body,null);
+}
+function send(res,code,obj,headers){
+  return sendJsonBody(res,code,Buffer.from(JSON.stringify(rewriteImages(obj))),headers);
+}
+/* Bootstrap is the hottest read: guests share one payload per
+   section+geo-language, cached 10s with its compressed copies, and
+   every bootstrap (guest or signed-in) carries an ETag so a repeat
+   open revalidates to a bodyless 304 instead of re-shipping ~19KB.
+   private,no-cache: browsers revalidate, shared caches never store
+   a signed-in payload. */
+const guestBootstrapCache=new Map();
+function sendBootstrap(req,res,payload,guestKey){
+  const body=Buffer.from(JSON.stringify(rewriteImages(payload)));
+  const etag='"'+crypto.createHash('sha256').update(body).digest('hex').slice(0,20)+'"';
+  const headers={ETag:etag,'Cache-Control':'private, no-cache',Vary:'Accept-Encoding, Origin, Cookie'};
+  let pre=null;
+  if(guestKey){
+    pre={br:body.length>4096?zlib.brotliCompressSync(body,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:4}}):null,
+         gz:body.length>1024?zlib.gzipSync(body,{level:3}):null};
+    guestBootstrapCache.set(guestKey,{at:Date.now(),body,etag,...pre});
+  }
+  if(etagMatches(req,etag)){res.writeHead(304,headers);return res.end();}
+  return sendJsonBody(res,200,body,headers,pre);
+}
+function serveGuestBootstrap(req,res,guestKey){
+  const hit=guestBootstrapCache.get(guestKey);
+  if(!hit||Date.now()-hit.at>10000)return false;
+  const headers={ETag:hit.etag,'Cache-Control':'private, no-cache',Vary:'Accept-Encoding, Origin, Cookie'};
+  if(etagMatches(req,hit.etag)){res.writeHead(304,headers);res.end();return true;}
+  sendJsonBody(res,200,hit.body,headers,hit);
+  return true;
 }
 let indexCache=null;
 /* App version = identity of the deployed index.html + server.js. The
@@ -11323,6 +11379,8 @@ async function redisCmd(cmd){
       :/^(ES|MX|AR|CO|CL|PE|VE|EC|GT|CU|BO|DO|HN|PY|SV|NI|CR|PA|UY|PR|GQ)$/.test(cfCountry)?'es'
       :/^(SA|AE|KW|QA|BH|OM|YE|IQ|SY|LB|JO|PS|EG|LY|TN|DZ|MA|SD|MR|SO|DJ|KM)$/.test(cfCountry)?'ar'
       :(/^[A-Z]{2}$/.test(cfCountry)&&cfCountry!=='XX'&&cfCountry!=='T1'?'en':null);
+    const guestKey=me?null:guestSection+'|'+(geoLang||'');
+    if(guestKey&&serveGuestBootstrap(req,res,guestKey))return;
     const sectionUser=me||{section:guestSection};
     const actScore=new Map(state.communities.map(c=>[c.id,communityActivity(c).activityScore]));
     const memberCount=new Map();state.memberships.forEach(m=>memberCount.set(m.communityId,(memberCount.get(m.communityId)||0)+1));
@@ -11355,13 +11413,13 @@ async function redisCmd(cmd){
     // and the full catalog loads lazily via /api/catalog?part=… when a
     // surface that needs names/prices/rules opens.
     const counts=notifCountsFor(me);
-    return send(res,200,{geoLang,user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
+    return sendBootstrap(req,res,{geoLang,user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
       stickers:STICKERS.map(st=>({id:st.id,label:st.label,art:st.art,bg:st.bg,fg:st.fg,packId:st.packId,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),
       stickerPacks:[],repRules:[],repDailyCap:REP_DAILY_CAP,permissions:{},
       highlights:[],
       store:storeView(me).map(i=>({id:i.id,kind:i.kind,css:i.css||'',img:i.img||'',...(i.parts?{parts:i.parts}:{}),...(i.hidden?{hidden:true}:{})})),
       boostFrames:BOOST_FRAMES.map(f=>({id:f.id,kind:f.kind,css:f.css})),
-      notifications:[],notifCounts:counts,unread:counts.total});
+      notifications:[],notifCounts:counts,unread:counts.total},guestKey);
   }
 
   /* Stories: list (grouped client-side), create, like, view, delete.
@@ -36960,7 +37018,8 @@ async function initStoreWithRetry(){
   }
 }
 const embeddedBufCache=new Map();
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
+  try{req.socket.setNoDelay(true);}catch(e){}
   /* Safe security headers on every response. CSP is deliberately not
      enforced yet: the app is one inline-script page talking to Google,
      Turnstile, AdSense, PostHog, YouTube, Spotify, Algolia and image
@@ -37017,4 +37076,8 @@ http.createServer(async(req,res)=>{
       captureSentry(e,{source:'server',route:url.pathname,method:req.method,handled:true}).catch(()=>{});
       if(!res.headersSent)send(res,500,{error:'خطأ في الخادم'}); else res.end(); }
 }).listen(PORT,()=>{console.log(`Saudimino running on http://localhost:${PORT}`);try{ensureIndexCache();}catch(e){}prewarmStaticAssets().catch(()=>{});axiomLog('info','server_start','Ruckus server started',{port:+PORT||0});flushAxiom().catch(()=>{});});
+/* Keep connections warm through Cloudflare/Render: Node's 5s default
+   forced a fresh TLS+TCP handshake on most polls/opens. */
+server.keepAliveTimeout=65000;
+server.headersTimeout=66000;
 initStoreWithRetry();
