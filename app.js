@@ -5124,8 +5124,12 @@ function syncGuestExploreBar(){
 function guestExploreFilter(q){guestExploreQuery=(q||'').trim().toLowerCase();renderGuestExploreGrid();}
 function guestExplorePickCat(cat){guestExploreCat=cat||'';renderGuestExploreGrid();
   document.querySelectorAll('.guest-cat').forEach(b=>b.classList.toggle('on',(b.dataset.cat||'')===guestExploreCat));}
+/* Explore enumeration (owner 2026-12-30): hidden/unlisted/unsearchable
+   communities never appear in Explore for anyone, joined members
+   included. They stay reachable from My Communities / direct link. */
+function exploreVisibleComm(c){return !!c&&!c.archived&&!c.hiddenFromNonMembers&&c.searchable!==false&&(!c.listing||c.listing==='listed');}
 function guestExploreList(){
-  const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+  const comms=((boot&&boot.communities)||[]).filter(exploreVisibleComm);
   return comms.filter(c=>(!guestExploreCat||c.category===guestExploreCat)
     &&(!guestExploreQuery||String(c.name||'').toLowerCase().includes(guestExploreQuery)
       ||String(c.tagline||c.description||'').toLowerCase().includes(guestExploreQuery)));
@@ -5204,7 +5208,7 @@ async function guestTabBodyHtml(comms){
    Arabic community. A community that never applied gets no banner slide,
    even if it has a banner image set directly. */
 function exploreBannerComms(list){
-  return (list||[]).filter(c=>c&&!c.archived&&c.banner&&(/^ruckus-(ar|en|es|pt|ru)$/.test(c.slug||'')||+c.bannerPromoUntil>Date.now()));
+  return (list||[]).filter(c=>exploreVisibleComm(c)&&c.banner&&(/^ruckus-(ar|en|es|pt|ru)$/.test(c.slug||'')||+c.bannerPromoUntil>Date.now()));
 }
 async function renderGuestExplore(refresh=false){
   if(window.__RUCKUS_NATIVE__){guestExploreActive=false;return renderAuth('login');}
@@ -5214,7 +5218,7 @@ async function renderGuestExplore(refresh=false){
   if(me)return render();
   if(guestExploreRemaining(true)<=0){guestExploreExpire();return;}
   clearTimers();syncGlobalNav();
-  const comms=((boot&&boot.communities)||[]).filter(c=>!c.archived);
+  const comms=((boot&&boot.communities)||[]).filter(exploreVisibleComm);
   const activityScore=c=>(c.activity||0)*10+(c.uniqueActive7||0)*3+(c.recentPosts7||0)*2+(c.recentMessages7||0)+(c.recentCheckins7||0)*2+(c.online||0)*2+(c.members||0)*0.1;
   const mostActive=comms.slice().sort((a,b)=>activityScore(b)-activityScore(a)).slice(0,12);
   const bannerComms=exploreBannerComms(comms);
@@ -5250,7 +5254,7 @@ async function renderGuestExplore(refresh=false){
      ${bannerComms.map((x,i)=>`<span data-i="${i}" onclick="showHomeBanner(${i},true,${i}>bannerIdx?1:${i}<bannerIdx?-1:0)" style="width:${i===bannerIdx?18:7}px;height:7px;border-radius:8px;background:${i===bannerIdx?'#2ea6ff':'#ffffff33'};cursor:pointer;transition:width .3s ease,background-color .3s ease"></span>`).join('')}
    </div>`:''}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities','Comunidades destacadas')}</h2>
-   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(x=>x&&!mostActive.some(m=>m.id===x.id)).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(x=>x.id===f)).filter(x=>exploreVisibleComm(x)&&!mostActive.some(m=>m.id===x.id)).map(x=>`<div class="feat-wrap">${commCardHtml(x)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet','Aún no hay comunidades destacadas')}</p>`}</div>
    <h2 class="sec">${icon('compass',18)} ${L('كل المجتمعات','All communities','Todas las comunidades')}</h2>
    <div class="comm-grid" id="guestExploreGrid"></div>
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}`}
@@ -6507,7 +6511,7 @@ function bindHomeBannerSwipe(){
 async function renderDiscover(){
   if(isCommunityLocked())return openCommunity(lockedCommunityId,commTab||'trend',true);
   await refreshBoot();syncGlobalNav();recordScreen({type:'tab',tab:'discover'});
-  const comms=boot.communities.filter(c=>!c.archived);
+  const comms=boot.communities.filter(exploreVisibleComm);
   const bannerComms=exploreBannerComms(comms);
   bannerComms.forEach(x=>{const im=new Image();im.fetchPriority='high';im.src=x.banner;});
   if(bannerIdx>=bannerComms.length)bannerIdx=0;
@@ -6545,7 +6549,7 @@ async function renderDiscover(){
    ${fakeAdCardHtml('explore')}
    ${exploreRow(L('مجتمعات مقترحة لك','Suggested communities for you'),'sparkles',suggested,L('انضممت لكل المجتمعات المتاحة — ما فيه اقتراحات جديدة الحين','You joined every available community — no new suggestions right now'),'suggested')}
    <h2 class="sec">${icon('star',18)} ${L('مجتمعات مميزة','Featured communities')}</h2>
-   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(c=>c.id===f)).filter(c=>c&&!mostActive.some(m=>m.id===c.id)&&!suggested.some(m=>m.id===c.id)).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
+   <div class="hscroll">${(boot.featuredCommunities||[]).map(f=>typeof f==='object'?f:(boot.communities||[]).find(c=>c.id===f)).filter(c=>exploreVisibleComm(c)&&!mostActive.some(m=>m.id===c.id)&&!suggested.some(m=>m.id===c.id)).map(c=>`<div class="feat-wrap">${commCardHtml(c)}</div>`).join('')||`<p class="muted">${L('لا مجتمعات مميزة بعد','No featured communities yet')}</p>`}</div>
    ${section!=='ar'?'':'<div class="explore-dua" data-no-i18n dir="rtl" lang="ar">اللهم اجعل هذا بلدًا آمنًا</div>'}
   </div>`;
   bindPosts(()=>renderDiscover());
