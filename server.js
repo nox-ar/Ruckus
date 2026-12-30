@@ -8921,14 +8921,21 @@ function serveIndex(req,res){
      references, so the browser/CDN can fetch them in parallel with
      parsing instead of discovering them down the document. */
   const cacheCtl='public, max-age=30, stale-while-revalidate=300, stale-if-error=86400';
+  /* Edge copy may live a little longer than the browser copy: the shell
+     is identical for every visitor (identity/lang are in the URL/ETag),
+     versioned assets inside it are immutable, and SWR revalidates in the
+     background so a deploy still lands within about a minute. This only
+     takes effect with a Cloudflare Cache Rule marking HTML eligible for
+     cache (respect origin); without it Cloudflare stays DYNAMIC. */
+  const cdnCacheCtl='public, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
   const preload='</app.css?v='+assetVersion('app.css')+'>; rel=preload; as=style, </app.js?v='+assetVersion('app.js')
     +(appIdentity()==='legacy'?'&id=legacy':'')+'>; rel=preload; as=script';
   if(etagMatches(req,etag)){
-    res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,Vary:'Accept-Encoding',Link:preload});
+    res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cdnCacheCtl,'Cloudflare-CDN-Cache-Control':cdnCacheCtl,Vary:'Accept-Encoding',Link:preload});
     return res.end();
   }
   ensureIndexCache();
-  const h={'Content-Type':MIME['.html'],'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,ETag:etag,Vary:'Accept-Encoding',Link:preload,'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
+  const h={'Content-Type':MIME['.html'],'Cache-Control':cacheCtl,'CDN-Cache-Control':cdnCacheCtl,'Cloudflare-CDN-Cache-Control':cdnCacheCtl,ETag:etag,Vary:'Accept-Encoding',Link:preload,'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
   const headOnly=req.method==='HEAD';
   if(indexCache.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=indexCache.br.length;res.writeHead(200,h);return res.end(headOnly?undefined:indexCache.br);}
   if(acceptsGzip(req)){h['Content-Encoding']='gzip';h['Content-Length']=indexCache.gz.length;res.writeHead(200,h);return res.end(headOnly?undefined:indexCache.gz);}
@@ -37169,8 +37176,9 @@ const publicHtmlCache=new Map();
 function servePublicHtml(req,res,html){
   const etag='"'+crypto.createHash('sha256').update(html).digest('hex').slice(0,20)+'"';
   const cacheCtl='public, max-age=60, stale-while-revalidate=600, stale-if-error=86400';
+  const cdnCacheCtl='public, s-maxage=120, stale-while-revalidate=600, stale-if-error=86400';
   if(etagMatches(req,etag)){
-    res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,Vary:'Accept-Encoding'});
+    res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cdnCacheCtl,'Cloudflare-CDN-Cache-Control':cdnCacheCtl,Vary:'Accept-Encoding'});
     return res.end();
   }
   let c=publicHtmlCache.get(etag);
@@ -37184,7 +37192,7 @@ function servePublicHtml(req,res,html){
     brotliAsync(buf,11).then(br=>{if(br&&publicHtmlCache.get(etag)===c)c.br=br;});
   }
   const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':cacheCtl,
-    'CDN-Cache-Control':cacheCtl,ETag:etag,Vary:'Accept-Encoding',
+    'CDN-Cache-Control':cdnCacheCtl,'Cloudflare-CDN-Cache-Control':cdnCacheCtl,ETag:etag,Vary:'Accept-Encoding',
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'};
   const headOnly=req.method==='HEAD';
   if(c.br&&acceptsBrotli(req)){h['Content-Encoding']='br';h['Content-Length']=c.br.length;res.writeHead(200,h);return res.end(headOnly?undefined:c.br);}
@@ -37212,6 +37220,29 @@ function staticAssetEtag(route,file){
   return '"'+st.size+'-'+Math.floor(st.mtimeMs)
     +(route==='/app.js'?'-'+appIdentity():'')+'"';
 }
+/* app.css carries ~61KB of design comments; they cost ~24KB brotli on
+   first load and nothing visually. Strip them from the SERVED copy only
+   (the repo file stays readable), with a string-aware scan so quoted
+   data-URIs/content strings are never touched. Unquoted base64 cannot
+   contain the comment opener, so it is safe too. */
+function stripCssComments(css){
+  let out='',q=null;
+  for(let i=0;i<css.length;i++){
+    const c=css[i];
+    if(q){out+=c;
+      if(c==='\\'&&i+1<css.length){out+=css[++i];continue;}
+      if(c===q)q=null;
+      continue;}
+    if(c==='"'||c==="'"){q=c;out+=c;continue;}
+    if(c==='/'&&css[i+1]==='*'){
+      const end=css.indexOf('*/',i+2);
+      i=end<0?css.length:end+1;
+      out+=' ';
+      continue;}
+    out+=c;
+  }
+  return out.replace(/\n{3,}/g,'\n\n');
+}
 async function buildStaticAsset(route){
   const file=path.join(__dirname,STATIC_ROUTES[route]);
   const etag=staticAssetEtag(route,file);
@@ -37219,6 +37250,7 @@ async function buildStaticAsset(route){
   let c=staticAssetCache.get(key);
   if(c)return c;
   let body=fs.readFileSync(file);
+  if(route==='/app.css')body=Buffer.from(stripCssComments(body.toString('utf8')));
   if(route==='/app.js'){let t=body.toString('utf8');
     if(appIdentity()==='legacy')t=t.replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino').replace(/Ruckus — /g,'Saudimino — ');
     t=t.replace(/\/chunk\/([a-z0-9]+)\.js(\?v=[^"']*)?/g,(m,name)=>'/chunk/'+name+'.js?v='+(CHUNK_FILES[name]?assetVersion(CHUNK_FILES[name]):'0'))
