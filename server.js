@@ -81,7 +81,7 @@ const TURNSTILE_SITE_KEY=(process.env.TURNSTILE_SITE_KEY||'').trim();
 const TURNSTILE_SECRET_KEY=(process.env.TURNSTILE_SECRET_KEY||'').trim();
 const TURNSTILE_VERIFY_URL=(process.env.TURNSTILE_VERIFY_URL||
   'https://challenges.cloudflare.com/turnstile/v0/siteverify').trim();
-const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY)&&typeof state!=='undefined'&&state.site&&state.site.turnstileOn===true; /* off by default */
+const turnstileEnabled=()=>!!(TURNSTILE_SITE_KEY&&TURNSTILE_SECRET_KEY)&&typeof state!=='undefined'&&state.site&&state.site.turnstileOff!==true; /* on when keys configured; developer toggle can still turn it off explicitly */
 if(!!TURNSTILE_SITE_KEY!==!!TURNSTILE_SECRET_KEY)
   console.error('Turnstile disabled: set both TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY');
 let turnstileLastFailLog=0;
@@ -694,7 +694,8 @@ const hasGoldCheck=u=>isOfficialAccount(u)||!!(u&&u.verifiedCheck);
 // Blue verification check: accounts the owner explicitly verified in blue
 // (blueCheck flag, set server-side only). Gold outranks blue.
 const hasBlueCheck=u=>!!(u&&u.blueCheck)&&!hasGoldCheck(u);
-const isDeveloperAccount=u=>!!u&&u.emailVerified!==false&&(isCoinOwner(u)||String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL)||(!!u&&String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel');
+const AQEEL_DEVELOPER_EMAIL='aqeelomarar66@gmail.com';
+const isDeveloperAccount=u=>!!u&&((u.emailVerified!==false&&(isCoinOwner(u)||String(u.email||'').trim().toLowerCase()===QA_DEVELOPER_EMAIL))||(String(u.username||'').replace(/^@+/,'').toLowerCase()==='aqeel'&&String(u.email||'').trim().toLowerCase()===AQEEL_DEVELOPER_EMAIL));
 const hasAppBadgeMark=u=>!!u&&(!!u.appBadge||!!u.appBadgePink);
 const hasDevPanelAccess=u=>isDeveloperAccount(u)||hasAppBadgeMark(u);
 const COIN_PACKS=[
@@ -797,7 +798,8 @@ function findStickerForUser(me,id){
   if(own)return {...customStickerView(own)};
   return STICKERS.find(x=>x.id===id)||null;
 }
-const isPlus=u=>!!u&&+(u.plusUntil||0)>now();
+const isPlus=u=>!!u&&((+(u.plusUntil||0)>now())||(+u.plusPendingDays||0)>0); /* pending days are paid time: never show Plus as expired while they wait */
+const ACHIEVEMENT_BADGE_LABELS=['Level 5','Level 10','Level 15','Level 20','10 posts','100 posts','500 posts','10 followers','100 followers','1000 followers','7-day streak','30-day streak','1 year(s) here','2 year(s) here','VIP'];
 /* Owner rule: renewal opens only in the last 3 days before expiry
    (or after expiry). First purchase is never blocked. */
 const PLUS_RENEW_WINDOW_MS=3*864e5;
@@ -1434,7 +1436,8 @@ function normalize(){
     .map(x=>({id:+x.id||nextId('coinLedger'),userId:x.userId,amount:Math.trunc(+x.amount),balanceAfter:+x.balanceAfter||0,
       type:clean(x.type,40)||'adjustment',title:clean(x.title,80)||'حركة عملات',description:clean(x.description,160),
       communityId:x.communityId||null,counterpartyId:x.counterpartyId||null,gift:!!x.gift,createdAt:+x.createdAt||now()}))
-    .filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+    .filter(x=>now()-x.createdAt<365*864e5);
+  state.coinLedger=trimKeepWindow(state.coinLedger,10000,31*864e5);
   const followMap=new Map();
   for(const f of (Array.isArray(state.follows)?state.follows:[])){
     const fromId=+f.fromId,toId=+f.toId;
@@ -2583,6 +2586,18 @@ async function persistNow(){
    and the already-capped ledgers/audit/activity windows. Runs at boot
    and hourly so a long-lived process does not accumulate dead weight
    in every save. Returns true when something was pruned. */
+/* Trim a ledger to `max` rows WITHOUT dropping rows younger than
+   keepMs: daily/monthly caps and idempotency are computed from
+   these ledgers, so a plain slice(-max) under load silently
+   zeroes today's popularity / gift / wallet limits. Recent rows
+   are always kept; only older rows are capped. */
+function trimKeepWindow(arr,max,keepMs){
+  const a=Array.isArray(arr)?arr:[],t=now();
+  const recent=a.filter(e=>t-(+e.createdAt||0)<keepMs);
+  if(recent.length>=a.length)return a;
+  const older=a.filter(e=>t-(+e.createdAt||0)>=keepMs).slice(-Math.max(0,max-recent.length));
+  return [...older,...recent];
+}
 function pruneEphemeral(){
   const t=now();let changed=false;
   const cut=(arr,keep)=>{const a=Array.isArray(arr)?arr:[];const n=a.filter(keep);if(n.length!==a.length)changed=true;return n;};
@@ -2598,8 +2613,8 @@ function pruneEphemeral(){
   state.live.forEach(l=>{if(Array.isArray(l.signals)&&l.signals.length)l.signals=l.signals.filter(x=>t-(+x.createdAt||0)<600e3);});
   state.joinRequests=cut(state.joinRequests,r=>r.status==='pending'||t-(+r.createdAt||0)<90*864e5);
   state.reports=cut(state.reports,r=>r.status==='open'||t-(+r.createdAt||0)<180*864e5);
-  state.repLedger=cut(state.repLedger,e=>t-(+e.createdAt||0)<90*864e5).slice(-5000);
-  state.coinLedger=cut(state.coinLedger,e=>t-(+e.createdAt||0)<365*864e5).slice(-10000);
+  state.repLedger=trimKeepWindow(cut(state.repLedger,e=>t-(+e.createdAt||0)<90*864e5),5000,3*864e5);
+  state.coinLedger=trimKeepWindow(cut(state.coinLedger,e=>t-(+e.createdAt||0)<365*864e5),10000,31*864e5);
   if(Array.isArray(state.auditLog)&&state.auditLog.length>2000){state.auditLog=state.auditLog.slice(-2000);changed=true;}
   state.users.forEach(u=>{if(Array.isArray(u.activity)&&u.activity.length)u.activity=u.activity.filter(a=>t-(+a.t||0)<8*864e5).slice(-3000);});
   cleanupGames();
@@ -3198,6 +3213,54 @@ async function checkSignupRisk(user,req){
   }catch(e){}
 }
 const emailGateOpen=u=>!emailVerificationRequired()||!u||u.emailVerified!==false;
+/* Anti-farming trust: verified email / Google, developer, or an
+   account at least 7 days old. While the developer has email
+   verification switched off, new email accounts are unverified
+   through no fault of theirs, so age is the path to trust; the
+   switch itself is NOT flipped here. Untrusted accounts cannot
+   transfer the 167 welcome coins (100 signup + 67 gift) and get
+   much lower test-reward caps. */
+const economyTrusted=u=>!!u&&(isDeveloperAccount(u)||u.emailVerified===true||!!u.googleSub||now()-(+u.createdAt||0)>=7*864e5);
+const transferableCoins=u=>Math.max(0,Math.trunc(+u.coins||0)-(economyTrusted(u)?0:167));
+/* Signup rate limit per IP (in-memory, like the login brake):
+   5 new accounts/hour and 15/day. Existing-account logins and
+   Google links are not counted, only creations. */
+const signupLog=new Map();
+function signupRateOk(req){
+  const ip=clientIp(req)||'unknown',t=now();
+  const hits=(signupLog.get(ip)||[]).filter(x=>t-x<864e5);
+  if(hits.filter(x=>t-x<3600e3).length>=5||hits.length>=15){signupLog.set(ip,hits);return false;}
+  hits.push(t);signupLog.set(ip,hits);
+  if(signupLog.size>5000)signupLog.clear();
+  return true;
+}
+/* Gift/donate recipient must be a real, present member. */
+const giftRecipientOk=(to,cid)=>!!to&&!to.deletedAt&&!to.banned&&!to.suspended&&!to.isTestBot&&!to.isAiBot&&!(cid&&memberOf(to.id,cid)&&memberOf(to.id,cid).status==='banned');
+/* Room props-off check that cannot be bypassed by omitting or
+   faking roomId: a named room must exist, match the community
+   and have the sender joined; with no room named, a sender who
+   is presently inside a props-off room together with the
+   recipient is still blocked. Returns an error string or ''. */
+function giftRoomError(meId,toId,body){
+  const cid=body.communityId?+body.communityId:null;
+  if(body.roomId){
+    const pr=state.rooms.find(r=>r.id===+body.roomId);
+    if(!pr||pr.archived)return 'الغرفة غير موجودة';
+    if(cid&&pr.communityId!==cid)return 'الغرفة لا تنتمي لهذا المجتمع';
+    if(!isRoomJoined(meId,pr))return 'انضم للغرفة أولًا';
+    if(pr.propsEnabled===false)return 'الهدايا والتبرع معطلة في هذه الغرفة';
+    return '';
+  }
+  const t=now();
+  for(const r of state.rooms){
+    if(r.propsEnabled!==false||r.archived)continue;
+    if(cid&&r.communityId!==cid)continue;
+    const pres=roomPresence.get(r.id);
+    if(pres&&(pres.get(meId)||0)>t&&(pres.get(toId)||0)>t)
+      return 'الهدايا والتبرع معطلة في هذه الغرفة';
+  }
+  return '';
+}
 const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>canonicalEmail(u.email)===e)||null;};
 
 /* ---- Site + IP bans (owner tool) ----
@@ -3777,7 +3840,7 @@ function uniqueUsernameFromEmail(email){
   if(base.length<3)base=(base+'user').slice(0,20);
   base=base.slice(0,20);
   let candidate='@'+base;
-  for(let n=2;state.users.some(u=>normalizeUsername(u.username)===candidate);n++){
+  for(let n=2;RESERVED_USERNAMES.has(candidate)||state.users.some(u=>normalizeUsername(u.username)===candidate);n++){
     const suffix=String(n);
     candidate='@'+base.slice(0,24-suffix.length)+suffix;
   }
@@ -3846,11 +3909,9 @@ const roleOf=(uid,cid)=>{const m=memberOf(uid,cid);return isActiveMembership(m)?
 const ROLE_RANK={member:0,curator:1,leader:2,agent:3};
 const roleRank=r=>ROLE_RANK[r]??0;
 const hasAppBadge=uid=>{const u=userById(uid);return !!(u&&(u.appBadge||u.appBadgePink));};
-// Owner 2026-12-25: a Ruckus badge holder (purple/blue or pink) has the
-// agent's powers in every community they are an active member of,
-// without being the agent or showing the agent role. Displayed role
-// (roleOf) is untouched; developer/owner powers are not included.
-const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent'||(hasAppBadge(uid)&&isActiveMembership(memberOf(uid,cid)));
+// The Ruckus app badge (purple/blue or pink) is cosmetic only: it
+// grants no community powers. Agent powers come from the real role.
+const isAgent=(uid,cid)=>roleOf(uid,cid)==='agent';
 const effRank=(uid,cid)=>{if(isAgent(uid,cid))return 3;const m=memberOf(uid,cid);return Math.max(roleRank(roleOf(uid,cid)),(isActiveMembership(m)&&m.coordinator)?2:0);};
 // isLeader means leader-or-agent: every leader power also belongs to the
 // community agent. Exact-role checks use roleOf() directly.
@@ -3919,7 +3980,7 @@ function changeCoins(user,amount,opts={}){
     description:clean(opts.description,160),communityId:opts.communityId||null,
     counterpartyId:opts.counterpartyId||null,postId:opts.postId||null,roomId:opts.roomId||null,gift:!!opts.gift,clientId:clean(opts.clientId,80),createdAt:now()};
   state.coinLedger.push(entry);
-  state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+  state.coinLedger=trimKeepWindow(state.coinLedger.filter(x=>now()-x.createdAt<365*864e5),10000,31*864e5);
   return entry;
 }
 
@@ -3953,17 +4014,17 @@ function sanitizeWalletCfg(v){
 }
 function sanitizeWalletLedger(c){
   if(Array.isArray(c.walletLedger))
-    return c.walletLedger.filter(x=>x&&['in','out'].includes(x.type)&&(+x.amount>0||+x.burned>0)&&+x.createdAt>0).slice(-1000);
+    return trimKeepWindow(c.walletLedger.filter(x=>x&&['in','out'].includes(x.type)&&(+x.amount>0||+x.burned>0)&&+x.createdAt>0),1000,65*864e5);
   // Migrate the old donation-only ledger into the public wallet log.
   return (Array.isArray(c.donationLedger)?c.donationLedger:[])
     .filter(x=>x&&+x.communityShare>0)
     .map(x=>({id:+x.id||+x.createdAt,type:'in',source:'donation',fromId:+x.fromId||0,toId:+x.toId||0,
-      amount:Math.trunc(+x.communityShare),burned:0,createdAt:+x.createdAt||now()})).slice(-1000);
+      amount:Math.trunc(+x.communityShare),burned:0,createdAt:+x.createdAt||now()}));
 }
 const walletCfg=c=>sanitizeWalletCfg(c.walletCfg);
 function walletLog(c,entry){
-  c.walletLedger=[...(Array.isArray(c.walletLedger)?c.walletLedger:[]),
-    {id:now()*1000+Math.floor(Math.random()*1000),createdAt:now(),burned:0,...entry}].slice(-1000);
+  c.walletLedger=trimKeepWindow([...(Array.isArray(c.walletLedger)?c.walletLedger:[]),
+    {id:now()*1000+Math.floor(Math.random()*1000),createdAt:now(),burned:0,...entry}],1000,65*864e5);
 }
 /* Raw inflow -> cap. Returns {added,burned}; logs only real movement. */
 function walletInflow(c,raw,meta={}){
@@ -4079,7 +4140,7 @@ function resetCheckinToday(user,membership){
   state.coinLedger.push({id:nextId('coinLedger'),userId:user.id,amount:-10,balanceAfter:user.coins,
     type:'checkin-reset',title:'إعادة تعيين تسجيل الحضور',
     description:comm?comm.name:'',communityId:membership.communityId,counterpartyId:null,gift:false,createdAt:now()});
-  state.coinLedger=state.coinLedger.filter(x=>now()-x.createdAt<365*864e5).slice(-10000);
+  state.coinLedger=trimKeepWindow(state.coinLedger.filter(x=>now()-x.createdAt<365*864e5),10000,31*864e5);
   return true;
 }
 function applyOwnerCheckinReset(){
@@ -4422,7 +4483,8 @@ function developerData(me){
         trial:!!(me.devRoleTrials&&me.devRoleTrials[m.communityId])}))}};
   if(!devOnly){out.accounts=[];out.accountCounts={all:0,google:0,email:0};out.siteBans=[];out.testBots=null;out.stats=null;out.linkVisits=null;out.allCommunities=[];out.rankGrants={blueCheck:[],appBadge:[],appBadgePink:[],supportTeam:[],coordinators:{}};
     out.gumroadLog=[];out.trash=[];out.deleteRequests=[];out.supportTickets=[];out.teamApplications=[];
-    out.betaFeedback=[];out.users=[];out.communities=[];out.listingRequests=[];out.contentModeration=null;out.emailDiag=null;}
+    out.betaFeedback=[];out.users=[];out.communities=[];out.listingRequests=[];out.contentModeration=null;out.emailDiag=null;
+    out.wheel=null;out.storeItems=[];out.displayedBanners=[];out.boostGifts=[];}
   out.devOnly=devOnly;
   return out;
 }
@@ -4933,11 +4995,11 @@ function memberView(m,meId){
     bio:bannedGuest?'':(reset?(m.bio||''):u.bio),title:bannedGuest?'':(reset?(m.title||''):u.title),music:bannedGuest?'':(reset?(m.music||''):u.music),
     note:bannedGuest?{text:'',color:'#ffffff'}:(reset?(m.note||{text:'',color:'#ffffff'}):u.note),color:reset?'#7c5cff':u.color,
     accent:reset?(m.accent||'#7c5cff'):u.accent,frame:(reset||bannedMask)?'none':visibleFrame(u,u.frame),
-    nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?(m.badges||[]):u.badges),
+    nameStyle:(reset||bannedGuest)?'':u.nameStyle,effect:(reset||bannedGuest)?'':(u.effect||''),badges:bannedGuest?[]:(reset?displayBadges(m):(Array.isArray(u.badges)?u.badges.filter(b=>ACHIEVEMENT_BADGE_LABELS.includes(b)).slice(0,3):[])),
     gallery:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),tint:reset?!!m.tint:u.tint,
     online:presenceOnlineInCommunity(u,meId,m.communityId),lastSeenAt:(canSeePresence(u,meId)&&!u.isAiBot)?(u.lastSeen||0):0,inviteCount:(meId===u.id||m.inviteCountVisible===true)?state.memberships.filter(x=>x.invitedBy===u.id).length:0,inviteCountVisible:m.inviteCountVisible===true,
     role:m.role,coordinator:coordinatorLabel(m)||coordinatorLabelsFor(u.id)[0]||'',coordinators:coordinatorLabelsFor(u.id,m.communityId),coordinatorHere:!!coordinatorLabel(m),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,roleBadgeColors:roleBadgeColorsOf(state.communities.find(c=>c.id===m.communityId)),rep:m.rep,reputation:m.rep,level:isRuckusOfficial(u)?null:levelOf(m.rep),streak:streakOf(m),joinedAt:m.joinedAt,
-    localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:m.badges,tintLocal:m.tint,
+    localName:hideName?'':(m.localName||(reset?'عضو مخالف':'')),bioLocal:bannedGuest?'':m.bio,titleLocal:bannedGuest?'':m.title,titles:(reset||bannedGuest)?[]:sanitizeTitles(m.titles),featuredMember:isFeaturedMember(m)&&!reset&&!bannedGuest,featuredUntil:isFeaturedMember(m)&&!reset&&!bannedGuest?+m.featuredUntil:0,musicLocal:bannedGuest?'':(m.music||''),profileSong:bannedGuest?null:(m.profileSong||null),coins:meId===u.id?u.coins:undefined,noteLocal:bannedGuest?{text:'',color:'#ffffff'}:m.note,bgLocal:(hideBg||bannedGuest)?'':m.bg,accentLocal:m.accent,profileReset:reset,frameLocal:bannedMask?'none':visibleFrameLocal(u,m),badgesLocal:bannedGuest?[]:displayBadges(m),tintLocal:m.tint,
     donationCoinVisible:m.donationCoinVisible!==false,roleBadgeVisible:m.roleBadgeVisible!==false,fontLocal:sanitizeProfileFont(m.font),bioImagesLocal:bannedGuest?[]:sanitizeProfileImages(m.bioImages,6),galleryLocal:(reset||hideAvatar||hideBg||bannedGuest)?[]:sanitizeProfileImages(m.gallery,9),savedProfilesLocal:meId===u.id?sanitizeSavedProfiles(m.savedProfiles):undefined,wikiOrder:(m.wikiOrder||[]).slice(),wikiPins:(m.wikiPins||[]).slice(),status:m.status||'active',banCategory:(meId===u.id||isMod(meId,m.communityId))?(m.banCategory||''):undefined,banNote:(meId===u.id||isMod(meId,m.communityId))?(m.banNote||''):undefined,mutedUntil:(meId===u.id||isMod(meId,m.communityId))?(m.mutedUntil||0):0,warnings:(meId===u.id||isMod(meId,m.communityId))?(m.warnings||0):0,strikes:(meId===u.id||isMod(meId,m.communityId))?(+m.strikes||0):0,
     profileHidden:!!hide,profileHide:hide?{name:!!hide.name,avatar:!!hide.avatar,bg:!!hide.bg,reason:(meId===u.id||isMod(meId,m.communityId))?(hide.reason||''):''}:null,
     notifyMuted:!!m.notifyMuted,peakBadges:bannedGuest?[]:(m.peakBadges||[]).slice(),pendingRoleOffer:(meId===u.id||isMod(meId,m.communityId))?sanitizeRoleOffer(m.pendingRoleOffer):undefined,left:m.status==='left',leftAt:+m.leftAt||0,boostCount:meId===u.id?Math.max(0,Math.trunc(+m.boostCount||0)):undefined,checkedToday:checkedTodayIn(m),checkins:(meId===u.id||isMod(meId,m.communityId))?(m.checkins||[]):[],streakRepair:meId===u.id?streakRepairView(m,u):undefined};
@@ -7421,7 +7483,7 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   m.rep=Math.max(0,(m.rep||0)+pts);
   if(pts>0)queueLevelUp(earner,cid,repBeforeLevel,levelOf(m.rep));
   state.repLedger.push({id:nextId('ledger'),userId:uid,communityId:cid,points:pts,reason,sourceKey,createdAt:now()});
-  state.repLedger=state.repLedger.filter(e=>now()-e.createdAt<90*864e5).slice(-5000);
+  state.repLedger=trimKeepWindow(state.repLedger.filter(e=>now()-e.createdAt<90*864e5),5000,3*864e5);
   return pts;
 }
 // Screening-room / live REP: 1 REP per minute present, and every
@@ -8181,7 +8243,9 @@ function currentUser(req){
   if(!sess)return null;
   if(now()-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)return null;
   if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();if(!sess.ua){const u=userById(sess.userId);sess.ua=recordDevice(u,req);}save(300000);}
-  return userById(sess.userId)||null;
+  const u=userById(sess.userId)||null;
+  if(u)applyPendingPlus(u);
+  return u;
 }
 function deviceLabelFromUa(ua){
   ua=String(ua||'');
@@ -8355,7 +8419,7 @@ function cleanupGames(){
   state.gameInvites.forEach(i=>{if(['pending','waiting-join'].includes(i.status)&&i.expiresAt<=t)i.status='expired';});
   state.gameQueues=state.gameQueues.filter(q=>t-q.createdAt<864e5).slice(-500);
   state.gameInvites=state.gameInvites.filter(i=>t-i.createdAt<7*864e5).slice(-1000);
-  state.gameMatches=state.gameMatches.filter(m=>m.status==='active'||t-(m.finishedAt||m.createdAt)<30*864e5).slice(-500);
+  {const gm=state.gameMatches.filter(m=>m.status==='active'||t-(m.finishedAt||m.createdAt)<30*864e5);const recentGm=gm.filter(m=>m.status==='active'||t-(m.finishedAt||m.createdAt)<2*864e5);state.gameMatches=recentGm.length>=gm.length?gm:[...gm.filter(m=>!(m.status==='active'||t-(m.finishedAt||m.createdAt)<2*864e5)).slice(-Math.max(0,500-recentGm.length)),...recentGm];}
   (state.gameTables||[]).forEach(tb=>{if(tb.status==='waiting'&&tb.expiresAt<=t){tb.status='expired';tb.updatedAt=t;}});
   state.gameTables=(state.gameTables||[]).filter(tb=>t-tb.createdAt<7*864e5).slice(-1000);
 }
@@ -8458,6 +8522,31 @@ function createGameMatch(game,communityId,p1,p2,source='queue'){
   });
   return match;
 }
+function achievementBadgesFor(targetM,target,c,viewerId){
+  const level=levelOf(targetM.rep);
+  const postsCount=state.posts.filter(p=>p.authorId===target.id&&p.communityId===c.id&&canSeePost(p,viewerId)).length;
+  const followers=state.follows.filter(f=>f.toId===target.id).length,streak=streakOf(targetM);
+  const years=Math.floor((now()-targetM.joinedAt)/(365*864e5));
+  return [
+    {id:'level5',label:'Level 5',icon:'star',unlocked:level>=5},{id:'level10',label:'Level 10',icon:'star',unlocked:level>=10},
+    {id:'level15',label:'Level 15',icon:'star',unlocked:level>=15},{id:'level20',label:'Level 20',icon:'star',unlocked:level>=20},
+    {id:'posts10',label:'10 posts',icon:'note',unlocked:postsCount>=10},{id:'posts100',label:'100 posts',icon:'note',unlocked:postsCount>=100},
+    {id:'posts500',label:'500 posts',icon:'note',unlocked:postsCount>=500},
+    {id:'fol10',label:'10 followers',icon:'users',unlocked:followers>=10},{id:'fol100',label:'100 followers',icon:'users',unlocked:followers>=100},
+    {id:'fol1000',label:'1000 followers',icon:'users',unlocked:followers>=1000},
+    {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
+    {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
+    {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
+}
+/* Display filter for already-stored badges: known labels only, and
+   level/VIP chips only when this membership really holds them. */
+function displayBadges(m){
+  if(!m||!Array.isArray(m.badges))return [];
+  const level=levelOf(+m.rep||0);
+  return m.badges.filter(b=>ACHIEVEMENT_BADGE_LABELS.includes(b)
+    &&(!/^Level (\d+)$/.test(b)||level>=+b.slice(6))
+    &&(b!=='VIP'||['agent','leader','curator'].includes(m.role))).slice(0,3);
+}
 function finishGameMatch(match,winnerId,reason='',draw=false){
   if(match.status!=='active')return match;
   match.status='finished';match.winnerId=draw?null:winnerId;match.draw=!!draw;match.finishReason=reason;match.version=(+match.version||1)+1;
@@ -8468,6 +8557,21 @@ function finishGameMatch(match,winnerId,reason='',draw=false){
     &&m.players.slice().sort((a,b)=>a-b).join(':')===pairKey).length;
   const meaningful=match.moves>=3&&duration>=15000;
   const comm=match.communityId?state.communities.find(c=>c.id===match.communityId):null;
+  /* Pay the reward the client already promises: meaningful matches
+     only, at most 3 rewarded matches vs the same opponent per day.
+     Winner 10 coins + 10 REP, draw 5 + 5 each, loser 2 coins.
+     Bots/deleted/banned accounts are never paid. */
+  if(meaningful&&rewardedToday<3&&!match.rewarded){
+    match.rewarded=true;
+    for(const uid of match.players){
+      const u=userById(uid);
+      if(!u||u.deletedAt||u.banned||u.suspended||u.isTestBot||u.isAiBot)continue;
+      const coins=draw?5:(uid===winnerId?10:2);
+      changeCoins(u,coins,{type:'game-match',title:'مكافأة مباراة',description:GAME_DEFS[match.game].name,communityId:match.communityId||null,counterpartyId:match.players.find(x=>x!==uid)||null,supporter:false});
+      if(comm&&(draw||uid===winnerId))
+        awardRep(uid,comm.id,draw?5:10,'game','game-match:'+match.id+':'+uid);
+    }
+  }
   match.players.forEach(uid=>{
     const text=draw?`انتهت مباراة ${GAME_DEFS[match.game].name} بالتعادل`
       :uid===winnerId?`فزت في مباراة ${GAME_DEFS[match.game].name}`:`انتهت مباراة ${GAME_DEFS[match.game].name} — فاز خصمك`;
@@ -9146,7 +9250,7 @@ async function api(req,res,url){
   if(route==='health'){
     /* Public health is minimal (uptime monitors + version checks);
        operational detail is developer-only. */
-    const dev=hasDevPanelAccess(currentUser(req));
+    const dev=isDeveloperAccount(currentUser(req));
     if(!storeReady) return send(res,503,dev?{ok:false,starting:true,stage:storeBootStage,attempts:storeBootAttempts,bootMs:Date.now()-storeBootAt,error:storeLastError||null,version:appVersion(),axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null}:{ok:false,starting:true,version:appVersion()},{'Cache-Control':'no-store'});
     if(!dev)return send(res,200,{ok:true,version:appVersion()},{'Cache-Control':'no-store'});
     return send(res,200,{ok:true,store:pool?'postgres':'local',communities:state.communities.length,neon:neonStats,version:appVersion(),sentry:!!SENTRY,axiom:!!AXIOM_TOKEN,axiomOk:axiomLastOkAt>0,axiomStatus:axiomLastStatus||null,moderation:!!OPENAI_API_KEY,turnstile:turnstileEnabled(),backup:!!(B2_KEY_ID&&B2_APP_KEY&&B2_BUCKET),pixabay:!!process.env.PIXABAY_API_KEY,algolia:algoliaEnabled(),fcm:fcmEnabled(),r2:{enabled:r2Enabled(),...r2Stats}},{'Cache-Control':'no-store'});
@@ -9589,10 +9693,10 @@ async function redisCmd(cmd){
   // trace in their data.
   if(route==='developer'||route.startsWith('developer/')){
     if(!hasDevPanelAccess(me))return send(res,403,{error:'هذه الأداة غير متاحة لحسابك'});
-    // App-badge holders (purple/blue or pink) get the panel without the
-    // developer-only groups (control + site programming): only the
-    // email / store / trials routes below are open to them.
-    const badgeRoutes=new Set(['developer','developer/support-banner','developer/official-email','developer/store-items','developer/store-frames','developer/wheel','developer/mod-notice-test']);
+    // App-badge holders get a read-only panel view plus the self-only
+    // mod-notice trial. Sending official email, store prices/hiding,
+    // wheel odds and banner installs are developer-only.
+    const badgeRoutes=new Set(['developer','developer/mod-notice-test']);
     if(!isDeveloperAccount(me)&&!badgeRoutes.has(route))return send(res,403,{error:'هذه الأداة للمطور فقط'});
     if(route==='developer'&&method==='GET')return send(res,200,{developer:developerData(me)});
     if(route==='developer/backup-restore-community'&&method==='POST'){
@@ -10469,6 +10573,7 @@ async function redisCmd(cmd){
 
   if(route==='signup'&&method==='POST'){
     if(ipBanned(req))return send(res,403,{error:'التسجيل غير متاح من هذا الاتصال',errorCode:'signup_blocked',banned:true});
+    if(!signupRateOk(req))return send(res,429,{error:'حسابات جديدة كثيرة من هذا الاتصال — انتظر ساعة وحاول مرة ثانية',errorCode:'signup_rate_limited'});
     const name=clean(body.name,40),email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     if(name.length<2) return send(res,400,{error:'الاسم قصير',errorCode:'name_too_short',field:'name'});
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send(res,400,{error:'إيميل غير صحيح',errorCode:'invalid_email',field:'email'});
@@ -10483,7 +10588,7 @@ async function redisCmd(cmd){
         :'أكمل التحقق الأمني أولًا ثم جرّب التسجيل مرة ثانية',
       errorCode:ts.reason==='unavailable'?'turnstile_unavailable':'turnstile_required',
       field:'turnstile',turnstile:true});
-    if([OWNER_COIN_EMAIL,QA_DEVELOPER_EMAIL,OFFICIAL_ACCOUNT_EMAIL].includes(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
+    if([OWNER_COIN_EMAIL,QA_DEVELOPER_EMAIL,OFFICIAL_ACCOUNT_EMAIL,AQEEL_DEVELOPER_EMAIL].includes(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
     if(findUserByEmail(email)) return send(res,409,{error:'الإيميل مسجل من قبل، سجّل دخولك',errorCode:'email_taken',field:'email'});
     if(accountLimitReached(req,null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     const salt=crypto.randomBytes(16).toString('hex');
@@ -10567,6 +10672,7 @@ async function redisCmd(cmd){
     if(ipBanned(req)&&!isDeveloperAccount(gExisting))
       return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',errorCode:'login_blocked',banned:true});
     if(accountLimitReached(req,gExisting?gExisting.id:null)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
+    if(!gExisting&&!signupRateOk(req))return send(res,429,{error:'حسابات جديدة كثيرة من هذا الاتصال — انتظر ساعة وحاول مرة ثانية',errorCode:'signup_rate_limited'});
     try{
       const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
       return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},await startSession(r.user.id,req));
@@ -11651,13 +11757,15 @@ async function redisCmd(cmd){
   }
   if(route==='wallet/gift'&&method==='POST'){
     if(needAuth())return;
-    if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر لإرسال الهدية'});
+    {const roomErr=giftRoomError(me.id,to.id,body);if(roomErr)return send(res,403,{error:roomErr});}
+    if(!giftRecipientOk(to,body.communityId?+body.communityId:null))return send(res,403,{error:'هذا العضو ما يقدر يستقبل هدايا'});
     if(isRuckusOfficial(to))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل دعم ولا هدايا'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
     if(amount<1||amount>1000)return send(res,400,{error:'مبلغ الهدية من 1 إلى 1000 عملة'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإرسال الهدية'});
+    if(amount>transferableCoins(me))return send(res,403,{error:'عملات الترحيب ما تنرسل هدايا لين يتوثق حسابك أو يمر عليه 7 أيام'});
     const giftClientId=clean(body.clientId,80);
     if(giftClientId&&state.coinLedger.some(x=>x.userId===me.id&&x.type==='gift-sent'&&x.clientId===giftClientId))
       return send(res,200,{ok:true,coins:me.coins,wallet:walletData(me),duplicate:true});
@@ -11724,7 +11832,6 @@ async function redisCmd(cmd){
   }
   if(route==='wallet/donate'&&method==='POST'){
     if(needAuth())return;
-    if(body.roomId){const pr=state.rooms.find(r=>r.id===+body.roomId);if(pr&&pr.propsEnabled===false)return send(res,403,{error:'الهدايا والتبرع معطلة في هذه الغرفة'});}
     const hostRoom=body.hostDonation?state.rooms.find(r=>r.id===+body.roomId):null;
     if(body.hostDonation&&(!hostRoom||hostRoom.hostId!==+body.userId||hostRoom.communityId!==+body.communityId||!activeMember(me.id,hostRoom.communityId,true)||!isRoomJoined(me.id,hostRoom)))
       return send(res,400,{error:'التبرع للهوست غير متاح في هذه الغرفة'});
@@ -11750,6 +11857,8 @@ async function redisCmd(cmd){
     const to=userById(+body.userId),amount=Math.trunc(+body.amount||0);
     const message=clean(body.message,160);
     if(!to||to.id===me.id)return send(res,400,{error:'اختر عضوًا آخر للتبرع له'});
+    {const roomErr=giftRoomError(me.id,to.id,body);if(roomErr)return send(res,403,{error:roomErr});}
+    if(!giftRecipientOk(to,body.communityId?+body.communityId:null))return send(res,403,{error:'هذا العضو ما يقدر يستقبل تبرعات'});
     if(isRuckusOfficial(to))return send(res,403,{error:'حساب التطبيق الرسمي ما يستقبل دعم'});
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر تتبرع لهذا العضو'});
     const reqCid=body.communityId?+body.communityId:null;
@@ -11757,6 +11866,7 @@ async function redisCmd(cmd){
       return send(res,403,{error:'هذا العضو أخفى عملة التبرع في بروفايله'});
     if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'مبلغ التبرع لازم يكون عملة واحدة على الأقل'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإتمام التبرع'});
+    if(amount>transferableCoins(me))return send(res,403,{error:'عملات الترحيب ما تنرسل تبرعات لين يتوثق حسابك أو يمر عليه 7 أيام'});
     const cid=body.communityId?+body.communityId:null;
     const donatePost=body.postId?state.posts.find(x=>x.id===+body.postId&&x.authorId===to.id&&(!cid||x.communityId===cid)):null;
     if(body.postId&&!donatePost)return send(res,400,{error:'المنشور غير صالح للدعم'});
@@ -11815,15 +11925,18 @@ async function redisCmd(cmd){
     const target=wheelCommunities(me).find(c=>c.id===+body.communityId)||null;
     if(!target) return send(res,400,{error:'اختر مجتمعًا أنت منضم له عشان تنضاف له الشعبية'});
     let awarded=0,message='';
+    const prizeDef=WHEEL_PRIZES.find(x=>x.id===pending.id);
+    const pendingAmount=prizeDef?prizeDef.amount:Math.max(0,Math.trunc(+pending.amount||0));
     if(pending.kind==='rep'){
-      awarded=awardRep(me.id,target.id,pending.amount,'wheel','wheel-claim:'+pending.at+':'+Math.random().toString(36).slice(2,8),{bypassCap:true});
-      message='انضافت '+pending.amount+' شعبية في مجتمع '+target.name+'!';
+      awarded=awardRep(me.id,target.id,pendingAmount,'wheel','wheel-claim:'+pending.at+':'+Math.random().toString(36).slice(2,8),{bypassCap:true});
+      if(!awarded)return send(res,409,{error:'ما انضافت الشعبية — جائزتك المعلقة باقية، جرّب مجتمعًا أنت عضو نشط فيه'});
+      message='انضافت '+pendingAmount+' شعبية في مجتمع '+target.name+'!';
     }else{
       if(!me.repDoubleByCommunity||typeof me.repDoubleByCommunity!=='object')me.repDoubleByCommunity={};
       me.repDoubleByCommunity[String(target.id)]=Math.max(now(),repDoubleUntilFor(me,target.id))+60*60*1000;
       awarded=60;message='تفعّلت مضاعفة الشعبية لمدة ساعة في مجتمع '+target.name+'!';
     }
-    me.wheelPendingPrize=null;
+    me.wheelPendingPrize=(Array.isArray(me.wheelPendingQueue)&&me.wheelPendingQueue.length)?me.wheelPendingQueue.shift():null;
     if(me.wheelLastPrize)me.wheelLastPrize.communityId=target.id;
     save();
     return send(res,200,{awarded,message,coins:me.coins,wheel:wheelStatus(me,null)});
@@ -11853,7 +11966,8 @@ async function redisCmd(cmd){
         // Popularity prizes stay pending until the user picks a community
         // in the popup shown after the spin; closing it never loses them.
         pending={id:prize.id,kind:prize.kind,amount:prize.amount,label:wheelLabel(prize),labelEn:wheelLabel(prize)===prize.label?prize.labelEn:wheelLabel(prize),at:now()};
-        me.wheelPendingPrize=pending;
+        if(me.wheelPendingPrize){me.wheelPendingQueue=Array.isArray(me.wheelPendingQueue)?me.wheelPendingQueue:[];me.wheelPendingQueue.push(pending);}
+        else me.wheelPendingPrize=pending;
         message='فزت بـ'+wheelLabel(prize)+'! اختر المجتمع اللي تنضاف له.';
       }else if(prize.kind==='rep'){
         changeCoins(me,prize.amount,{type:'wheel',title:'عجلة الحظ اليومية',description:'بدل '+wheelLabel(prize)+' لعدم الانضمام لمجتمع بعد'});
@@ -11999,6 +12113,7 @@ async function redisCmd(cmd){
   }
   if(route==='store/plus'&&method==='POST'){
     if(needAuth())return;
+    applyPendingPlus(me);
     if(!plusRenewalOpen(me))return send(res,403,{error:'ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية',renewalOpensAt:(+me.plusUntil||0)-PLUS_RENEW_WINDOW_MS,plusUntil:+me.plusUntil||0});
     if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Ruckus+ لمدة ${PLUS_PLAN.days} يومًا`});
     changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
@@ -12316,43 +12431,44 @@ async function redisCmd(cmd){
        stamps the start, and only pays after the full watch time with
        a single-use token — a script can no longer farm 5 coins / 8s.
        Daily cap keeps the test economy sane until real ads land. */
-    const today=rewardDayKey(me);
+    const today=rewardDayKey(me),adCap=economyTrusted(me)?40:5;
     if(!rewardDayIsToday(me,me.adRewardDay)){me.adRewardCount=0;}
     me.adRewardDay=today;
-    if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
+    if((me.adRewardCount||0)>=adCap)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
     const ad=Math.random()<0.5?{amount:2,seconds:10}:{amount:5,seconds:20};
     const token=crypto.randomBytes(16).toString('hex');
     me.adRewardSession={token,amount:ad.amount,seconds:ad.seconds,startedAt:now()};
-    save();return send(res,200,{token,amount:ad.amount,seconds:ad.seconds,left:40-(me.adRewardCount||0)});
+    save();return send(res,200,{token,amount:ad.amount,seconds:ad.seconds,left:adCap-(me.adRewardCount||0)});
   }
   if(route==='games/bot-reward'&&method==='POST'){
     if(needAuth())return;
     /* Bot games run client-side, so the win cannot be proven; pay a
        small capped reward with cooldown instead of misusing the ad
        endpoint (which always refused without an ad token). */
-    const today=rewardDayKey(me);
+    const today=rewardDayKey(me),botCap=economyTrusted(me)?20:5;
     if(!rewardDayIsToday(me,me.botRewardDay)){me.botRewardCount=0;}
     me.botRewardDay=today;
-    if((me.botRewardCount||0)>=20)return send(res,429,{error:'وصلت حد مكافآت ألعاب البوت اليوم — ارجع بكرة'});
+    if((me.botRewardCount||0)>=botCap)return send(res,429,{error:'وصلت حد مكافآت ألعاب البوت اليوم — ارجع بكرة'});
     if(now()-(+me.botRewardAt||0)<20000)return send(res,429,{error:'انتظر شوي قبل مكافأة ثانية'});
     me.botRewardAt=now();me.botRewardCount=(me.botRewardCount||0)+1;
     changeCoins(me,5,{type:'bot-game',title:'مكافأة فوز على البوت',description:'لعبة ضد البوت'});
-    save();return send(res,200,{coins:me.coins,amount:5,left:20-me.botRewardCount});
+    save();return send(res,200,{coins:me.coins,amount:5,left:botCap-me.botRewardCount});
   }
   if(route==='games/reward'&&method==='POST'){
     if(needAuth())return;
     const sess=me.adRewardSession;
     if(!sess||!body.token||body.token!==sess.token)
       return send(res,400,{error:'ابدأ الإعلان من الزر أولًا'});
+    if(now()-sess.startedAt>10*60000){me.adRewardSession=null;save();return send(res,400,{error:'انتهت جلسة الإعلان — ابدأ إعلانًا جديدًا'});}
     if(now()-sess.startedAt<(sess.seconds-1)*1000)
       return send(res,400,{error:'كمّل مشاهدة الإعلان أولًا'});
-    const today=rewardDayKey(me);
+    const today=rewardDayKey(me),adCap=economyTrusted(me)?40:5;
     if(!rewardDayIsToday(me,me.adRewardDay)){me.adRewardCount=0;}
     me.adRewardDay=today;
-    if((me.adRewardCount||0)>=40)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
+    if((me.adRewardCount||0)>=adCap)return send(res,429,{error:'وصلت حد مكافآت الإعلانات اليوم — ارجع بكرة'});
     me.adRewardSession=null;me.adRewardCount=(me.adRewardCount||0)+1;me.gameRewardAt=now();
     changeCoins(me,sess.amount,{type:'ad-reward',title:'مكافأة مشاهدة إعلان',description:'إعلان تجريبي'});
-    save(); return send(res,200,{coins:me.coins,amount:sess.amount,left:40-me.adRewardCount});
+    save(); return send(res,200,{coins:me.coins,amount:sess.amount,left:adCap-me.adRewardCount});
   }
 
   // communities
@@ -12477,17 +12593,8 @@ async function redisCmd(cmd){
       const postsCount=state.posts.filter(p=>p.authorId===targetId&&p.communityId===c.id&&canSeePost(p,me.id)).length;
       const followers=state.follows.filter(f=>f.toId===targetId).length, streak=streakOf(targetM);
       const years=Math.floor((now()-targetM.joinedAt)/(365*864e5));
-      const badges=[
-        {id:'level5',label:'Level 5',icon:'star',unlocked:level>=5},{id:'level10',label:'Level 10',icon:'star',unlocked:level>=10},
-        {id:'level15',label:'Level 15',icon:'star',unlocked:level>=15},{id:'level20',label:'Level 20',icon:'star',unlocked:level>=20},
-        {id:'posts10',label:'10 posts',icon:'note',unlocked:postsCount>=10},{id:'posts100',label:'100 posts',icon:'note',unlocked:postsCount>=100},
-        {id:'posts500',label:'500 posts',icon:'note',unlocked:postsCount>=500},
-        {id:'fol10',label:'10 followers',icon:'users',unlocked:followers>=10},{id:'fol100',label:'100 followers',icon:'users',unlocked:followers>=100},
-        {id:'fol1000',label:'1000 followers',icon:'users',unlocked:followers>=1000},
-        {id:'streak7',label:'7-day streak',icon:'flame',unlocked:streak>=7},{id:'streak30',label:'30-day streak',icon:'flame',unlocked:streak>=30},
-        {id:'year1',label:'1 year(s) here',icon:'cake',unlocked:years>=1},{id:'year2',label:'2 year(s) here',icon:'cake',unlocked:years>=2},
-        {id:'vip',label:'VIP',icon:'gem',unlocked:['agent','leader','curator'].includes(targetM.role)}];
-      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:(targetId===me.id||isLeader(me.id,c.id))?(targetM.checkins||[]):[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:targetM.badges||[],peakBadges:(targetM.peakBadges||[]).slice(),peakMilestones:Object.entries(sanitizePeakMilestones(c.peakMilestones)).map(([t,v])=>({threshold:+t,at:v.at})),
+      const badges=achievementBadgesFor(targetM,target,c,me.id);
+      return send(res,200,{user:memberView(targetM,me.id),isMe:targetId===me.id,rep,reputation:rep,level,nextRep:next,prevRep:REP_LEVELS[level-1]||0,checkins:(targetId===me.id||isLeader(me.id,c.id))?(targetM.checkins||[]):[],streak,streakRepair:targetId===me.id?streakRepairView(targetM,target):null,badges,selected:(targetM.badges||[]).filter(b=>badges.some(x=>x.label===b&&x.unlocked)),peakBadges:(targetM.peakBadges||[]).slice(),peakMilestones:Object.entries(sanitizePeakMilestones(c.peakMilestones)).map(([t,v])=>({threshold:+t,at:v.at})),
         stats:{minutes24:minutesIn(target,864e5,c.id),minutes7:minutesIn(target,7*864e5,c.id),minutesAll:(target.activityTotals||{})[c.id]||0,posts:postsCount},
         repRules:REP_RULES,repDailyCap:REP_DAILY_CAP,ledger:targetId===me.id?state.repLedger.filter(e=>e.userId===me.id&&e.communityId===c.id).sort((a,b)=>b.createdAt-a.createdAt).slice(0,20):[]});
     }
@@ -13625,7 +13732,7 @@ async function redisCmd(cmd){
         if(bf){if(!boostFrameUnlocked(bf,c,myM))return send(res,400,{error:bf.needsContribution&&(+c.boosts||0)>=bf.threshold?'هذا الإطار لمن شارك بالبوستات في هذا المجتمع — بوست واحد على الأقل يفتحه لك':'هذا الإطار ينفتح عند '+bf.threshold.toLocaleString('en-US')+' بوست في المجتمع',field:'frame'});}
         else if(f&&f!=='none'&&(!item||!me.owned.includes(f)))return send(res,400,{error:'هذا الإطار غير مملوك لك',field:'frame'});
         if(item&&item.plus&&!isPlus(me))return send(res,400,{error:'هذا الإطار حصري لعضوية Ruckus+',field:'frame'});local.frame=f;if(!bf){syncFrameEverywhere(me,f==='none'?'':f);}}
-      if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});local.badges=body.badges.map(x=>clean(x,40));}
+      if(body.badges!==undefined){if(!Array.isArray(body.badges)||body.badges.length>3)return send(res,400,{error:'اختر 3 شارات كحد أقصى',field:'badges'});const unlocked=new Set(achievementBadgesFor(myM,me,c,me.id).filter(b=>b.unlocked).map(b=>b.label));const picked=[...new Set(body.badges.map(x=>clean(x,40)))];if(picked.some(b=>!unlocked.has(b)))return send(res,400,{error:'اختر شارات إنجاز فتحتها فعلًا في هذا المجتمع',field:'badges'});local.badges=picked;}
       local.tint=false; // Tint my posts removed 2026-12-25
       if(body.donationCoinVisible!==undefined)local.donationCoinVisible=!!body.donationCoinVisible;if(body.inviteCountVisible!==undefined)local.inviteCountVisible=!!body.inviteCountVisible;
       if(body.plusLogoVisible!==undefined)me.plusLogoVisible=!!body.plusLogoVisible;
