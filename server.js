@@ -8834,18 +8834,32 @@ function storyAuthorView(u,meId){
     frame:visibleFrame(u,u.frame),officialAccount:hasGoldCheck(u),
     noLevel:isRuckusOfficial(u),blueCheck:hasBlueCheck(u)};
 }
-function storyVisibleTo(st,me){
+/* Requested story section: the client's current language section
+   (separate from UI language), validated; falls back to the
+   account section for old clients / bad values. Sections are
+   freely switchable, so this is a filter, not a credential. */
+function storySection(raw,me){
+  return ['ar','en','es','pt','ru'].includes(raw)?raw:userSection(me);
+}
+function storyVisibleTo(st,me,section){
   if(!st||!me||st.archivedAt||+st.expiresAt<=now())return false;
   const author=userById(st.userId);
   if(!author||author.deletedAt||author.banned||author.isTestBot)return false;
-  if(st.userId===me.id)return true;
-  if(eitherBlocked(me.id,st.userId))return false;
+  /* Blocked either way hides the story (owner included in the
+     check only for other people's stories). */
+  if(st.userId!==me.id&&eitherBlocked(me.id,st.userId))return false;
   /* Each community has its own story (owner 2026-12-29): a story
      posted inside a community is visible to that community's
-     members only, never across communities. Global stories
-     (no community) stay section-wide. */
-  if(st.communityId)return activeMember(me.id,+st.communityId);
-  return (st.section||'ar')===userSection(me);
+     members only, never across communities; entering a community
+     from another section keeps its stories. Global stories
+     (no community) stay inside one language section: the
+     requested section when given (list load filters even the
+     author's own other-section stories out), else the account
+     section, with the author's own always visible. */
+  if(st.communityId)return st.userId===me.id||activeMember(me.id,+st.communityId);
+  const want=section!==undefined?storySection(section,me)
+    :(st.userId===me.id?null:userSection(me));
+  return want===null||(st.section||'ar')===want;
 }
 /* Full story canvas for chat previews (owner 2026-12-29: «خلي معاينة
    رد الستوري نفس كذا بس الستوري نفسه» + «لا فقاعة حول الستوري،
@@ -8885,7 +8899,8 @@ function storyView(st,me){
     stickers:(st.stickers||[]).map(x=>storyStickerView(x,st,me)),
     drawStrokes:st.drawStrokes||[],
     createdAt:st.createdAt,expiresAt:st.expiresAt,archived:!!st.archivedAt,archivedAt:st.archivedAt||null,
-    likes:(st.likes||[]).length,liked:!!me&&(st.likes||[]).includes(me.id),
+    likes:st.userId===(me&&me.id)?(st.likes||[]).length:undefined,
+    liked:!!me&&(st.likes||[]).includes(me.id),
     views:st.userId===(me&&me.id)?(st.views||[]).length:undefined,
     viewers:st.userId===(me&&me.id)?[...new Set([...(st.likes||[]),...(st.views||[])])]
       .map(id=>{const u=userById(id);if(!u)return null;
@@ -10783,7 +10798,8 @@ async function redisCmd(cmd){
      invite/block/notify rules of private chats apply unchanged. */
   if(route==='stories'&&method==='GET'){
     if(needAuth())return;
-    const list=pruneStories().filter(st=>storyVisibleTo(st,me))
+    const section=storySection(url.searchParams.get('section'),me);
+    const list=pruneStories().filter(st=>storyVisibleTo(st,me,section))
       .sort((a,b)=>a.createdAt-b.createdAt).map(st=>storyView(st,me));
     return send(res,200,{stories:list});
   }
@@ -10832,7 +10848,10 @@ async function redisCmd(cmd){
     if(body.communityId&&!(+body.communityId&&activeMember(me.id,+body.communityId)
       &&!(state.communities.find(c=>c.id===+body.communityId)||{}).archived))
       return send(res,403,{error:'ما تقدر تنزّل ستوري بهذا المجتمع'});
-    const st={id:nextId('story'),userId:me.id,section:userSection(me),
+    const st={id:nextId('story'),userId:me.id,
+      section:+body.communityId
+        ?communitySection(state.communities.find(c=>c.id===+body.communityId))
+        :storySection(body.section,me),
       communityId:+body.communityId||null,items,layout,filter,text,music,
       caption:clean(body.caption,220),muted:!!body.muted,
       mentions:mentionIds,stickers,drawStrokes,
@@ -10856,7 +10875,7 @@ async function redisCmd(cmd){
     if(needAuth())return;
     pruneStories();
     const st=state.stories.find(x=>x.id===+storyStickerAct[1]);
-    if(!st||!storyVisibleTo(st,me))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
+    if(!st||!storyVisibleTo(st,me,body.section))return send(res,404,{error:'الستوري مو موجود أو انتهى'});
     const stk=(st.stickers||[])[+body.index];
     if(!stk)return send(res,404,{error:'الملصق مو موجود'});
     const mine=st.userId===me.id;
@@ -10899,7 +10918,7 @@ async function redisCmd(cmd){
     if(['delete','archive','unarchive'].includes(storyAct[2])){
       if(st.userId!==me.id&&!(storyAct[2]==='delete'&&isDeveloperAccount(me)))
         return send(res,403,{error:'صاحب الستوري بس يقدر يسوي كذا'});
-    }else if(!storyVisibleTo(st,me))
+    }else if(!storyVisibleTo(st,me,body.section))
       return send(res,404,{error:'الستوري مو موجود أو انتهى'});
     if(storyAct[2]==='archive'){
       if(!st.archivedAt){
@@ -10942,7 +10961,7 @@ async function redisCmd(cmd){
     const i=st.likes.indexOf(me.id);
     if(i>=0)st.likes.splice(i,1);else st.likes.push(me.id);
     save(15000,15000);
-    return send(res,200,{ok:true,liked:i<0,likes:st.likes.length});
+    return send(res,200,{ok:true,liked:i<0});
   }
   if(route==='catalog'&&method==='GET'){
     const part=url.searchParams.get('part')||'all';
