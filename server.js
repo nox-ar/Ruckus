@@ -13234,7 +13234,28 @@ async function redisCmd(cmd){
         // global identity falling back in; the member appears as
         // «عضو مخالف» with no avatar/background until they edit their own
         // community profile and set a local name/avatar/background.
+        // Snapshot everything wiped first so «إعادة بروفايل العضو»
+        // (restore-profile) brings it all back exactly as it was.
+        if(!target.profileReset)target.profileResetBackup=JSON.parse(JSON.stringify({
+          localName:target.localName||'',bio:target.bio||'',title:target.title||'',titles:target.titles||[],
+          featuredMember:!!target.featuredMember,featuredAt:+target.featuredAt||0,featuredUntil:+target.featuredUntil||0,
+          music:target.music||'',profileSong:target.profileSong||null,note:target.note||null,
+          bg:target.bg||'',accent:target.accent||'',frame:target.frame||'',badges:target.badges||[],
+          tint:!!target.tint,avatar:target.avatar||'',wikiOrder:target.wikiOrder||[]}));
         Object.assign(target,{localName:'',bio:'',title:'',titles:[],featuredMember:false,featuredAt:0,featuredUntil:0,music:'',profileSong:null,note:null,bg:'',accent:'',frame:'none',badges:[],tint:false,avatar:'',wikiOrder:[],profileReset:true});
+      }
+      else if(action==='restore-profile'){
+        // Undo a profile reset: bring back name, picture and everything
+        // the reset wiped. Members reset before snapshots existed have no
+        // backup — clearing the flag lets their global name/picture/
+        // background fall back in again.
+        const b=(target.profileResetBackup&&typeof target.profileResetBackup==='object')?target.profileResetBackup:null;
+        if(b)Object.assign(target,JSON.parse(JSON.stringify(b)));
+        else{
+          if(target.localName==='عضو مخالف')target.localName='';
+          if(target.frame==='none')target.frame='';
+        }
+        target.profileReset=false;target.profileResetBackup=null;
       }
       else if(action==='mute'){
         const max=30*24*60;
@@ -13252,9 +13273,11 @@ async function redisCmd(cmd){
           .forEach(p=>{p.hidden=true;p.hideReason=reason;p.hiddenBy=me.id;p.hiddenAt=now();});
       }
       else return send(res,400,{error:'إجراء غير معروف'});
-      const labels={warn:'تحذير',warning:'تحذير',strike:'ضربة',mute:'كتم مؤقت',unmute:'فك كتم',ban:'حظر',unban:'فك حظر',kick:'طرد','hide-posts':'إخفاء منشورات العضو','hide-profile':'حجب بروفايل العضو','unhide-profile':'إلغاء حجب بروفايل العضو','reset-profile':'إعادة تعيين بروفايل المجتمع'};
+      const labels={warn:'تحذير',warning:'تحذير',strike:'ضربة',mute:'كتم مؤقت',unmute:'فك كتم',ban:'حظر',unban:'فك حظر',kick:'طرد','hide-posts':'إخفاء منشورات العضو','hide-profile':'حجب بروفايل العضو','unhide-profile':'إلغاء حجب بروفايل العضو','reset-profile':'إعادة تعيين بروفايل المجتمع','restore-profile':'إعادة بروفايل العضو'};
       const hidePartLabels=[hideParts.name?'الاسم':null,hideParts.avatar?'صورة البروفايل':null,hideParts.bg?'الخلفية':null].filter(Boolean).join('، ');
-      const notice=action==='reset-profile'
+      const notice=action==='restore-profile'
+        ?`إجراء إشرافي في ${c.name}: أُعيد بروفايلك في المجتمع — رجع اسمك وصورتك وكل شي كان قبل إعادة التعيين`
+        :action==='reset-profile'
         ?`إجراء إشرافي في ${c.name}: أُعيد تعيين بروفايلك في المجتمع — أُزيلت صورة بروفايلك واسمك وخلفيتك، وصار اسمك الظاهر «عضو مخالف» حتى تعدّل بروفايلك بنفسك${reason?' — السبب: '+reason:''}`
         :action==='hide-profile'
         ?`إجراء إشرافي في ${c.name}: حُجب بروفايلك (${hidePartLabels})${reason?' — السبب: '+reason:''}`
