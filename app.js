@@ -18263,6 +18263,7 @@ function upeImagesSheet(scope,field,max,title){
 function upeBadgesSheet(scope){
   const st=upeState(scope),d=st.draft,isC=scope==='community';
   const role=isC?st.member.role:'';
+  const hasRole=isC&&(['agent','leader','curator'].includes(role)||st.member.coordinatorHere||(st.member.coordinators||[]).length>0||st.member.supportTeam);
   const nm=isC?(d.localName||me.name):d.name;
   const previewUser={...me,name:nm,localName:isC?nm:'',avatar:d.avatar,accent:d.accent,accentLocal:d.accent,frame:d.frame,frameLocal:d.frame,plus:!!me.plus,plusLogoVisible:d.plusLogoVisible!==false,online:true};
   const chips=`<div class="upe-chip-preview">
@@ -18272,7 +18273,7 @@ function upeBadgesSheet(scope){
     <div class="upe-preview-chips">
     ${d.donationCoinVisible?`<span class="badge-chip coin"><img decoding="async" src="${RIYAL_COIN}" alt="" style="width:18px;height:18px;border-radius:50%"> ${L('عملة','Coin','Moneda')}</span>`:''}
     ${d.inviteCountVisible?`<span class="badge-chip invites">${icon('users',16)} ${L('دعوات','Invites','Invitaciones')}</span>`:''}
-    ${isC&&d.roleBadgeVisible&&['agent','leader','curator'].includes(role)?`<span class="badge-chip role">${esc(role==='agent'?L('وكيل','Agent','Agente'):role==='leader'?L('قائد','Leader','Líder'):L('منسق','Curator','Curador'))}</span>`:''}
+    ${hasRole&&d.roleBadgeVisible?`<span class="badge-chip role">${esc(role==='agent'?L('وكيل','Agent','Agente'):role==='leader'?L('قائد','Leader','Líder'):role==='curator'?L('منسق','Curator','Curador'):st.member.coordinator||(st.member.coordinators||[])[0]||L('الدعم الفني','Support','Soporte'))}</span>`:''}
     ${(d.badges||[]).map(b=>`<span class="badge-chip sel">${icon('medal',16)} ${esc(achievementBadgeLabel(b))}</span>`).join('')}
     </div>
    </div>`;
@@ -18290,8 +18291,8 @@ function upeBadgesSheet(scope){
    <div class="upe-card">
    ${sw('donationCoinVisible',`<img decoding="async" src="${RIYAL_COIN}" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover">`,'#2563eb',L('عملة التبرع','Donation coin','Moneda de donación'),L('إظهار عملة الريال في بروفايلك','Show the riyal coin on your profile','Muestra la moneda en tu perfil'))}
    ${sw('inviteCountVisible',icon('users',20),'#10b981',L('عدد الدعوات','Invite count','Número de invitaciones'),L('إظهار عدد من انضموا بدعوتك','Show how many joined via your invites','Muestra cuántos se unieron por ti'))}
-   ${isC&&['agent','leader','curator'].includes(role)?sw('roleBadgeVisible',icon('crown',32,'#7c3aed'),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
-   ${sw('plusLogoVisible',`<span style="width:34px;height:28px;display:inline-flex;flex:none">${plusMark()}</span>`,'#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre'))}
+   ${hasRole?sw('roleBadgeVisible',icon('crown',32,'#7c3aed'),'#7c3aed',L('شارة الدور','Role badge','Insignia de rol'),L('إظهار شريحة دورك بجانب اسمك','Show your role chip next to your name','Muestra tu rol junto a tu nombre')):''}
+   ${me.plus?sw('plusLogoVisible',`<span style="width:34px;height:28px;display:inline-flex;flex:none">${plusMark()}</span>`,'#f59e0b',L('لوقو العضوية','Membership logo','Logo de membresía'),L('إخفاء اللوقو الذهبي بجانب اسمك','Hide the gold logo next to your name','Oculta el logo dorado junto a tu nombre')):''}
    </div>
    ${ach}
    <button class="btn primary" style="width:100%;margin-top:18px;justify-content:center" onclick="closeSheet();upeRender('${scope}')">${L('حفظ','Save','Guardar')}</button>`;
@@ -19287,7 +19288,7 @@ async function peSave(){
     const r=await post(`/api/communities/${cid}/member-profile`,{
       localName:d.localName.trim(),bio:d.bio,title:d.title,avatar:d.avatar,note:d.note,bg:d.bg,accent:d.accent,
       frame:d.frame,badges:d.badges,tint:false,donationCoinVisible:d.donationCoinVisible,inviteCountVisible:d.inviteCountVisible,plusLogoVisible:d.plusLogoVisible,font:d.font,bioImages:d.bioImages,gallery:d.gallery,savedProfiles:d.savedProfiles,
-      ...(['agent','leader','curator'].includes(pe.member.role)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
+      ...((['agent','leader','curator'].includes(pe.member.role)||pe.member.coordinatorHere||(pe.member.coordinators||[]).length>0||pe.member.supportTeam)?{roleBadgeVisible:d.roleBadgeVisible}:{})});
     me=r.user;pe=null;navReplaceNext=true;toast(L('انحفظ بروفايلك في هذا المجتمع','Your profile was saved in this community','Tu perfil se guardó en esta comunidad','Seu perfil foi salvo nesta comunidade','Профиль сохранён в этом сообществе'));openMemberProfile(cid,me.id);
   }catch(e){
     pe.saving=false;pe.errors=e.field?{[e.field]:e.message}:{};
