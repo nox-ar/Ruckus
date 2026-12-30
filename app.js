@@ -21946,19 +21946,12 @@ async function openLeaderboards(cid){
   if(lbTab==='streaks'){
     const groups={};
     rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7?`${w} Week Streak`:`${r.streak} Day Streak`;(groups[label]=groups[label]||[]).push(r);});
-    const myRow=rows.find(r=>r.id===me.id);
-    const myRank=myRow?rows.indexOf(myRow)+1:0;
-    if(myRow)Object.keys(groups).forEach(k=>{groups[k]=groups[k].filter(m=>m.id!==me.id);if(!groups[k].length)delete groups[k];});
-    body=(myRow?`<button class="lb-row lb-my-row" onclick="openMemberProfile(${cid},${myRow.id})">
-      <b style="font-size:calc(16px*var(--fs,1));width:26px">${myRank}</b>${avatar(myRow,44,'',{noAppBadge:true})}
-      <span class="grow">${lbNameHtml(myRow,myRow.level)}<br><small>${L('ترتيبك','Your rank','Tu puesto','Sua posição','Ваше место')}</small></span>
-      <span style="text-align:end">${myRow.streak} Streak</span></button>`:'')
-      +Object.entries(groups).map(([label,ms])=>`
+    body=Object.entries(groups).map(([label,ms])=>`
       <div class="card" style="background:#ffffff22;text-align:center">
         <div style="font-size:calc(30px*var(--fs,1))">${icon('star',24).repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
         <b>${esc(label)}</b>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px">
-        ${ms.map((m,mi)=>`<div ${mi>=20?'class="lb-streak-extra" style="display:none;cursor:pointer"':'style="cursor:pointer"'} onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
+        ${ms.map((m,mi)=>`<div class="${mi>=20?'lb-streak-extra ':''}${me&&m.id===me.id?'lb-my-cell':''}" style="${mi>=20?'display:none;':''}cursor:pointer" onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
           <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${lbNameHtml(m,m.level)}</div></div>`).join('')}
     </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
       </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
@@ -21969,13 +21962,7 @@ async function openLeaderboards(cid){
         <div class="podium-name">${lbNameHtml(r,r.level)}</div>
         <div class="muted podium-val${lbTab==='quizzes'?' two':''}" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
         <div class="rank-num" style="background:${colors[i]};color:${i===1?'#3a2a00':'#fff'}">${ranks[i]}</div></div>`:'<div></div>').join('')}</div>
-    ${(()=>{const mi=me?rows.findIndex(r=>r.id===me.id):-1;if(mi<0)return '';
-      const r=rows[mi];
-      return `<button class="lb-row lb-my-row" onclick="openMemberProfile(${cid},${r.id})">
-        <b style="font-size:calc(16px*var(--fs,1));width:26px">${mi+1}</b>${avatar(r,44,'',{noAppBadge:true})}
-        <span class="grow">${lbNameHtml(r,r.level)}<br><small>${L('ترتيبك','Your rank','Tu puesto','Sua posição','Ваше место')}</small></span>
-        <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><small>${r.quizCount} quizzes played</small>`:''}</span></button>`;})()}
-    <div>${rows.map((r,i)=>({r,i})).slice(3).filter(x=>!me||x.r.id!==me.id).map(({r,i})=>`<button class="lb-row" onclick="openMemberProfile(${cid},${r.id})">
+    <div>${rows.map((r,i)=>`<button class="lb-row${me&&r.id===me.id?' lb-my-row':''}" onclick="openMemberProfile(${cid},${r.id})">
       <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+1}</b>${avatar(r,44,'',{noAppBadge:true})}
       <span class="grow">${lbNameHtml(r,r.level)}</span>
       <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
