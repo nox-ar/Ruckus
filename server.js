@@ -5777,7 +5777,7 @@ function roomLiveError(uid,room,forCreate=false){
   if(!activeMember(uid,room.communityId,forCreate))return forCreate?'انضم للمجتمع أولًا أو أنت مكتوم/محظور':'لازم تكون عضوًا نشطًا في المجتمع';
   if(!isRoomJoined(uid,room))return 'انضم للشات أولًا عشان تدخل الصوت أو المشاهدة';
   if(room.kind==='admin'&&!canModRoom(uid,room))return 'غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها لوكيل المجتمع والقادة والمنسقين';
-  if(forCreate&&!canManageRoom(uid,room))return 'تشغيل اللايف في الشات للهوست ومساعديه بس';
+  if(forCreate&&!canManageRoom(uid,room)&&!isLeader(uid,room.communityId))return 'تشغيل اللايف في الشات للهوست ومساعديه ووكيل المجتمع وقادته بس';
   return null;
 }
 function liveTalkMuted(uid,s){
@@ -6201,7 +6201,7 @@ function roomView(r,meId){
   const host=hostM?memberView(hostM,meId):(r.hostId?publicUser(userById(r.hostId),meId):null);
   return {...r,communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:(host&&host.noLevel)?null:(hostM?levelOf(hostM.rep):1),hostRep:hostM?hostM.rep:0,
-    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:canManageRoom(meId,r)?(r.mutedUsers||[]).slice():[],hostTransferRequest:hostTransferView(r,meId),
+    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canStartLive:!!meId&&(canManageRoom(meId,r)||isLeader(meId,r.communityId)),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:canManageRoom(meId,r)?(r.mutedUsers||[]).slice():[],hostTransferRequest:hostTransferView(r,meId),
     kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId)&&(!isSupportRoom(r)||isSupportStaff(meId,r)||!!activeSupportSession(r.id,meId)),
@@ -14698,7 +14698,7 @@ async function redisCmd(cmd){
         return send(res,200,{...meta,live:roomLiveSummary(room.id),hostTransferRequest:hostTransferView(room,me&&me.id),
           deletedIds:state.messages.filter(m=>m.roomId===room.id&&m.deleted).sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0)).slice(0,200).map(m=>m.id),
           hostId:room.hostId||null,host:hostM?memberView(hostM,me&&me.id):(room.hostId?publicUser(userById(room.hostId),me&&me.id):null),
-          isHost:!!me&&room.hostId===me.id,isCoHost:!!me&&isCoHost(me.id,room),canManageRoom:!!me&&canManageRoom(me.id,room),coHosts:(room.coHosts||[]).slice(),
+          isHost:!!me&&room.hostId===me.id,isCoHost:!!me&&isCoHost(me.id,room),canManageRoom:!!me&&canManageRoom(me.id,room),canStartLive:!!me&&(canManageRoom(me.id,room)||isLeader(me.id,room.communityId)),coHosts:(room.coHosts||[]).slice(),
           joined:!!me&&isRoomJoined(me.id,room),kickBanned:!!me&&roomKickBan(room,me.id),propsEnabled:room.propsEnabled!==false,
           viewOnly:!!room.viewOnly,slowMode:+room.slowMode||0,archived:!!room.archived,name:room.name,
           muted:!!me&&(room.mutedUsers||[]).includes(me.id),
