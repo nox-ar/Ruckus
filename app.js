@@ -2067,7 +2067,7 @@ function loadLazyChunk(src,globalName,opts){
 }
 
 /* ===== Site announcement + temporary maintenance =====
-   Announcement shows as a top banner for members and visitors alike.
+   Announcement shows to signed-in members only, never to visitors.
    Maintenance locks everyone except the developer account out (server
    enforces it on the API). The overlay is the approved animated page:
    a stepping gear with gold bolts on its face (ratchet clicks after
@@ -2078,6 +2078,9 @@ let siteStatus={announcement:{id:0,title:'',text:'',link:'',section:'all',postId
 let maintenanceShown=false,sitePollTimer=null,maintRenderedKey='',maintPollTimer=null,maintAudio=null,maintNoiseBuf=null,maintSoundTimer=null;
 let annModalTimer=null,annModalShownId=0;
 function maybeShowGlobalAnnouncement(){
+  /* Owner 2026-12-30: signed-in members only — never a visitor
+     opening a link or about to register (server also withholds it). */
+  if(!me)return;
   const a=siteStatus.announcement;
   if(!a||!a.enabled||!a.id||(!a.text&&!a.link)||annModalShownId===a.id)return;
   /* Targeted announcement: only its language section sees the window
