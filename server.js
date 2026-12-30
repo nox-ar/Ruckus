@@ -16062,7 +16062,13 @@ async function redisCmd(cmd){
       queue,currentIndex:0,videoUrl:queue.length?queue[0].url:'',
       videoState:{playing:queue.length>0,position:0,updatedAt:now(),seq:0},ended:false,createdAt:now(),
       entrants:[me.id],repByUser:{},endedAt:0,invites:[],kickedIds:[],participants:[{userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()}],messages:[],signals:[]};
-    state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
+    state.live.push(s);
+    /* One join-strip-style system row per session, at creation only:
+       returning to the chat or re-opening an existing session never
+       repeats it (the existing-session path returns above). */
+    if(room){const nm=nicknameOf(me.id,room.communityId);
+      addRoomSystemMessage(room,me.id,nm+(type==='screen'?' بدأ غرفة مشاهدة':type==='video'?' بدأ بثًا مباشرًا':' بدأ لايف صوتي'),'live-'+type,{actorId:me.id,actorName:nm,targetId:me.id,targetName:nm});}
+    save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
   if(route==='live/ice-servers'&&method==='GET'){
     if(needAuth())return;
