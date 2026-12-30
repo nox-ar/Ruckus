@@ -2265,6 +2265,10 @@ html[data-appearance="light"] .welcome-join-card-text{color:#23233a}
 @keyframes hostCoinFall{to{transform:translateY(112vh) rotate(340deg)}}
 @media (prefers-reduced-motion: reduce){.host-donate-banner{transition:none}.host-donate-rain{display:none}}
 .room-ann-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;margin-top:8px;padding:0 10px;border:0;border-radius:8px;background:linear-gradient(90deg,#f59e0b,#ff8a00);color:#fff;font-size:calc(13px*var(--fs,1));font-weight:800;text-align:start;cursor:pointer;box-shadow:0 4px 14px #f59e0b44}
+/* Active screening/voice session: its panel takes the place of the
+   «Live now» pill and the pinned announcement strip (both return
+   when the session ends). The pinned-poll strip is untouched. */
+.chat-head-wrap.live-session-on #roomLiveBar,.chat-head-wrap.live-session-on .room-ann-bar{display:none}
 .room-ann-ico{flex:none;width:20px;height:20px;border-radius:50%;background:#ffffff38;display:flex;align-items:center;justify-content:center;color:#fff}
 .room-ann-count{flex:none;font-size:calc(12px*var(--fs,1));font-weight:900;font-variant-numeric:tabular-nums}
 .room-ann-view{flex:1;min-width:0;overflow:hidden;white-space:nowrap}
