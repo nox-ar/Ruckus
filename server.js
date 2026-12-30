@@ -102,8 +102,7 @@ async function verifyTurnstile(token,req){
     if(u.protocol!=='https:'&&!(local&&u.protocol==='http:'))
       throw new Error('bad turnstile url');
     const form=new URLSearchParams({secret:TURNSTILE_SECRET_KEY,response});
-    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'')
-      .split(',')[0].trim();
+    const ip=clientIp(req);
     if(ip)form.set('remoteip',ip);
     const res=await fetch(u,{method:'POST',signal:AbortSignal.timeout(10000),
       headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
@@ -288,8 +287,7 @@ function captureSentry(error,opts){
 const sentryClientLog=new Map();
 function sentryClientAllowed(req){
   const t=Date.now();
-  const forwarded=String(req.headers['x-forwarded-for']||'').split(',')[0].trim();
-  const ip=forwarded||(req.socket&&req.socket.remoteAddress)||'unknown';
+  const ip=clientIp(req)||'unknown';
   /* Only a hash is kept, in memory, for rate limiting; never sent. */
   const key=crypto.createHash('sha256').update(ip).digest('hex');
   const hits=(sentryClientLog.get(key)||[]).filter(x=>t-x<60000);
@@ -1417,7 +1415,7 @@ function normalize(){
         else l.ended=true;
       }
       l.messages=[];
-    }l.askToTalk=l.askToTalk===undefined?true:!!l.askToTalk;l.participants=l.participants||[];l.entrants=Array.isArray(l.entrants)&&l.entrants.length?[...new Set(l.entrants)]:[...new Set([l.hostId,...l.participants.map(x=>x.userId)].filter(Boolean))];l.repByUser=l.repByUser&&typeof l.repByUser==='object'?l.repByUser:{};l.endedAt=+l.endedAt||0;l.messages=l.messages||[];l.signals=l.signals||[];l.queue=Array.isArray(l.queue)?l.queue:[];l.currentIndex=Math.max(0,Math.min(+l.currentIndex||0,Math.max(0,l.queue.length-1)));if(!l.queue.length&&l.videoUrl)l.queue=[{id:'legacy',url:l.videoUrl,kind:'link',source:'link',title:'فيديو',channel:'',thumbnail:'',duration:0}];const cur=l.queue[l.currentIndex];if(cur)l.videoUrl=cur.url;});
+    }l.kickedIds=Array.isArray(l.kickedIds)?[...new Set(l.kickedIds.map(Number).filter(Boolean))]:[];if(l.videoState&&typeof l.videoState==='object')l.videoState.seq=Math.max(0,Math.trunc(+l.videoState.seq||0));l.askToTalk=l.askToTalk===undefined?true:!!l.askToTalk;l.participants=l.participants||[];l.entrants=Array.isArray(l.entrants)&&l.entrants.length?[...new Set(l.entrants)]:[...new Set([l.hostId,...l.participants.map(x=>x.userId)].filter(Boolean))];l.repByUser=l.repByUser&&typeof l.repByUser==='object'?l.repByUser:{};l.endedAt=+l.endedAt||0;l.messages=l.messages||[];l.signals=l.signals||[];l.queue=Array.isArray(l.queue)?l.queue:[];l.currentIndex=Math.max(0,Math.min(+l.currentIndex||0,Math.max(0,l.queue.length-1)));if(!l.queue.length&&l.videoUrl)l.queue=[{id:'legacy',url:l.videoUrl,kind:'link',source:'link',title:'فيديو',channel:'',thumbnail:'',duration:0}];const cur=l.queue[l.currentIndex];if(cur)l.videoUrl=cur.url;});
   state.messages.forEach(m=>{m.clearedAll=!!m.clearedAll;});
   state.likes.forEach(l=>{if(!l.createdAt)l.createdAt=(state.posts.find(p=>p.id===l.postId)||{}).createdAt||now();});
   state.reports.forEach(r=>{r.communityId=r.communityId||null;r.status=r.status||'open';});
@@ -2476,6 +2474,7 @@ storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); 
   setInterval(()=>{try{if(pruneEphemeral())save();}catch(e){} cleanupScreenMedia().catch(()=>{});cleanupVideoMedia().catch(()=>{});},3600e3).unref();
   setInterval(()=>{try{maybeTestBotMessage();}catch(e){}},30000).unref();
   setInterval(()=>{try{publishDuePosts();}catch(e){}},30000).unref();
+  setInterval(()=>{try{let changed=false;for(const s of state.live||[])changed=expireLiveSession(s)||changed;if(changed)save(20000,20000);}catch(e){}},30000).unref();
   setInterval(()=>{runDuePostBroadcasts().catch(e=>console.error('post broadcasts failed:',e.message));},15000).unref();
   startBroadcastScheduler();
   runDailyBackup().catch(()=>{});
@@ -3182,7 +3181,7 @@ const signupRiskEnabled=()=>!(state.site&&state.site.signupRiskCheck===false);
 async function checkSignupRisk(user,req){
   try{
     if(!signupRiskEnabled()||!user)return;
-    const ip=String((req&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();
+    const ip=clientIp(req);
     const q=new URLSearchParams({email:user.email||'',username:String(user.username||'').replace(/^@/,''),json:'1'});
     if(ip)q.set('ip',ip);
     const r=await fetch('https://api.stopforumspam.org/api?'+q.toString(),{signal:AbortSignal.timeout(8000)});
@@ -3211,12 +3210,59 @@ const findUserByEmail=v=>{const e=canonicalEmail(v);return state.users.find(u=>c
    authenticated contact or verified login attempt captures and bans
    that IP, then kills the sessions. Developer accounts are exempt from
    IP-ban checks so a shared connection can never lock the owner out. */
+/* Trusted-proxy IP resolution. The app sits behind Render, and the
+   public domain additionally behind Cloudflare, so forwarding headers
+   are only as trustworthy as the hop that appended them:
+   - Render appends the connecting peer to X-Forwarded-For, so the LAST
+     entry is the peer Render saw; earlier entries are client-supplied
+     and must never be used (that was the spoof: a banned account could
+     frame any victim IP into an IP ban, or rotate headers to evade).
+   - cf-connecting-ip is set by Cloudflare only when the request really
+     passed through it. Hitting the Render origin directly
+     (*.onrender.com) lets anyone forge it, so it is ignored there.
+   - On the public domain it is accepted only when it matches the
+     entry Cloudflare appended to X-Forwarded-For (second-to-last,
+     before Render's own append). A direct-to-origin request that
+     forges both headers consistently is indistinguishable in headers
+     alone, so full closure needs ORIGIN_SHARED_SECRET: set it in
+     Render AND add a Cloudflare Transform Rule that sets the
+     x-ruckus-origin-secret request header to the same value (rule
+     first, env second). Once the secret is configured, cf-* headers
+     are trusted only with a matching secret; a cf claim without it
+     yields '' (unknown) instead of a shared Cloudflare-edge IP, so no
+     IP ban is captured or enforced from an unverified claim. */
+function normalizeIp(v){
+  let ip=String(v||'').trim().replace(/^::ffff:/i,'').replace(/^\[(.*)\]$/,'$1').toLowerCase();
+  return net.isIP(ip)?ip:'';
+}
+function forwardedChain(req){
+  return String((req&&req.headers&&req.headers['x-forwarded-for'])||'')
+    .split(',').map(normalizeIp).filter(Boolean);
+}
+function cfOriginVerified(req){
+  const secret=String(process.env.ORIGIN_SHARED_SECRET||'').trim();
+  if(!secret)return false;
+  const given=String((req&&req.headers&&req.headers['x-ruckus-origin-secret'])||'');
+  return given.length===secret.length&&crypto.timingSafeEqual(Buffer.from(given),Buffer.from(secret));
+}
+function cfHeadersTrusted(req){
+  const headers=(req&&req.headers)||{};
+  const cf=normalizeIp(headers['cf-connecting-ip']);
+  if(!cf)return false;
+  if(String(process.env.ORIGIN_SHARED_SECRET||'').trim())return cfOriginVerified(req);
+  const host=String(headers.host||'').toLowerCase().split(':')[0];
+  if(host.endsWith('.onrender.com'))return false;
+  const chain=forwardedChain(req);
+  return chain.length>=2&&chain[chain.length-2]===cf;
+}
 function clientIp(req){
-  const cf=String((req&&req.headers&&req.headers['cf-connecting-ip'])||'').trim();
-  const forwarded=cf||String((req&&req.headers&&req.headers['x-forwarded-for'])||'').split(',')[0].trim();
-  let ip=forwarded||String((req&&req.socket&&req.socket.remoteAddress)||'').trim();
-  ip=ip.replace(/^::ffff:/i,'').replace(/^\[(.*)\]$/,'$1').toLowerCase();
-  return ip&&ip!=='unknown'?ip:'';
+  const headers=(req&&req.headers)||{};
+  const cf=normalizeIp(headers['cf-connecting-ip']);
+  if(cf&&cfHeadersTrusted(req))return cf;
+  if(cf&&String(process.env.ORIGIN_SHARED_SECRET||'').trim()&&!cfOriginVerified(req))return '';
+  const chain=forwardedChain(req);
+  if(chain.length)return chain[chain.length-1];
+  return normalizeIp(req&&req.socket&&req.socket.remoteAddress);
 }
 function ipHashOf(req){
   const ip=clientIp(req),secret=state.site&&state.site.ipBanSecret;
@@ -5618,7 +5664,7 @@ const liveParticipantCount=s=>s.participants.filter(p=>now()-p.lastSeen<120000).
 function roomLiveSummary(roomId){
   const out={voice:null,screen:null,video:null};
   for(const type of ['voice','screen','video']){
-    const s=state.live.find(l=>!l.ended&&l.roomId===roomId&&l.type===type);
+    const s=state.live.find(l=>!liveEndedView(l)&&l.roomId===roomId&&l.type===type);
     if(s)out[type]={id:s.id,participants:liveParticipantCount(s),hostId:s.hostId};
   }
   return out;
@@ -5628,6 +5674,8 @@ function roomLiveError(uid,room,forCreate=false){
   if(room.archived)return 'هذه الغرفة مؤرشفة';
   const comm=state.communities.find(c=>c.id===room.communityId);
   if(comm&&comm.archived)return 'المجتمع مؤرشف';
+  if(room.blocked&&!isLeader(uid,room.communityId))return 'هذه الغرفة محجوبة من إدارة المجتمع';
+  if(roomKickBan(room,uid)&&!canManageRoom(uid,room))return 'انطردت من هذه الغرفة طردًا مؤبدًا';
   if(!activeMember(uid,room.communityId,forCreate))return forCreate?'انضم للمجتمع أولًا أو أنت مكتوم/محظور':'لازم تكون عضوًا نشطًا في المجتمع';
   if(!isRoomJoined(uid,room))return 'انضم للشات أولًا عشان تدخل الصوت أو المشاهدة';
   if(room.kind==='admin'&&!canModRoom(uid,room))return 'غرفة الإعلانات الإدارية للقراءة فقط — الصوت والمشاهدة فيها لوكيل المجتمع والقادة والمنسقين';
@@ -5637,8 +5685,65 @@ function roomLiveError(uid,room,forCreate=false){
 function liveTalkMuted(uid,s){
   const room=s&&s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
   if(room&&(room.mutedUsers||[]).includes(uid))return true;
+  if(room&&room.viewOnly&&!canModRoom(uid,room))return true;
+  if(room&&room.blocked&&!isLeader(uid,room.communityId))return true;
+  if(room&&roomKickBan(room,uid)&&!canManageRoom(uid,room))return true;
   if(s&&s.communityId&&!activeMember(uid,s.communityId,true))return true;
   return false;
+}
+function livePart(s,uid){return (s&&Array.isArray(s.participants)?s.participants:[]).find(p=>p.userId===uid)||null;}
+function liveFreshPart(s,uid){const p=livePart(s,uid);return p&&now()-(+p.lastSeen||0)<120000?p:null;}
+function liveCanTalk(uid,s,part){
+  if(!uid||!s)return false;
+  if(s.hostId===uid)return !liveTalkMuted(uid,s);
+  const p=part===undefined?livePart(s,uid):part;
+  if(liveTalkMuted(uid,s))return false;
+  return !s.askToTalk||!!(p&&p.role==='speaker');
+}
+function liveHostStale(s){
+  if(!s||s.ended)return false;
+  const host=livePart(s,s.hostId);
+  const hostSeen=host?+host.lastSeen||0:0;
+  return now()-Math.max(hostSeen,+s.createdAt||0)>180000;
+}
+function liveEndedView(s){return !!s&&(!!s.ended||liveHostStale(s));}
+/* Persisted expiry. Called from the 30s sweeper and from mutating
+   routes only — never from a GET. */
+function expireLiveSession(s){
+  if(!liveHostStale(s))return false;
+  (s.participants||[]).forEach(p=>{try{accrueLiveRep(s,p);}catch(e){}});
+  s.ended=true;s.endedAt=now();s.signals=[];
+  return true;
+}
+function liveAuthority(uid,s){
+  if(!uid||!s)return false;
+  if(s.hostId===uid)return true;
+  const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+  if(room&&canManageRoom(uid,room))return true;
+  return !!(s.communityId&&isLeader(uid,s.communityId));
+}
+/* Moderation propagation into live: a room/community mute demotes the
+   member to a muted listener at once; a community ban/kick removes
+   their live seat (ending the session if they host it). */
+function demoteLiveUser(uid,communityId,roomId){
+  for(const s of state.live||[]){
+    if(s.ended)continue;
+    if(communityId&&s.communityId!==communityId)continue;
+    if(roomId&&s.roomId!==roomId)continue;
+    const p=livePart(s,uid);
+    if(p&&s.hostId!==uid){p.role='listener';p.muted=true;}
+    else if(p)p.muted=true;
+  }
+}
+function removeLiveUser(uid,communityId){
+  for(const s of state.live||[]){
+    if(s.ended||(communityId&&s.communityId!==communityId))continue;
+    const part=livePart(s,uid);if(!part)continue;
+    try{accrueLiveRep(s,part);}catch(e){}
+    s.participants=(s.participants||[]).filter(p=>p.userId!==uid);
+    s.signals=(s.signals||[]).filter(x=>x.fromId!==uid&&x.toId!==uid);
+    if(s.hostId===uid){s.ended=true;s.endedAt=now();s.signals=[];}
+  }
 }
 function visibleRoomMessages(r,meId){
   const pref=roomPref(meId,r.id);
@@ -9256,7 +9361,7 @@ async function redisCmd(cmd){
     }
     if(type!=='banner'&&image&&!isImg(image))return send(res,400,{error:'الصورة المرفقة غير صالحة أو كبيرة جدًا',field:'image'});
     if(type==='banner'&&!me)return send(res,401,{error:'سجل دخولك أولًا لطلب عرض بانر'});
-    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    const ip=clientIp(req)||'unknown';
     if(!supportRateOk('ip:'+ip)||!supportRateOk('em:'+replyEmail)||(me&&!supportRateOk('u'+me.id)))
       return send(res,429,{error:'أرسلت رسائل كثيرة — جرّب بعد ساعة'});
     const imageName=type==='banner'?clean(String(body.imageName||'').split(/[\\/]/).pop(),120):'';
@@ -9359,7 +9464,7 @@ async function redisCmd(cmd){
       return send(res,400,{error:'اكتب إيميل تواصل صحيح',field:'email'});
     if(message.length<2)
       return send(res,400,{error:'اكتب في المربع هل أنت مهتم أو لا',field:'message'});
-    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    const ip=clientIp(req)||'unknown';
     if(!supportRateOk('team:'+(me?'u'+me.id:'ip'+ip)+':'+email))
       return send(res,429,{error:'أرسلت طلبات كثيرة — جرّب بعد ساعة'});
     state.teamApplications=state.teamApplications||[];
@@ -9390,7 +9495,7 @@ async function redisCmd(cmd){
   if(route==='beta/feedback'&&method==='POST'){
     const message=clean(body.message,3000), rating=Math.min(5,Math.max(0,+body.rating||0));
     if(message.length<2)return send(res,400,{error:'اكتب رأيك أول'});
-    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    const ip=clientIp(req)||'unknown';
     if(!supportRateOk('beta:'+(me?'u'+me.id:'ip'+ip)))return send(res,429,{error:'أرسلت آراء كثيرة — جرّب بعد ساعة'});
     state.betaFeedback=state.betaFeedback||[];
     state.betaFeedback.push({id:nextId('betaFeedback'),userId:me?me.id:0,name:me?me.name:'زائر',rating,message,createdAt:now()});
@@ -10426,7 +10531,7 @@ async function redisCmd(cmd){
     // Brute-force brake: 10 failed tries per IP+email per 10 minutes.
     // Checked before the (blocking) scrypt hash so floods stay cheap.
     global.__loginFails=global.__loginFails||new Map();
-    const lfKey=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim()+'|'+email;
+    const lfKey=(clientIp(req)||'unknown')+'|'+email;
     const lf=(global.__loginFails.get(lfKey)||[]).filter(t=>Date.now()-t<600000);
     if(lf.length>=10)return send(res,429,{error:'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية',errorCode:'login_rate_limited'});
     const user=findUserByEmail(email);
@@ -10746,7 +10851,7 @@ async function redisCmd(cmd){
     // any other real country to English. No header (direct Render,
     // unknown XX/T1) -> null and the client's browser language rules.
     // Country only, never the raw IP.
-    const cfCountry=String(req.headers['cf-ipcountry']||'').toUpperCase();
+    const cfCountry=cfHeadersTrusted(req)?String(req.headers['cf-ipcountry']||'').toUpperCase():'';
     const geoLang=/^(BR|PT|AO|MZ|CV|GW|ST|TL)$/.test(cfCountry)?'pt'
       :/^(RU|BY|KZ|KG|TJ|UZ|TM|AM|AZ|GE|MD|UA)$/.test(cfCountry)?'ru'
       :/^(ES|MX|AR|CO|CL|PE|VE|EC|GT|CU|BO|DO|HN|PY|SV|NI|CR|PA|UY|PR|GQ)$/.test(cfCountry)?'es'
@@ -12318,7 +12423,7 @@ async function redisCmd(cmd){
           &&!eitherBlocked(me.id,d.userIds.find(id=>id!==me.id))
           &&(!dmHasLeft(d,me.id)||(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id)))
           .reduce((s,d)=>s+(d.inviteStatus==='pending'&&+d.inviteFrom!==me.id?1:0)+d.messages.filter(m=>m.authorId!==me.id&&!m.read&&!m.deleted).length,0):0,
-        live:(cv.joined&&me)?state.live.filter(l=>l.communityId===c.id&&!l.ended&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me&&me.id)):[]});
+        live:(cv.joined&&me)?state.live.filter(l=>l.communityId===c.id&&!liveEndedView(l)&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me&&me.id,{full:false})):[]});
     }
     if(sub==='online'&&method==='GET'){
       if(needAuth())return;
@@ -13297,6 +13402,8 @@ async function redisCmd(cmd){
           .forEach(p=>{p.hidden=true;p.hideReason=reason;p.hiddenBy=me.id;p.hiddenAt=now();});
       }
       else return send(res,400,{error:'إجراء غير معروف'});
+      if(action==='mute'||action==='strike')demoteLiveUser(target.userId,c.id,null);
+      if(action==='ban'||action==='kick')removeLiveUser(target.userId,c.id);
       const labels={warn:'تحذير',warning:'تحذير',strike:'ضربة',mute:'كتم مؤقت',unmute:'فك كتم',ban:'حظر',unban:'فك حظر',kick:'طرد','hide-posts':'إخفاء منشورات العضو','hide-profile':'حجب بروفايل العضو','unhide-profile':'إلغاء حجب بروفايل العضو','reset-profile':'إعادة تعيين بروفايل المجتمع','restore-profile':'إعادة بروفايل العضو'};
       const hidePartLabels=[hideParts.name?'الاسم':null,hideParts.avatar?'صورة البروفايل':null,hideParts.bg?'الخلفية':null].filter(Boolean).join('، ');
       const notice=action==='restore-profile'
@@ -14514,7 +14621,7 @@ async function redisCmd(cmd){
         ||(target.userId===room.hostId&&!isLeader(me.id,room.communityId))))
         return send(res,400,{error:'ما تقدر تكتم هذا العضو'});
       room.mutedUsers=Array.isArray(room.mutedUsers)?room.mutedUsers:[];
-      if(body.muted){if(!room.mutedUsers.includes(target.userId))room.mutedUsers.push(target.userId);}
+      if(body.muted){if(!room.mutedUsers.includes(target.userId))room.mutedUsers.push(target.userId);demoteLiveUser(target.userId,room.communityId,room.id);}
       else room.mutedUsers=room.mutedUsers.filter(id=>id!==target.userId);
       logAudit(room.communityId,me.id,body.muted?'room-mute':'room-unmute','room',room.id,String(target.userId));
       save();return send(res,200,{room:roomView(room,me.id)});
@@ -14882,7 +14989,7 @@ async function redisCmd(cmd){
       return !pf.leftAt||d.messages.some(m=>!m.deleted&&m.createdAt>pf.leftAt);}).map(d=>dmView(d,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.inviteAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.inviteAt||0)));
     const privateGroups=(state.privateGroups||[]).filter(g=>{const m=pgMember(g,me.id);return m&&m.status!=='declined'&&m.status!=='left';}).map(g=>pgView(g,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(((b.lastMessage&&b.lastMessage.createdAt)||b.createdAt||0)-((a.lastMessage&&a.lastMessage.createdAt)||a.createdAt||0)));
     return send(res,200,{privateGroups,rooms:state.rooms.filter(r=>mine.includes(r.communityId)&&!r.archived&&isRoomJoined(me.id,r)).map(r=>roomView(r,me.id)).sort((a,b)=>(b.pinned-a.pinned)||(Math.max(b.lastMessage?b.lastMessage.createdAt:0,b.joinedAt||0)-Math.max(a.lastMessage?a.lastMessage.createdAt:0,a.joinedAt||0))),dms,
-      live:state.live.filter(l=>!l.ended&&mine.includes(l.communityId)&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me.id)),
+      live:state.live.filter(l=>!liveEndedView(l)&&mine.includes(l.communityId)&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me.id,{full:false})),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
       membersCount:state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)).length,
       members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
@@ -15577,18 +15684,10 @@ async function redisCmd(cmd){
   // Screening/live access: a live id alone must not expose the room's
   // chat, participants or queue to guests or non-members.
   /* Zombie expiry: host gone >3min (app closed without leave) ends
-     the session so it stops listing/joining as if live. */
-  const expireLive=s=>{
-    if(!s||s.ended)return s;
-    const host=(s.participants||[]).find(p=>p.userId===s.hostId);
-    const hostSeen=host?+host.lastSeen||0:0;
-    if(now()-Math.max(hostSeen,+s.createdAt||0)>180000){
-      (s.participants||[]).forEach(p=>{try{accrueLiveRep(s,p);}catch(e){}});
-      s.ended=true;s.endedAt=now();s.signals=[];save(20000,20000);
-    }
-    return s;
-  };
-  const expireAllLive=()=>{(state.live||[]).forEach(expireLive);};
+     the session. Persistence happens in the 30s sweeper and on
+     mutating routes; a GET only presents the computed ended state
+     (liveEndedView) and writes nothing. */
+  const expireAllLive=()=>{let changed=false;for(const s of state.live||[])changed=expireLiveSession(s)||changed;if(changed)save(20000,20000);};
   const liveAccessError=s=>{
     if(!me)return 'سجّل دخولك أولًا';
     if(s.roomId)return roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));
@@ -15600,6 +15699,9 @@ async function redisCmd(cmd){
     const s=state.live.find(x=>x.id===+mediaMatch[1]);
     if(!s)return send(res,404,{error:'الغرفة غير موجودة'});
     const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
+    if(liveEndedView(s))return send(res,410,{error:'انتهت هذه الجلسة'});
+    if(!livePart(s,me.id)||(Array.isArray(s.kickedIds)&&s.kickedIds.includes(me.id)))
+      return send(res,403,{error:'انضم للجلسة أولًا عشان تشغّل الوسائط'});
     const item=(s.queue||[]).find(x=>x.id===mediaMatch[2]);
     let mime='',buf=null;
     if(item&&item.mediaHash){const loaded=await loadScreenMedia(item.mediaHash);if(loaded){mime=loaded.mime;buf=loaded.buf;}}
@@ -15624,9 +15726,9 @@ async function redisCmd(cmd){
   }
   // Go Live
   if(route==='live'&&method==='GET'){
-    if(needAuth())return;expireAllLive();
+    if(needAuth())return;
     const cid=url.searchParams.get('communityId');
-    return send(res,200,{live:state.live.filter(l=>!l.ended&&!liveAccessError(l)&&canSeeCommunity(state.communities.find(c=>c.id===l.communityId),me.id)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id))});
+    return send(res,200,{live:state.live.filter(l=>!liveEndedView(l)&&!liveAccessError(l)&&canSeeCommunity(state.communities.find(c=>c.id===l.communityId),me.id)&&(cid?l.communityId===+cid:inMySection(state.communities.find(c=>c.id===l.communityId),me))).map(l=>liveView(l,me.id,{full:false}))});
   }
   if(route==='live'&&method==='POST'){
     if(needAuth())return;
@@ -15658,7 +15760,7 @@ async function redisCmd(cmd){
           if(cleaned.error)return send(res,400,{error:cleaned.error});
           existing.queue=cleaned.queue;existing.currentIndex=0;
           existing.videoUrl=existing.queue[0].url;
-          existing.videoState={playing:true,position:0,updatedAt:now()};save();
+          existing.videoState={playing:true,position:0,updatedAt:now(),seq:Math.max(0,Math.trunc(+(existing.videoState||{}).seq||0))+1};save();
         }
         return send(res,200,{live:liveView(existing,me.id),existing:true});
       }
@@ -15673,71 +15775,97 @@ async function redisCmd(cmd){
     const s={id:nextId('live'),communityId:cid,roomId:room?room.id:null,hostId:me.id,type,askToTalk:body.askToTalk===undefined?true:!!body.askToTalk,
       title:clean(body.title,80)||(room?defaultTitle+' • '+room.name:defaultTitle),
       queue,currentIndex:0,videoUrl:queue.length?queue[0].url:'',
-      videoState:{playing:queue.length>0,position:0,updatedAt:now()},ended:false,createdAt:now(),
-      entrants:[me.id],repByUser:{},endedAt:0,invites:[],participants:[{userId:me.id,role:'speaker',muted:false,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
+      videoState:{playing:queue.length>0,position:0,updatedAt:now(),seq:0},ended:false,createdAt:now(),
+      entrants:[me.id],repByUser:{},endedAt:0,invites:[],kickedIds:[],participants:[{userId:me.id,role:'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0}],messages:[],signals:[]};
     state.live.push(s); save(); return send(res,201,{live:liveView(s,me.id),existing:false});
   }
   if(route==='live/ice-servers'&&method==='GET'){
     if(needAuth())return;
+    /* TURN relay capacity is not a perk of registration: credentials
+       go only to a fresh participant of a live session, are always
+       short-lived coturn-REST ephemerals (TURN_SECRET), and static
+       TURN_USERNAME/TURN_CREDENTIAL or public relay credentials are
+       never handed out. Without TURN_SECRET the answer is STUN only. */
+    const iceLive=state.live.find(x=>x.id===+url.searchParams.get('liveId'));
+    if(!iceLive||liveEndedView(iceLive)||!liveFreshPart(iceLive,me.id)
+      ||(Array.isArray(iceLive.kickedIds)&&iceLive.kickedIds.includes(me.id)))
+      return send(res,403,{error:'انضم لجلسة لايف أولًا'});
+    global.__iceLog=global.__iceLog||new Map();
+    const iceHits=(global.__iceLog.get(me.id)||[]).filter(t=>now()-t<60000);
+    if(iceHits.length>=30)return send(res,429,{error:'طلبات كثيرة — انتظر شوي'});
+    iceHits.push(now());global.__iceLog.set(me.id,iceHits);
+    if(global.__iceLog.size>5000)global.__iceLog.clear();
     const iceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
     const turnUrls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
-    if(turnUrls.length){
-      const turn={urls:turnUrls};
-      const secret=String(process.env.TURN_SECRET||'').trim();
-      if(secret){
-        turn.username=(Math.floor(now()/1000)+6*3600)+':'+me.id;
-        turn.credential=crypto.createHmac('sha1',secret).update(turn.username).digest('base64');
-      }else{
-        if(process.env.TURN_USERNAME)turn.username=String(process.env.TURN_USERNAME);
-        if(process.env.TURN_CREDENTIAL)turn.credential=String(process.env.TURN_CREDENTIAL);
-      }
-      iceServers.push(turn);
-    }else{
-      iceServers.push({urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'});
+    const turnSecret=String(process.env.TURN_SECRET||'').trim();
+    if(turnUrls.length&&turnSecret){
+      const username=(Math.floor(now()/1000)+3600)+':'+me.id;
+      iceServers.push({urls:turnUrls,username,
+        credential:crypto.createHmac('sha1',turnSecret).update(username).digest('base64')});
     }
     return send(res,200,{iceServers});
   }
-  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|invite|invite-respond))?$/);
+  const lm=route.match(/^live\/(\d+)(\/(join|leave|presence|role|message|video|signal|signal-ack|invite|invite-respond|end|kick))?$/);
   if(lm){
-    const s=expireLive(state.live.find(x=>x.id===+lm[1])); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
+    const s=state.live.find(x=>x.id===+lm[1]); if(!s) return send(res,404,{error:'الغرفة غير موجودة'});
     if(method==='GET'&&!lm[3]){
       const err=liveAccessError(s); if(err)return send(res,me?403:401,{error:err});
-      const mySignals=me?s.signals.filter(x=>x.toId===me.id):[];
-      if(me) s.signals=s.signals.filter(x=>x.toId!==me.id);
+      /* Reading never consumes signals (several pollers race: voice
+         panel, RTC poll, live screen) and never ends the session.
+         Signals go only to a fresh participant; the client dedupes
+         by signal id and acknowledges via POST signal-ack. */
+      const mySignals=(me&&!liveEndedView(s)&&liveFreshPart(s,me.id))
+        ?(s.signals||[]).filter(x=>x.toId===me.id&&now()-(+x.createdAt||0)<120000).slice(-100):[];
       return send(res,200,{live:liveView(s,me&&me.id),signals:mySignals});
     }
+    if(method!=='POST')return send(res,405,{error:'طريقة غير مدعومة'});
     if(needAuth())return;
+    expireLiveSession(s);
     const sub=lm[3]; let part=s.participants.find(p=>p.userId===me.id);
     if(sub==='join'){
       if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
+      if(Array.isArray(s.kickedIds)&&s.kickedIds.includes(me.id))return send(res,403,{error:'انطردت من هذه الجلسة'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
       if(!part){part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
       else accrueLiveRep(s,part);
+      if(liveTalkMuted(me.id,s)&&s.hostId!==me.id)part.role='listener';
       s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       const myInv=(Array.isArray(s.invites)?s.invites:[]).find(x=>x.userId===me.id&&x.status==='pending');
       if(myInv){myInv.status='accepted';myInv.respondedAt=now();if(!liveTalkMuted(me.id,s))part.role='speaker';}
-      part.lastSeen=now();
+      /* (Re)joining never opens the mic: unmuting is an explicit tap. */
+      part.muted=true;part.lastSeen=now();
     }
-    if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); }
-    if(['presence','role','video','signal'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
-    if(sub==='presence'&&part){
+    if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();s.signals=[];} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); if(!s.ended)s.signals=(s.signals||[]).filter(x=>x.fromId!==me.id&&x.toId!==me.id); }
+    if(['presence','role','video','signal','signal-ack','end','kick'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
+    if(sub==='presence'){
+      if(!part)return send(res,403,{error:'انضم للجلسة أولًا'});
       const accessErr=liveAccessError(s);if(accessErr)return send(res,403,{error:accessErr});
-      const canTalk=s.hostId===me.id||(!liveTalkMuted(me.id,s)&&(!s.askToTalk||part.role==='speaker'));
+      const canTalk=liveCanTalk(me.id,s,part);
       if(!canTalk&&part.role==='speaker'&&s.hostId!==me.id)part.role='listener';
       accrueLiveRep(s,part);part.muted=canTalk?!!body.muted:true;part.hand=!!body.hand;part.lastSeen=now();
     }
-    if(sub==='role'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t){t.role=body.role==='speaker'&&!liveTalkMuted(t.userId,s)?'speaker':'listener';if(t.role!=='speaker')t.muted=true;} }
+    if(sub==='role'){ if(!liveAuthority(me.id,s))return send(res,403,{error:'المضيف ومساعدوه وإدارة المجتمع فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t&&t.userId!==s.hostId){t.role=body.role==='speaker'&&!liveTalkMuted(t.userId,s)?'speaker':'listener';if(t.role!=='speaker')t.muted=true;} }
     if(sub==='message'){
       if(s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
       if(s.type==='screen')return send(res,400,{error:'المشاهدة ما لها شات خاص — اكتب في الشات نفسه'});
       if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان تكتب'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId,true))return send(res,403,{error:'أنت مكتوم أو محظور في هذا المجتمع'});
+      if(liveTalkMuted(me.id,s))return send(res,403,{error:'أنت مكتوم في هذه الغرفة'});
+      {const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+       if(room&&room.slowMode>0&&!canModRoom(me.id,room)){
+         const mine=(s.messages||[]).filter(m=>m.authorId===me.id);
+         const lastMine=mine[mine.length-1];
+         if(lastMine&&now()-lastMine.createdAt<room.slowMode*1000)
+           return send(res,429,{error:'الوضع البطيء مفعّل — انتظر شوي قبل رسالتك الجاية'});}}
       part.lastSeen=now();
       const text=clean(body.body,500); if(text)s.messages.push({id:nextId('message'),authorId:me.id,body:text,createdAt:now()});
     }
     if(sub==='video'){ if(s.hostId!==me.id)return send(res,403,{error:'المضيف فقط'});
+      const curSeq=Math.max(0,Math.trunc(+((s.videoState||{}).seq)||0));
+      if(body.baseSeq!==undefined&&Math.trunc(+body.baseSeq)!==curSeq)
+        return send(res,409,{error:'تغيّرت حالة التشغيل من جهاز ثاني — تزامنت مع الأحدث',live:liveView(s,me.id,{full:true})});
       if(Array.isArray(body.queue)){
         const cleaned=cleanScreenQueue(body.queue,me.id,s.queue);
         if(cleaned.error)return send(res,400,{error:cleaned.error});
@@ -15755,18 +15883,72 @@ async function redisCmd(cmd){
       const maxPos=cur&&cur.duration?cur.duration:86400;
       const prevVs=s.videoState||{};
       const curPos=Math.max(0,(+prevVs.position||0)+(prevVs.playing?Math.max(0,(now()-(+prevVs.updatedAt||now()))/1000):0));
-      s.videoState={playing:!!cur&&(body.playing===undefined?!!prevVs.playing:!!body.playing),position:Math.min(maxPos,Math.max(0,body.position===undefined?curPos:+body.position||0)),updatedAt:now()}; }
+      s.videoState={playing:!!cur&&(body.playing===undefined?!!prevVs.playing:!!body.playing),position:Math.min(maxPos,Math.max(0,body.position===undefined?curPos:+body.position||0)),updatedAt:now(),seq:curSeq+1}; }
     if(sub==='signal'){
       const accessErr=liveAccessError(s);if(accessErr)return send(res,403,{error:accessErr});
       if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان ترسل إشارات'});
       const target=(s.participants||[]).find(p=>p.userId===+body.toId);
       if(!target||now()-target.lastSeen>120000)return send(res,404,{error:'المستلم مو بالجلسة'});
+      if(eitherBlocked(me.id,target.userId))return send(res,403,{error:'ما تقدر تتصل بهذا العضو'});
       let dataJson='';try{dataJson=JSON.stringify(body.data||null);}catch(e){}
       if(!dataJson||dataJson.length>20000)return send(res,400,{error:'بيانات إشارة غير صالحة'});
+      const data=body.data;
+      if(!data||typeof data!=='object'||(!data.sdp&&!data.ice))
+        return send(res,400,{error:'بيانات إشارة غير صالحة'});
+      if(data.sdp){
+        /* A listener/muted member may negotiate recvonly (to hear),
+           but an offer/answer that SENDS audio requires talk
+           permission, and sending video requires the video host.
+           Without this, role/mute were client-side suggestions and
+           any participant could broadcast by crafting signals. */
+        const sdpText=typeof data.sdp.sdp==='string'?data.sdp.sdp:'';
+        if(!['offer','answer'].includes(data.sdp.type)||!sdpText||sdpText.length>20000)
+          return send(res,400,{error:'بيانات إشارة غير صالحة'});
+        const sections=sdpText.split(/\r?\nm=/);
+        const sends=kind=>sections.some(sec=>sec.startsWith(kind+' ')&&/a=(sendrecv|sendonly)/.test(sec));
+        if(sends('audio')&&!liveCanTalk(me.id,s,part))
+          return send(res,403,{error:'ما عندك صلاحية التحدث في هذه الجلسة'});
+        if(sends('video')&&!(s.type==='video'&&s.hostId===me.id))
+          return send(res,403,{error:'بث الفيديو للمضيف فقط'});
+      }
       const recent=(s.signals||[]).filter(x=>x.fromId===me.id&&now()-x.createdAt<60000).length;
       if(recent>=180)return send(res,429,{error:'إشارات كثيرة — انتظر شوي'});
       part.lastSeen=now();
-      s.signals.push({fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()}); s.signals=s.signals.slice(-200);
+      s.signals=(s.signals||[]).filter(x=>now()-(+x.createdAt||0)<120000);
+      s.signals.push({id:crypto.randomBytes(8).toString('hex'),fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()});
+      /* Retention is per recipient: one busy peer cannot evict
+         another participant's pending signals. */
+      const mine=s.signals.filter(x=>x.toId===target.userId);
+      if(mine.length>100){const drop=new Set(mine.slice(0,mine.length-100).map(x=>x.id));
+        s.signals=s.signals.filter(x=>!drop.has(x.id));}
+      if(s.signals.length>1000)s.signals=s.signals.slice(-1000);
+    }
+    if(sub==='signal-ack'){
+      if(!part)return send(res,403,{error:'انضم للجلسة أولًا'});
+      const ids=new Set((Array.isArray(body.ids)?body.ids:[]).filter(x=>typeof x==='string').slice(0,200));
+      if(ids.size)s.signals=(s.signals||[]).filter(x=>!(x.toId===me.id&&ids.has(x.id)));
+    }
+    if(sub==='end'){
+      if(!liveAuthority(me.id,s))return send(res,403,{error:'إنهاء الجلسة للمضيف ومساعديه وإدارة المجتمع فقط'});
+      (s.participants||[]).forEach(p=>accrueLiveRep(s,p));
+      s.ended=true;s.endedAt=now();s.signals=[];
+      save();return send(res,200,{live:liveView(s,me.id),summary:s.type==='screen'?liveSummary(s,me.id):undefined});
+    }
+    if(sub==='kick'){
+      if(!liveAuthority(me.id,s))return send(res,403,{error:'طرد المشاركين للمضيف ومساعديه وإدارة المجتمع فقط'});
+      const target=livePart(s,+body.userId);
+      if(!target)return send(res,404,{error:'المشارك مو بالجلسة'});
+      if(target.userId===me.id)return send(res,400,{error:'ما تقدر تطرد نفسك — غادر الجلسة بدل ذلك'});
+      if(target.userId===s.hostId)return send(res,403,{error:'ما تقدر تطرد المضيف — أنهِ الجلسة بدل ذلك'});
+      {const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
+       if(room&&s.hostId!==me.id&&!isLeader(me.id,s.communityId)&&isCoHost(target.userId,room))
+         return send(res,403,{error:'مساعد الهوست ما يقدر يطرد مساعد هوست ثاني'});}
+      accrueLiveRep(s,target);
+      s.participants=(s.participants||[]).filter(p=>p.userId!==target.userId);
+      s.kickedIds=Array.isArray(s.kickedIds)?s.kickedIds:[];
+      if(!s.kickedIds.includes(target.userId))s.kickedIds.push(target.userId);
+      s.signals=(s.signals||[]).filter(x=>x.fromId!==target.userId&&x.toId!==target.userId);
+      logAudit(s.communityId,me.id,'live-kick','live',s.id,String(target.userId));
     }
     if(sub==='invite'){
       if(s.ended)return send(res,400,{error:'الغرفة انتهت'});
@@ -15788,6 +15970,7 @@ async function redisCmd(cmd){
         if(inv&&inv.status==='pending'){pending.push(uid);continue;}
         if(inv&&inv.status==='declined'&&now()-(inv.respondedAt||0)<60000)continue;
         if(!inv){inv={userId:uid};s.invites.push(inv);}
+        if(Array.isArray(s.kickedIds))s.kickedIds=s.kickedIds.filter(x=>x!==uid);
         inv.fromId=me.id;inv.status='pending';inv.at=now();inv.respondedAt=0;
         const link=room?'room:'+room.id:'live:'+s.id;
         const where=room?room.name:s.title;
@@ -15796,6 +15979,7 @@ async function redisCmd(cmd){
           {fromId:me.id,pushTitle:kind,pushBody:me.name+' يدعوك إلى '+kind+' في '+where});
         invited++;pending.push(uid);
       }
+      if(part)part.lastSeen=now();
       save(); return send(res,200,{invited,pending});
     }
     if(sub==='invite-respond'){
@@ -15808,7 +15992,7 @@ async function redisCmd(cmd){
         else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
         inv.status='accepted';inv.respondedAt=now();
         if(!part){const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0};s.participants.push(part);}
-        else{accrueLiveRep(s,part);if(!liveTalkMuted(me.id,s))part.role='speaker';part.muted=true;part.lastSeen=now();}
+        else{accrueLiveRep(s,part);if(!liveTalkMuted(me.id,s))part.role='speaker';else part.role='listener';part.muted=true;part.lastSeen=now();}
         s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       }else{
         inv.status='declined';inv.respondedAt=now();
@@ -15817,7 +16001,8 @@ async function redisCmd(cmd){
       }
       save(); return send(res,200,{live:liveView(s,me.id),accepted:!!body.accept});
     }
-    save(); return send(res,200,{live:liveView(s,me.id),summary:sub==='leave'&&s.type==='screen'?liveSummary(s,me.id):undefined});
+    if(part&&sub!=='leave')part.lastSeen=now();
+    save(); return send(res,200,{live:liveView(s,me.id),summary:(sub==='leave'||sub==='end')&&s.type==='screen'?liveSummary(s,me.id):undefined});
   }
   return send(res,404,{error:'غير موجود'});
 }
@@ -15893,23 +16078,59 @@ function liveSummary(s,meId){
     repTotal:Object.values(repByUser).reduce((n,x)=>n+(+x||0),0),
     entrants:Array.isArray(s.entrants)&&s.entrants.length?s.entrants.length:new Set([s.hostId,...(s.participants||[]).map(x=>x.userId)]).size};
 }
-function liveView(s,meId){
+/* Tiered live view. A sequential live id alone must not hand the whole
+   session (queue/media URLs, messages, pending invites, rep) to any
+   room member who enumerates ids: non-participants get a preview
+   (title/host/fresh participant chips/my own invite — what the room
+   panel already shows), and the full session only goes to a fresh
+   participant, or to an entrant reading an ended session's summary.
+   Lists always force the preview. */
+function liveView(s,meId,opts){
+  opts=opts||{};
+  const ended=liveEndedView(s);
+  const mePart=meId?livePart(s,meId):null;
+  const kicked=!!meId&&Array.isArray(s.kickedIds)&&s.kickedIds.includes(meId);
+  const entrant=!!meId&&!kicked&&(s.hostId===meId||(Array.isArray(s.entrants)&&s.entrants.includes(meId)));
+  const full=opts.full!==undefined?!!opts.full
+    :(!kicked&&((!ended&&!!liveFreshPart(s,meId))||(ended&&entrant)));
+  const participants=(s.participants||[]).filter(p=>now()-p.lastSeen<120000).map(p=>{
+    const membership=s.communityId?memberOf(p.userId,s.communityId):null;
+    const base={userId:p.userId,role:p.role,muted:!!p.muted,hand:!!p.hand,
+      user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};
+    if(full&&meId===p.userId)base.lastSeen=p.lastSeen;
+    return base;});
+  const base={id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,
+    askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,
+    ended,createdAt:s.createdAt,startedAt:s.createdAt,endedAt:ended?(+s.endedAt||0):0,serverNow:now(),
+    participantCount:participants.length,participants,preview:!full,
+    isParticipant:!!mePart,myCanTalk:liveCanTalk(meId,s,mePart),
+    entrants:(full||entrant)?liveSummary(s,meId).entrants:participants.length,
+    myRepEarned:entrant?(+(s.repByUser||{})[meId]||0):0,
+    summary:(ended&&entrant)?liveSummary(s,meId):null,
+    host:publicUser(userById(s.hostId),meId),
+    myInvite:(()=>{const x=(Array.isArray(s.invites)?s.invites:[]).find(y=>y.userId===meId&&y.status==='pending');if(!x)return null;
+      const membership=s.communityId?memberOf(x.fromId,s.communityId):null;
+      return {fromId:x.fromId,at:x.at,from:membership?memberView(membership,meId):publicUser(userById(x.fromId),meId)};})()};
+  if(!full)return {...base,videoUrl:'',queue:[],currentIndex:0,videoState:null,invites:[],messages:[]};
   // Phone files stay server-side: clients get a media URL per item, so
   // the file is downloaded once by the player instead of riding every
   // 3.5s room poll for every participant.
   const queue=(Array.isArray(s.queue)?s.queue:[]).map(item=>(item.mediaHash||/^data:(video|audio)\//i.test(item.url||''))
     ?{...item,url:'/api/live/'+s.id+'/media/'+item.id}:item);
   const cur=queue[+s.currentIndex||0];
-  return {id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,currentIndex:+s.currentIndex||0,videoState:s.videoState,
-    ended:s.ended,createdAt:s.createdAt,startedAt:s.createdAt,endedAt:+s.endedAt||0,serverNow:now(),entrants:liveSummary(s,meId).entrants,myRepEarned:+(s.repByUser||{})[meId]||0,summary:s.ended?liveSummary(s,meId):null,host:publicUser(userById(s.hostId),meId),
+  /* Presented playback state: a playing position never runs past the
+     item's known duration, so late joiners sync to the end instead of
+     a position beyond it. Computed copy — a GET mutates nothing. */
+  let videoState=s.videoState?{...s.videoState,seq:Math.max(0,Math.trunc(+s.videoState.seq||0))}:null;
+  if(videoState&&cur&&cur.duration){
+    const pos=(+videoState.position||0)+(videoState.playing?Math.max(0,(now()-(+videoState.updatedAt||now()))/1000):0);
+    if(pos>=cur.duration)videoState={...videoState,playing:false,position:cur.duration,updatedAt:now()};
+  }
+  return {...base,videoUrl:cur?cur.url:(/^data:/i.test(s.videoUrl||'')?'':s.videoUrl),queue,
+    currentIndex:+s.currentIndex||0,videoState,
     invites:(Array.isArray(s.invites)?s.invites:[]).filter(x=>x.status==='pending').map(x=>{const membership=s.communityId?memberOf(x.userId,s.communityId):null;
       return {userId:x.userId,fromId:x.fromId,status:x.status,at:x.at,user:membership?memberView(membership,meId):publicUser(userById(x.userId),meId)};}),
-    myInvite:(()=>{const x=(Array.isArray(s.invites)?s.invites:[]).find(y=>y.userId===meId&&y.status==='pending');if(!x)return null;
-      const membership=s.communityId?memberOf(x.fromId,s.communityId):null;
-      return {fromId:x.fromId,at:x.at,from:membership?memberView(membership,meId):publicUser(userById(x.fromId),meId)};})(),
-    participants:s.participants.filter(p=>now()-p.lastSeen<120000).map(p=>{const membership=s.communityId?memberOf(p.userId,s.communityId):null;
-      return {...p,lastSeen:meId===p.userId?p.lastSeen:undefined,user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};}),
-    messages:(s.type==='screen'?[]:s.messages.slice(-100)).map(m=>{const membership=s.communityId?memberOf(m.authorId,s.communityId):null;
+    messages:(s.type==='screen'?[]:(s.messages||[]).filter(m=>!meId||m.authorId===meId||!eitherBlocked(meId,m.authorId)).slice(-100)).map(m=>{const membership=s.communityId?memberOf(m.authorId,s.communityId):null;
       return {...m,author:membership?memberView(membership,meId):publicUser(userById(m.authorId),meId)};})};
 }
 
