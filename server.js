@@ -26,6 +26,9 @@ let INSTALL_I18N={};try{INSTALL_I18N=require('./install-i18n.js');}catch(e){}
 const zlib = require('zlib');
 const dns = require('dns').promises;
 const net = require('net');
+const SESSION_IDLE_MS=30*864e5; // 30 days idle (sliding)
+const SESSION_ABSOLUTE_MS=90*864e5; // hard cap from creation, activity cannot extend it
+const sessionExpired=(sess,t)=>t-(+sess.lastUsedAt||+sess.createdAt||0)>=SESSION_IDLE_MS||t-(+sess.createdAt||+sess.lastUsedAt||0)>=SESSION_ABSOLUTE_MS;
 
 const PORT = process.env.PORT || 3000;
 // Official forums moved from saudimino-* to ruckus-* public slugs
@@ -2673,7 +2676,7 @@ function trimKeepWindow(arr,max,keepMs){
 function pruneEphemeral(){
   const t=now();let changed=false;
   const cut=(arr,keep)=>{const a=Array.isArray(arr)?arr:[];const n=a.filter(keep);if(n.length!==a.length)changed=true;return n;};
-  state.sessions=cut(state.sessions,s=>t-(+s.lastUsedAt||+s.createdAt||0)<30*864e5);
+  state.sessions=cut(state.sessions,s=>!sessionExpired(s,t));
   state.notifications=cut(state.notifications,n=>notificationListVisible(n)&&(!n.read||t-(+n.createdAt||0)<90*864e5));
   {const byUser=new Map();
    for(const n of state.notifications){if(!byUser.has(n.toId))byUser.set(n.toId,[]);byUser.get(n.toId).push(n);}
@@ -7153,17 +7156,61 @@ function notifyGroupOf(type){
 const PUSH_HOSTS=[/(^|\.)fcm\.googleapis\.com$/i,/(^|\.)push\.apple\.com$/i,/^updates\.push\.services\.mozilla\.com$/i,/(^|\.)notify\.windows\.com$/i,/^android\.googleapis\.com$/i];
 const isAllowedPushEndpoint=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&PUSH_HOSTS.some(re=>re.test(u.hostname));}catch(e){return false;}};
 function isPrivateIp(ip){
+  ip=String(ip||'').trim().toLowerCase().replace(/^\[(.*)\]$/,'$1').split('%')[0];
+  if(ip.startsWith('::ffff:')){const v4=ip.slice(7);if(net.isIPv4(v4))return isPrivateIp(v4);}
   if(net.isIPv4(ip)){const[a,b]=ip.split('.').map(Number);
-    return a===0||a===10||a===127||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||a>=224;}
-  const x=String(ip).toLowerCase();
-  return x==='::1'||x==='::'||x.startsWith('fe8')||x.startsWith('fe9')||x.startsWith('fea')||x.startsWith('feb')||x.startsWith('fc')||x.startsWith('fd')||x.startsWith('::ffff:127.')||x.startsWith('::ffff:10.')||x.startsWith('::ffff:192.168.');
+    return a===0||a===10||a===127||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&(b===168||b===0))||(a===198&&(b===18||b===19))||(a===100&&b>=64&&b<=127)||a>=224;}
+  return ip==='::1'||ip==='::'||ip.startsWith('fe8')||ip.startsWith('fe9')||ip.startsWith('fea')||ip.startsWith('feb')
+    ||ip.startsWith('fc')||ip.startsWith('fd')||ip.startsWith('ff')||ip.startsWith('2001:db8:')||ip==='2001:db8::';
 }
-async function hostResolvesPublic(host){
+async function resolvePublicIps(host){
   host=String(host||'').toLowerCase();
-  if(!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))return false;
-  if(net.isIP(host))return !isPrivateIp(host);
+  if(!host||host==='localhost'||host.endsWith('.local')||host.endsWith('.internal'))return null;
+  if(net.isIP(host))return isPrivateIp(host)?null:[{address:host,family:net.isIP(host)}];
   try{const rows=await dns.lookup(host,{all:true,verbatim:true});
-    return rows.length>0&&rows.every(r=>!isPrivateIp(r.address));}catch(e){return false;}
+    return rows.length&&rows.every(r=>!isPrivateIp(r.address))?rows:null;}catch(e){return null;}
+}
+async function hostResolvesPublic(host){return !!(await resolvePublicIps(host));}
+/* SSRF-safe fetch for member-supplied URLs: resolve once, verify every
+   answer is public, then pin the connection to those exact addresses
+   via a custom lookup so a rebinding second resolution cannot swap in
+   a private IP between check and connect. TLS SNI/cert validation
+   still uses the real hostname. Redirects stay manual (caller checks
+   each hop the same way). Body is capped while streaming. */
+function fetchPublicPinned(rawUrl,headers){
+  return new Promise(async(resolve,reject)=>{
+    let u;try{u=new URL(rawUrl);}catch(e){return reject(new Error('bad-url'));}
+    if(!/^https?:$/.test(u.protocol)||u.username||u.password||(u.port&&!['80','443'].includes(u.port)))
+      return reject(new Error('bad-url'));
+    const host=u.hostname.toLowerCase();
+    const rows=await resolvePublicIps(host);
+    if(!rows)return reject(new Error('blocked-host'));
+    const lib=u.protocol==='https:'?https:http;
+    const req=lib.request({
+      protocol:u.protocol,hostname:host,port:u.port||(u.protocol==='https:'?443:80),
+      path:u.pathname+u.search,method:'GET',agent:false,timeout:6000,
+      servername:net.isIP(host)?undefined:host,
+      lookup:(h,opts,cb)=>{if(opts&&opts.all)cb(null,rows);else cb(null,rows[0].address,rows[0].family);},
+      headers:{...(headers||{}),'Accept-Encoding':'identity',Host:u.host},
+    },res=>{
+      let stream=res;const enc=String(res.headers['content-encoding']||'').toLowerCase();
+      try{
+        if(enc==='gzip')stream=res.pipe(zlib.createGunzip());
+        else if(enc==='br')stream=res.pipe(zlib.createBrotliDecompress());
+        else if(enc==='deflate')stream=res.pipe(zlib.createInflate());
+      }catch(e){stream=res;}
+      const chunks=[];let size=0,done=false;
+      const finish=()=>{if(done)return;done=true;
+        resolve({status:res.statusCode||0,location:res.headers.location||'',
+          text:Buffer.concat(chunks).toString('utf8').slice(0,300000)});};
+      stream.on('data',c=>{size+=c.length;if(size<=300000)chunks.push(c);
+        if(size>300000){try{req.destroy();}catch(e){}finish();}});
+      stream.on('end',finish);stream.on('error',finish);res.on('error',finish);
+    });
+    req.on('timeout',()=>req.destroy(new Error('timeout')));
+    req.on('error',reject);
+    req.end();
+  });
 }
 function sanitizePushSubs(raw){
   if(!Array.isArray(raw))return [];
@@ -7891,6 +7938,36 @@ function privateMediaAllowed(hash,req){
   }catch(e){return false;}
 }
 function isPrivateMedia(hash){return !isPublicMedia(hash);}
+/* Knowing a private hash must not let a member republish it: any
+   /img|/vid reference arriving in a request body has to be public,
+   inside the caller's existing audience, or the caller's own
+   just-uploaded clip. Developer accounts are exempt so admin
+   workflows (announcement/banner bundles) keep working. */
+function incomingPrivateMediaViolation(body,me){
+  const hashes=new Set();
+  const walk=x=>{
+    if(typeof x==='string'){if(x.length<10000)
+      for(const m of x.matchAll(/\/(?:img|vid)\/([a-f0-9]{32,40})/g))hashes.add(m[1]);}
+    else if(Array.isArray(x))x.forEach(walk);
+    else if(x&&typeof x==='object')Object.values(x).forEach(walk);
+  };
+  try{walk(body);}catch(e){return false;}
+  if(!hashes.size)return false;
+  if(me&&isDeveloperAccount(me))return false;
+  const idx=privateMediaIndex();
+  for(const h of hashes){
+    if(idx.pub.has(h))continue;
+    if((state.revokedMedia||[]).includes(h))return true;
+    const users=idx.map.get(h);
+    if(me&&users&&users.has(me.id))continue;
+    if(me){const vm=typeof videoMetaFor==='function'?videoMetaFor(h):null;
+      if(vm&&vm.ownerId===me.id)continue;
+      const sm=screenMediaMeta.get(h);
+      if(sm&&sm.ownerId===me.id)continue;}
+    return true;
+  }
+  return false;
+}
 function rewriteImages(x){
   if(typeof x==='string'){
     if(x.length>2048&&x.startsWith('data:image/')){const r=registerImage(x);if(!r.startsWith('/img/'))return r;return isPrivateMedia(r.slice(5))?r:ikUrl(r);}
@@ -8444,7 +8521,7 @@ function savedSessions(req){
   for(const token of deviceTokens(req)){
     const sess=state.sessions.find(x=>x.tokenHash===tokenHash(token));
     if(!sess||seen.has(sess.userId))continue;
-    if(t-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)continue;
+    if(sessionExpired(sess,t))continue;
     if(!userById(sess.userId))continue;
     seen.add(sess.userId);out.push({token,sess,user:userById(sess.userId)});
   }
@@ -8495,7 +8572,7 @@ function currentUser(req){
   const m=cookieValue(req,'sid'); if(!/^[a-f0-9]{64}$/.test(m)) return null;
   const sess=state.sessions.find(x=>x.tokenHash===tokenHash(m));
   if(!sess)return null;
-  if(now()-(+sess.lastUsedAt||+sess.createdAt||0)>=30*864e5)return null;
+  if(sessionExpired(sess,now()))return null;
   if(now()-(+sess.lastUsedAt||0)>3600e3){sess.lastUsedAt=now();if(!sess.ua){const u=userById(sess.userId);sess.ua=recordDevice(u,req);}save(300000);}
   const u=userById(sess.userId)||null;
   if(u)applyPendingPlus(u);
@@ -9435,6 +9512,8 @@ async function api(req,res,url){
     save();
     return send(res,403,{error:'هذا الحساب محظور من الموقع',banned:true});
   }
+  if(method==='POST'&&incomingPrivateMediaViolation(body,me))
+    return send(res,403,{error:'هذي الوسائط خاصة ولا يمكن إعادة نشرها'});
   if(me && route!=='heartbeat') touch(me, body.communityId||null);
 
 
@@ -9511,6 +9590,7 @@ async function api(req,res,url){
   }
   if(route==='gif-search'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    if(storyRateHit('gif:'+me.id,30,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const q=String(url.searchParams.get('q')||'funny').slice(0,80)||'funny';
     try{
       const api='https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&extension=gif&page_size=24&filter_dead=false';
@@ -9524,6 +9604,7 @@ async function api(req,res,url){
   }
   if(route==='pixabay'&&method==='GET'){
     const me=currentUser(req);if(!me)return send(res,401,{error:'سجل الدخول أولًا'});
+    if(storyRateHit('pixabay:'+me.id,30,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const key=(process.env.PIXABAY_API_KEY||'').trim();
     if(!key)return send(res,503,{error:'بحث الصور غير مفعّل بعد'});
     const q=String(url.searchParams.get('q')||'').slice(0,80);
@@ -9614,25 +9695,18 @@ async function redisCmd(cmd){
     if(cached&&Date.now()-cached.at<86400e3)return send(res,200,cached.data);
     try{
       const badHost=h=>h==='localhost'||h.endsWith('.local')||/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.includes(':');
-      let cur=target.href,r=null;
+      let cur=target.href,r=null,html='';
       for(let hop=0;hop<4;hop++){
-        if(!(await hostResolvesPublic(new URL(cur).hostname)))
-          return send(res,400,{error:'رابط غير مسموح'});
-        r=await fetch(cur,{signal:AbortSignal.timeout(6000),redirect:'manual',headers:{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'}});
-        if(r.status>=300&&r.status<400&&r.headers.get('location')){
-          const next=new URL(r.headers.get('location'),cur);
+        try{r=await fetchPublicPinned(cur,{'User-Agent':'Mozilla/5.0 (compatible; RuckusBot/1.0; +https://ruckusar.site)','Accept-Language':'ar,en'});}
+        catch(e){if(e&&e.message==='blocked-host')return send(res,400,{error:'رابط غير مسموح'});throw e;}
+        if(r.status>=300&&r.status<400&&r.location){
+          const next=new URL(r.location,cur);
           if(!/^https?:$/.test(next.protocol)||next.username||next.password||(next.port&&!['80','443'].includes(next.port))||badHost(next.hostname.toLowerCase()))
             return send(res,400,{error:'رابط غير مسموح'});
           cur=next.href;continue;
         }
-        break;
+        html=r.text||'';break;
       }
-      let html='';
-      if(r&&r.body){const reader=r.body.getReader();const dec=new TextDecoder();
-        while(html.length<300000){const{done,value}=await reader.read();if(done)break;
-          html+=dec.decode(value,{stream:true});}
-        try{await reader.cancel();}catch(e){}}
-      html=html.slice(0,300000);
       const pick=(re)=>{const m=html.match(re);return m?m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim():'';};
       const meta=(prop)=>pick(new RegExp('<meta[^>]+(?:property|name)=["\']'+prop+'["\'][^>]+content=["\']([^"\']+)["\']','i'))||pick(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']'+prop+'["\']','i'));
       let title=meta('og:title')||pick(/<title[^>]*>([^<]+)<\/title>/i);
@@ -9675,7 +9749,21 @@ async function redisCmd(cmd){
   }
   if(route==='cron/tick'&&method==='GET'){
     const secret=(process.env.CRON_SECRET||'').trim();
-    if(!secret||url.searchParams.get('key')!==secret) return send(res,403,{error:'forbidden'});
+    /* Preferred: x-cron-secret header (or Bearer) so the secret stays
+       out of URLs/logs. The ?key= form is kept only until the external
+       cron job is reconfigured to send the header, then it goes. */
+    const given=String(req.headers['x-cron-secret']||'')
+      ||String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')
+      ||String(url.searchParams.get('key')||'');
+    const ok=!!secret&&given.length===secret.length
+      &&crypto.timingSafeEqual(Buffer.from(given),Buffer.from(secret));
+    if(!ok){
+      const fails=global.__cronFails||(global.__cronFails=new Map());
+      const ip=clientIp(req)||'unknown',t=now();
+      const arr=(fails.get(ip)||[]).filter(x=>t-x<60000);arr.push(t);fails.set(ip,arr);
+      if(fails.size>1000)for(const[k,v]of fails)if(!v.some(x=>t-x<60000))fails.delete(k);
+      return send(res,arr.length>10?429:403,{error:'forbidden'});
+    }
     try{publishDuePosts();}catch(e){}
     runDuePostBroadcasts().catch(()=>{});
     try{if(pruneEphemeral())save();}catch(e){}
@@ -10747,6 +10835,7 @@ async function redisCmd(cmd){
   }
   if(route==='music/audius/search'&&method==='GET'){
     if(needAuth())return;
+    if(storyRateHit('music:'+me.id,30,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const q=clean(url.searchParams.get('q'),100);
     if(q.length<2)return send(res,400,{error:'اكتب كلمتين على الأقل للبحث في Audius'});
     try{
@@ -10767,6 +10856,7 @@ async function redisCmd(cmd){
   }
   if(route==='music/spotify/search'&&method==='GET'){
     if(needAuth())return;
+    if(storyRateHit('music:'+me.id,30,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const q=clean(url.searchParams.get('q'),100);
     if(q.length<2)return send(res,400,{error:'اكتب حرفين على الأقل للبحث'});
     try{
@@ -10827,6 +10917,7 @@ async function redisCmd(cmd){
   }
   if(route==='music/spotify'&&method==='GET'){
     if(needAuth())return;
+    if(storyRateHit('music:'+me.id,30,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const raw=clean(url.searchParams.get('url'),500);
     const m=raw.match(/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/i);
     if(!m)return send(res,400,{error:'الصق رابط أغنية Spotify صحيحًا من زر المشاركة'});
@@ -11740,12 +11831,14 @@ async function redisCmd(cmd){
     if(action==='reset'){
       /* Forgot PIN: prove the account password (email accounts). */
       if(!me.salt||!me.passHash){
-        const rec=sanitizeEmailCode(me.passwordResetCode);
-        const code=String(body.code||'').trim();
-        if(!rec||!code||rec.expiresAt<now()||rec.attempts>=5||hashPass(code,rec.salt)!==rec.hash){
-          if(rec){rec.attempts=(+rec.attempts||0)+1;me.passwordResetCode=rec;save();}
+        /* Google accounts prove the emailed reset code. It must go
+           through checkEmailCode: codes are stored as
+           emailCodeHash(salt,code), so comparing hashPass(code,salt)
+           (scrypt, reversed args) could never match. */
+        const r=checkEmailCode(me,'reset',String(body.code||'').trim());
+        if(!r.ok){save();
           return send(res,401,{error:'اطلب رمزًا من «نسيت كلمة المرور» في صفحة الدخول ثم أدخله هنا'});}
-        me.passwordResetCode=null;me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
+        me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
         return send(res,200,{ok:true,pinEnabled:false,user:publicUser(me,me.id)});
       }
       if((+me.pinLockedUntil||0)>now())
@@ -16078,6 +16171,7 @@ async function redisCmd(cmd){
   // its page or blocks the request, the client falls back to Paste a link.
   if(route==='youtube-search'&&method==='GET'){
     if(needAuth())return;
+    if(storyRateHit('youtube:'+me.id,20,60000))return send(res,429,{error:'بحث كثير بسرعة — انتظر شوي'});
     const q=clean(url.searchParams.get('q'),120);
     if(!q)return send(res,400,{error:'اكتب كلمة البحث'});
     try{
