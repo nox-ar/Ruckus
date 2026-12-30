@@ -1079,7 +1079,7 @@ function renderDeveloperSettings(){
        const tabs=`<div style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none">`+sections.map(([id,label,match])=>{
          const pend=alerts.filter(a=>a.status==='pending'&&match(a)).length;
          const on=devModTab===id;
-         return `<button type="button" onclick="devSetModTab('${id}')" style="flex:none;border-radius:8px;padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer;border:1px solid ${on?'#7c3aed':'#ffffff2b'};background:${on?'#7c3aed':'#ffffff14'};color:#fff">${label}${pend?` <span style="background:#f59e0b;color:#111827;border-radius:8px;padding:1px 7px;font-size:11px">${pend}</span>`:''}</button>`;}).join('')+`</div>`;
+         return `<button type="button" onclick="devSetModTab('${id}')" style="flex:none;border-radius:8px;padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer;border:1px solid ${on?'#7c3aed':'#c4b5fd'};background:${on?'#7c3aed':'#fff'};color:${on?'#fff':'#4c1d95'}">${label}${pend?` <span style="background:#f59e0b;color:#111827;border-radius:8px;padding:1px 7px;font-size:11px">${pend}</span>`:''}</button>`;}).join('')+`</div>`;
        if(!alerts.length)return tabs+`<p>${L('ما فيه تنبيهات فحص بعد.','No moderation alerts yet.','Aún no hay alertas de moderación.','Ainda não há alertas de moderação.','Пока нет оповещений модерации.')}</p>`;
        const match=(sections.find(x=>x[0]===devModTab)||sections[0])[2];
        const shown=alerts.filter(match);
