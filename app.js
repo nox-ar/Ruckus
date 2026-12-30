@@ -3320,7 +3320,7 @@ function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.con
    feature duration, account switch). Sheets with forms/custom bodies
    (inputs, grids, lists of people, editors) keep their own layout. */
 function decorateNouraMenu(sh){
-  const skip=['props-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','gsearch-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet','rkp-sheet','cw-sheet'];
+  const skip=['acct-switch-sheet','props-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','gsearch-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet','rkp-sheet','cw-sheet'];
   if(skip.some(c=>sh.classList.contains(c)))return;
   if(sh.querySelector('input,textarea,select'))return;
   const ROW='.sheet-item,.comm-menu-row,.cp-action,.role-action-row,.profile-menu-row,.feature-day-btn,.post-menu-row,button.mrow';
@@ -16977,19 +16977,21 @@ async function openAccountSwitch(){
   try{d=await api('/api/accounts',{fresh:true});}
   catch(e){toast(e.message);return;}
   const rows=(d.accounts||[]).map(a=>`
-    <button type="button" class="profile-menu-row acct-row" data-account="${a.id}" onclick="${a.current?'closeSheet()':'switchAccount('+a.id+')'}">
-      ${avatar(a,44)}
-      <span class="acct-tx"><b>${esc(a.name)}</b><small dir="ltr">${esc(a.username||'')}</small></span>
-      ${a.current?'<span class="acct-check" aria-label="'+L('الحساب الحالي','Current account')+'">✓</span>':''}
+    <button type="button" class="acct-tile${a.current?' current':''}" data-account="${a.id}" onclick="${a.current?'closeSheet()':'switchAccount('+a.id+')'}" aria-label="${esc(a.username||a.name||'')}">
+      <span class="acct-tile-pic">${avatar(a,52)}${a.current?'<span class="acct-check" aria-label="'+L('الحساب الحالي','Current account')+'">✓</span>':''}</span>
+      <span class="acct-tile-user" dir="ltr">${esc(a.username||'')}</span>
     </button>`).join('');
   openSheet(`
-    <div class="acct-head">${L('بدّل حساب','Switch account')}</div>
-    ${rows}
-    <button type="button" class="profile-menu-row acct-row" data-account="add" onclick="addAccount()">
-      <span class="acct-add-ic">+</span>
-      <span class="acct-tx"><b>${L('إضافة حساب','Add account')}</b><small>${L('حتى 5 حسابات على هذا الجهاز','Up to 5 accounts on this device')}</small></span>
-    </button>
-    <button type="button" class="profile-menu-row danger" data-account="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`,'profile-menu-sheet',true);
+    <div class="nm-handle"></div>
+    <div class="nm-head"><span class="nm-head-sp"></span><h3>${L('بدّل حساب','Switch account')}</h3><button type="button" class="nm-x" aria-label="${L('إغلاق','Close')}" onclick="closeSheet()">${icon('x',16)}</button></div>
+    <div class="acct-grid">
+      ${rows}
+      <button type="button" class="acct-tile" data-account="add" onclick="addAccount()">
+        <span class="acct-tile-pic acct-add-ic">+</span>
+        <span class="acct-tile-user">${L('إضافة حساب','Add account')}</span>
+      </button>
+    </div>
+    <button type="button" class="acct-logout" data-account="logout" onclick="closeSheet();doLogout()">${t('logout')}</button>`,'profile-menu-sheet acct-switch-sheet',true);
 }
 function resetAccountClientState(){
   if(typeof algoliaCfg!=='undefined'){algoliaCfg=null;algoliaCfgAt=0;}
