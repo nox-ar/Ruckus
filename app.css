@@ -8941,3 +8941,28 @@ html[dir="ltr"] .ed-switch.on i{transform:translateX(22px)}
 .chats-head{display:flex;align-items:center;gap:10px;padding:0 12px}
 .chats-head .sec{margin:0}
 .chats-sort-btn{flex:none;display:flex;align-items:center;gap:6px;background:#ffffff22;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:8px 12px;font-weight:900;font-size:calc(12.5px*var(--fs,1))}
+
+/* Option menus = approved white bottom sheet (user 2026-12-30): white
+   sheet, title, options at the start with theme-color icons and divider
+   lines, cancel at the end. Replaces iOS-style centered blue menus. */
+.sheet:not(.rkp-sub):not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet) .sheet-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 6px;text-align:start;justify-content:flex-start;font-weight:700;color:#1b1830;border-bottom:1px solid #eceaf6;background:transparent}
+.sheet:not(.rkp-sub) .sheet-item:not([style*="e5484d"]):not([style*="c81e1e"]){color:#1b1830!important}
+.sheet:not(.rkp-sub) .sheet-item svg{color:var(--at-primary,#2563eb);flex:none}
+.sheet:not(.rkp-sub) .sheet-item:active{background:#f1f3fa}
+.sheet h3{text-align:start}
+.sheet.msg-menu-sheet{background:#fff!important;border-radius:8px 8px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45)}
+.sheet.msg-menu-sheet .rx-bar{background:#f5f6fc;border:1px solid #e6e9f5;box-shadow:none}
+.msg-menu-card{background:#fff;border-radius:0;box-shadow:none;overflow:visible}
+.sheet.msg-menu-sheet .sheet-item{justify-content:flex-start;text-align:start;min-height:52px;padding:12px 6px;color:#1b1830!important;border-bottom:1px solid #eceaf6;font-weight:700}
+.sheet.msg-menu-sheet .sheet-item:active{background:#f1f3fa}
+.sheet.msg-menu-sheet .msg-menu-cancel{margin-top:0;background:transparent;border-radius:0;box-shadow:none;border-bottom:0;color:#646b88!important}
+/* Poll voting is a long press: the bar fills gradually and the vote
+   completes at full; releasing early cancels (user 2026-12-30). */
+.poll-row{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.poll-row .poll-fill{transition:width .18s ease}
+.poll-row.holding .poll-fill{width:100%!important;background:linear-gradient(90deg,#16a34a,#4ade80);transition:width .8s linear}
+.chat-poll .cp-opt{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.chat-poll .cp-opt.holding .cp-fill{width:100%!important;background:#bbf7d0;transition:width .8s linear}
+/* Text-only blog in profile: plain white card, no cover block. */
+.pp-blog-text{background:#fff}
+.pp-blog-text .pp-title{margin-top:6px}
