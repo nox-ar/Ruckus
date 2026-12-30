@@ -4644,8 +4644,8 @@ function parseMessage(body,me,opts={}){
     for(const raw of (Array.isArray(body.options)?body.options:[])){
       const o=clean(String(raw==null?'':raw).replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' '),80);
       if(!o)continue;
-      const key=o.normalize('NFC').toLowerCase();
-      if(seen.has(key))return {error:'خيارات التصويت مكررة — لازم تكون مختلفة'};
+      const key=o.normalize('NFC').toLocaleLowerCase();
+      if(seen.has(key))return {error:DUPLICATE_POLL_OPTIONS_ERROR};
       seen.add(key);options.push(o);
       if(options.length>=6)break;
     }
@@ -5109,6 +5109,13 @@ function communityView(c,meId){
     wikiPendingCount:(meId&&isMod(meId,c.id))?wikiPendingCount(c.id):0,myCheckin:m?checkedTodayIn(m):false,myStreak:m?streakOf(m):0,myStreakRepair:isActiveMembership(m)?streakRepairView(m,userById(meId)):null,myRep:m?m.rep:0,myLevel:(m&&isRuckusOfficial(userById(meId)))?null:(m?levelOf(m.rep):1),myBoosts:m?Math.max(0,Math.trunc(+m.boostCount||0)):0,myWelcomePending:!!(isActiveMembership(m)&&m.welcomePending&&c.welcomeMessage),myModNotice:isActiveMembership(m)?sanitizeModNotice(m.pendingModNotice):null,myRoleOffer:isActiveMembership(m)?sanitizeRoleOffer(m.pendingRoleOffer):null};
 }
 
+/* Poll options must be distinct ignoring extra spaces, invisible
+   chars and letter case (owner 2026-12-30) — enforced on post
+   create/edit, chat polls and story poll stickers. */
+const pollOptionKey=v=>String(v==null?'':v).replace(/[\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' ').trim().normalize('NFC').toLocaleLowerCase();
+function hasDuplicatePollOptions(options){const seen=new Set();for(const o of options||[]){const k=pollOptionKey(o);if(!k)continue;if(seen.has(k))return true;seen.add(k);}return false;}
+const DUPLICATE_POLL_OPTIONS_ERROR='خيارات الاستطلاع مكررة — لازم تكون مختلفة';
+
 // ---------- rich post editors (quiz/poll/blog/wiki) ----------
 const POST_CATEGORIES=['general','discussion','announcements','events','art','games','tech','culture','sports','other'];
 const BG_PRESETS=['preset:violet-stars','preset:pink-waves','preset:sky','preset:navy-circles','/chat-bg/ruckus-blue-icons.webp','/chat-bg/ruckus-blue-sadu.webp','/chat-bg/ruckus-pink-icons.webp','/chat-bg/ruckus-pink-sadu.webp','/chat-bg/ruckus-magenta-icons.webp','/chat-bg/ruckus-magenta-sadu.webp','/chat-bg/ruckus-coral-icons.webp','/chat-bg/ruckus-coral-sadu.webp','/chat-bg/ruckus-night-icons.webp','/chat-bg/ruckus-night-sadu.webp'];
@@ -5218,6 +5225,8 @@ function richPostFields(body,type,existing){
     coverPoster:body.coverPoster!==undefined?(isSmallImg(body.coverPoster)?body.coverPoster:''):(ex.coverPoster||''),
     coverDuration:body.coverDuration!==undefined?Math.min(30,Math.max(0,+body.coverDuration||0)):(+ex.coverDuration||0),
     inlineImage:body.inlineImage!==undefined?(isSmallImg(body.inlineImage)?body.inlineImage:''):(ex.inlineImage||''),
+    linkedWikiId:body.linkedWikiId!==undefined?Math.max(0,Math.trunc(+body.linkedWikiId||0)):(+ex.linkedWikiId||0),
+    linkedWikiTitle:body.linkedWikiTitle!==undefined?clean(body.linkedWikiTitle,120):(ex.linkedWikiTitle||''),
   };
   if(body.coverMedia&&!fields.coverMedia)return {error:/^(data:image\/|\/img\/|https?:)/.test(String(body.coverMedia))
     ?'الصورة غير صالحة — جرّب صورة أصغر':'ملف الوسائط غير صالح — المقطع حتى 30 ثانية و10MB'};
@@ -11212,6 +11221,8 @@ async function redisCmd(cmd){
     }
     if(!state.seq.story)state.seq.story=state.stories.reduce((mx,x)=>Math.max(mx,+x.id||0),0);
     const music=sanitizeStoryMusic(body.music);
+    if(Array.isArray(body.stickers)&&body.stickers.some(x=>x&&x.type==='poll'&&hasDuplicatePollOptions(x.options)))
+      return send(res,400,{error:DUPLICATE_POLL_OPTIONS_ERROR});
     const stickers=sanitizeStoryStickers(body.stickers,me);
     const drawStrokes=sanitizeStoryDraw(body.drawStrokes);
     const mentionIds=[...new Set([...(Array.isArray(body.mentions)?body.mentions:[]),
@@ -13977,12 +13988,18 @@ async function redisCmd(cmd){
       const rich=richPostFields(body,type,null);
       if(rich.error)return send(res,400,{error:rich.error});
       if(type==='quiz')options=rich.fields.options;
-      if(['quiz','poll','blog','wiki'].includes(type)&&!title)
+      if(['quiz','poll','blog','wiki','question'].includes(type)&&!title)
         return send(res,400,{error:type==='wiki'?'اسم صفحة الويكي مطلوب':'العنوان مطلوب'});
       if(!title&&!text&&type!=='image'&&!(rich.fields.blogBlocks||[]).length) return send(res,400,{error:'اكتب شيئًا'});
       if(type==='poll'&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
+      if(type==='poll'&&hasDuplicatePollOptions(options)) return send(res,400,{error:DUPLICATE_POLL_OPTIONS_ERROR});
       if(type==='image'&&!isImg(body.image)) return send(res,400,{error:'اختر صورة للمنشور أولًا'});
       if(type==='link'&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(link)) return send(res,400,{error:'الصق رابطًا صحيحًا يبدأ بـ http'});
+      if(rich.fields.linkedWikiId){
+        const linked=state.posts.find(x=>x.id===rich.fields.linkedWikiId&&x.type==='wiki'&&x.communityId===c.id);
+        if(!linked)return send(res,400,{error:'مدخل الويكي المرتبط غير موجود في هذا المجتمع'});
+        rich.fields.linkedWikiTitle=linked.title||'';
+      }
       const scheduled=type==='wiki'&&rich.fields.scheduledAt>now();
       const p={id:nextId('post'),communityId:c.id,authorId:me.id,type,title,body:text,options,
         correct:type==='quiz'?rich.fields.correct:-1,votes:[],pinned:false,
@@ -14221,12 +14238,18 @@ async function redisCmd(cmd){
       const rich=richPostFields(body,p.type,p);
       if(rich.error)return send(res,400,{error:rich.error});
       if(p.type==='quiz')options=rich.fields.options;
-      if(['quiz','poll','blog','wiki'].includes(p.type)&&!title)
+      if(['quiz','poll','blog','wiki','question'].includes(p.type)&&!title)
         return send(res,400,{error:p.type==='wiki'?'اسم صفحة الويكي مطلوب':'العنوان مطلوب'});
       if(!title&&!text&&p.type!=='image'&&!(rich.fields.blogBlocks||p.blogBlocks||[]).length) return send(res,400,{error:'اكتب شيئًا'});
       if(p.type==='poll'&&options.length<2) return send(res,400,{error:'أضف خيارين على الأقل'});
+      if(p.type==='poll'&&hasDuplicatePollOptions(options)) return send(res,400,{error:DUPLICATE_POLL_OPTIONS_ERROR});
       if(p.type==='image'&&body.image!==undefined&&body.image&&!isImg(body.image)) return send(res,400,{error:'الصورة غير صالحة'});
       if(p.type==='link'&&!/^https?:\/\/[^\s]+\.[^\s]+$/.test(link)) return send(res,400,{error:'الصق رابطًا صحيحًا يبدأ بـ http'});
+      if(rich.fields.linkedWikiId){
+        const linked=state.posts.find(x=>x.id===rich.fields.linkedWikiId&&x.type==='wiki'&&x.communityId===p.communityId);
+        if(!linked)return send(res,400,{error:'مدخل الويكي المرتبط غير موجود في هذا المجتمع'});
+        rich.fields.linkedWikiTitle=linked.title||'';
+      }
       p.title=title;p.body=text;
       if(body.image!==undefined)p.image=isImg(body.image)?body.image:'';
       if(p.type==='link')p.link=link;
@@ -15243,7 +15266,7 @@ async function redisCmd(cmd){
       blogBlocks:sanitizeBlogBlocks(body.blogBlocks),
       visibility:['everyone','members','followers'].includes(body.visibility)?body.visibility:'everyone',
       durationDays:[0,1,7,30].includes(+body.durationDays)?+body.durationDays:0,
-      gallery:sanitizeGallery(body.gallery),keywords:sanitizeKeywords(body.keywords),
+      gallery:sanitizeGallery(body.gallery),keywords:sanitizeKeywords(body.keywords),linkedWikiId:Math.max(0,Math.trunc(+body.linkedWikiId||0)),linkedWikiTitle:clean(body.linkedWikiTitle,120),
       infoFields:sanitizeInfoFields(body.infoFields),scheduledAt:+body.scheduledAt||0,updatedAt:now()};
     if(!fields.title&&!fields.body&&!fields.image&&!fields.link&&!fields.quizQuestions.length&&!fields.blogBlocks.length&&!fields.gallery.length)
       return send(res,400,{error:'المسودة فارغة'});
