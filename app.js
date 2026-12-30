@@ -12017,7 +12017,18 @@ function cycleRoomAnn(roomId,cid){
 }
 /* Polls re-render the header bars every 2.5s; skip unchanged HTML so the
    marquee (and the live pill) never restart mid-animation. */
+/* While a screening/voice session is active in this room, hide the
+   «Live now» pill and the pinned announcement so the session panel
+   sits in their place; they return when the session ends. */
+function syncLiveHeadBars(r){
+  const head=document.querySelector('.chat-screen>.chat-head-wrap');if(!head)return;
+  const room=r||(chatState&&chatState.target==='room'?chatState.room:null);
+  const live=room&&room.live;
+  head.classList.toggle('live-session-on',!!(live&&(live.screen||live.voice)));
+  syncChatHeadSpace();
+}
 function setRoomBars(r,cid){
+  syncLiveHeadBars(r);
   if(typeof scrRoomPanel==='function')scrRoomPanel(r,cid);
   if(typeof voiceRoomPanel==='function')voiceRoomPanel(r,cid);
   const bar=$('#roomLiveBar');
@@ -13295,7 +13306,7 @@ async function openRoom(roomId,cid,highlightId=null){
   recordCommunityScreen({type:'room',cid:c.id,roomId});
   st.room=r;chatApplyPage(st,d,'initial');
   view.innerHTML=`<div class="chat-screen">${chatBgLayerHtml(r.background,c)}
-  <div class="chat-head-wrap">
+  <div class="chat-head-wrap${r.live&&(r.live.screen||r.live.voice)?' live-session-on':''}">
     <div class="chat-head">
       <button class="chat-head-btn" onclick="navBack()" title="${L('خروج','Exit')}" aria-label="${L('خروج','Exit')}">${icon('x',26)}<span class="badge-n" id="roomUnreadBadge" style="display:${r.unread&&highlightId?'':'none'}">${r.unread>99?'99+':(r.unread||'')}</span></button>
       <div class="chat-head-main" onclick="openRoomInfo(${roomId},${cid})"><div class="chat-head-title">${esc(r.name)}</div></div>
@@ -16759,7 +16770,9 @@ async function scrDockRefresh(force){
     if(!l||l.ended){
       const wasParticipant=!!(scrLiveCache&&scrLiveCache.participants.some(x=>x.userId===me.id));
       const summary=l&&l.summary;
-      scrDockClear();scrSyncComposer(null);syncChatHeadSpace();
+      scrDockClear();scrSyncComposer(null);
+      if(chatState&&chatState.target==='room'&&chatState.room&&chatState.room.live&&chatState.room.live.screen&&chatState.room.live.screen.id===id)chatState.room.live.screen=null;
+      syncLiveHeadBars();
       if(summary&&wasParticipant&&scrSummaryShownId!==id){scrSummaryShownId=id;scrShowSummary(summary);}
       return;
     }
@@ -16852,7 +16865,7 @@ async function scrRoomPanel(r,cid,force){
         api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
       }
     }
-    if(hadBar)syncChatHeadSpace();
+    syncLiveHeadBars(r);
     return;
   }
   if(scrLeftLiveIds.has(screen.id)){
@@ -16957,8 +16970,8 @@ async function scrLeaveLive(){
   stopVoice();
   await post('/api/live/'+l.id+'/leave').catch(()=>{});
   scrSummaryShownId=l.id;scrDockClear();
-  const bar=$('#roomScreenBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
-  scrSyncComposer(null);
+  const bar=$('#roomScreenBar');if(bar)bar.innerHTML='';
+  scrSyncComposer(null);syncLiveHeadBars();
   toast(L('غادرت غرفة المشاهدة','Left the screening room'));
 }
 function scrFmtElapsed(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;
@@ -16988,9 +17001,9 @@ function scrTickTimer(){
       const f=$('#scrProgFill');if(f)f.style.width=pct+'%';
       const d=$('#scrProgDot');if(d)d.style.left=pct+'%';}}
 }
-function scrShowSummary(sum){
+function scrShowSummary(sum,type){
   if(!sum)return;
-  openSheet(`<h3>${L('انتهت غرفة المشاهدة','Screening room ended')}</h3>
+  openSheet(`<h3>${type==='voice'?L('انتهت الدردشة الصوتية','Voice chat ended'):L('انتهت غرفة المشاهدة','Screening room ended')}</h3>
    <div class="scr-summary">
     <div><b dir="ltr">${scrFmtElapsed(sum.durationMs||0)}</b><span>${L('المدة','Duration')}</span></div>
     <div><b>+${sum.repEarned||0}</b><span>${L('شعبيتك المكتسبة','Your REP earned')}</span></div>
@@ -17112,8 +17125,15 @@ async function voiceRoomPanel(r,cid,force){
   const bar=$('#roomVoiceBar');if(!bar||!r)return;
   const voice=r.live&&r.live.voice;
   if(!voice){
-    if(bar.innerHTML){bar.innerHTML='';syncChatHeadSpace();}
-    if(voiceLiveCache&&voiceLiveCache.roomId===r.id){voiceLiveCache=null;voiceRoomSig='';stopVoice();}
+    if(bar.innerHTML)bar.innerHTML='';
+    if(voiceLiveCache&&voiceLiveCache.roomId===r.id){
+      const prev=voiceLiveCache;voiceLiveCache=null;voiceRoomSig='';stopVoice();
+      if(voiceSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
+        voiceSummaryShownId=prev.id;
+        api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended&&d.live.summary)scrShowSummary(d.live.summary,'voice');}).catch(()=>{});
+      }
+    }
+    syncLiveHeadBars(r);
     return;
   }
   const nowMs=Date.now();
@@ -17121,7 +17141,10 @@ async function voiceRoomPanel(r,cid,force){
   voiceFetchAt=nowMs;
   let l;
   try{const d=await api('/api/live/'+voice.id);l=d.live;
-    if(l.ended){voiceLiveCache=null;voiceRoomSig='';stopVoice();bar.innerHTML='';syncChatHeadSpace();return;}
+    if(l.ended){const wasPart=voiceLiveCache&&voiceLiveCache.id===l.id&&voiceLiveCache.participants.some(x=>x.userId===me.id);
+      voiceLiveCache=null;voiceRoomSig='';stopVoice();bar.innerHTML='';if(r.live)r.live.voice=null;syncLiveHeadBars(r);
+      if(wasPart&&l.summary&&voiceSummaryShownId!==l.id){voiceSummaryShownId=l.id;scrShowSummary(l.summary,'voice');}
+      return;}
     if(d.signals&&d.signals.length)await handleSignals(d.signals,l);
   }catch(e){if(/403|410|انتهت|عضو|انضم/.test(e.message||'')){voiceLiveCache=null;voiceRoomSig='';stopVoice();}return;}
   if(!$('#roomVoiceBar'))return;
@@ -17170,8 +17193,7 @@ function renderVoicePanel(l,cid,room){
        <button class="scr-count" onclick="voiceMembers(${cid})" aria-label="${L('الحاضرون','Participants')}"><i></i>${l.participants.length}</button>
        ${canInvite?`<button class="scr-plus" onclick="voiceInvite(${cid})" aria-label="${L('دعوة أعضاء','Invite members')}">+</button>`:''}
        <span style="flex:1"></span>
-       ${mePart?`<button class="voice-pill-btn" onclick="rtcEnableSound()" aria-label="${L('تفعيل الصوت','Enable sound')}">${icon('headphones',22)}</button><button class="voice-pill-btn ${rtc.muted?'muted':''}" ${canTalk?'':'disabled style="opacity:.45"'} onclick="toggleMute(${l.id},${canTalk?1:0})" aria-label="${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم','Mute')}">${icon(rtc.muted?'mic-off':'mic',22)}</button>
-       <button class="voice-pill-btn end" onclick="voiceLeaveConfirm(${cid})" aria-label="${l.hostId===me.id?L('إنهاء الدردشة الصوتية','End voice chat'):L('مغادرة الدردشة الصوتية','Leave voice chat')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16.4c-.3-.8-1.6-1.2-3.9-2-1-.3-1.8.2-2.4.9-.3.4-.8.5-1.3.3-2.1-.9-3.9-2.7-4.8-4.8-.2-.5-.1-1 .3-1.3.7-.6 1.2-1.4.9-2.4-.8-2.3-1.2-3.6-2-3.9C6.4 3 5 4.6 5 6.2 5 13.4 10.6 19 17.8 19c1.6 0 3.2-1.4 3.2-2.6z" transform="rotate(135 12 12)"/></svg></button>`
+       ${mePart?`<button class="voice-pill-btn" onclick="rtcEnableSound()" aria-label="${L('تفعيل الصوت','Enable sound')}">${icon('headphones',22)}</button>`
        :`<button class="voice-join-btn" onclick="voiceJoin(${l.id},${cid})">${L('انضم للصوتية','Join voice')}</button>`}
      </div>
    </div>
@@ -17201,15 +17223,18 @@ function voiceLeaveConfirm(cid){
      <button class="vi-accept" onclick="closeSheet();voiceLeave(${cid})">${L('نعم','Yes')}</button>
    </div>`);
 }
+let voiceSummaryShownId=0;
 async function voiceLeave(cid){
   const l=voiceLiveCache;if(!l)return;
   stopVoice();
-  await post('/api/live/'+l.id+'/leave').catch(()=>{});
-  voiceLiveCache=null;voiceRoomSig='';
-  const bar=$('#roomVoiceBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
+  const d=await post('/api/live/'+l.id+'/leave').catch(()=>null);
+  voiceLiveCache=null;voiceRoomSig='';voiceSummaryShownId=l.id;
+  const bar=$('#roomVoiceBar');if(bar)bar.innerHTML='';
   syncLiveMicBtn(null);
   if(chatState&&chatState.target==='room'&&chatState.room&&chatState.room.live)chatState.room.live.voice=null;
-  toast(l.hostId===me.id?L('انتهت الدردشة الصوتية','Voice chat ended'):L('غادرت الدردشة الصوتية','Left voice chat'));
+  syncLiveHeadBars();
+  if(d&&d.summary)scrShowSummary(d.summary,'voice');
+  else toast(l.hostId===me.id?L('انتهت الدردشة الصوتية','Voice chat ended'):L('غادرت الدردشة الصوتية','Left voice chat'));
 }
 function voiceMembers(cid){
   const l=voiceLiveCache;if(!l)return;
