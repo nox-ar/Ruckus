@@ -2907,10 +2907,11 @@ a{color:var(--accent)}
 .stat-circle{width:168px;height:168px;border-radius:50%;border:11px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:16px auto;text-align:center}
 .stat-circle b{font-size:calc(38px*var(--fs,1));line-height:1}.stat-circle span{font-size:calc(12px*var(--fs,1))}
 .rank-row{display:flex;align-items:center;gap:13px;padding:9px 14px;border-bottom:1px solid #ffffff12}
-.lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:6px 4px}
-.lb-tab{padding:9px 4px;border-radius:8px;text-align:center;color:#fff;font-weight:800;font-size:calc(12.5px*var(--fs,1))}
+.lb-tabs{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.lb-tabs::-webkit-scrollbar{display:none}
+.lb-tab{flex:none;min-width:104px;padding:9px 12px;border-radius:8px;text-align:center;color:#ffffffd9;font-weight:800;font-size:calc(12.5px*var(--fs,1));white-space:nowrap;transition:background .2s,color .2s}
 .lb-tab small{display:block;font-weight:500;font-size:calc(10.5px*var(--fs,1));opacity:.85}
-.lb-tab.on{background:#fffffff2;color:#1d7fd6}
+.lb-tab.on{background:#fff;color:#1d7fd6;box-shadow:0 4px 14px #0004}
 .podium{display:flex;align-items:flex-start;justify-content:center;gap:8px;padding:16px 10px 12px;text-align:center}
 .podium>div{flex:1;max-width:140px}
 /* Podium order in RTL: rank 2 (right), rank 1 (center), rank 3 (left).
@@ -8933,3 +8934,10 @@ html[dir="ltr"] .ed-switch.on i{transform:translateX(22px)}
 @keyframes commTabSlideR{from{transform:translateX(52px);opacity:.35}to{transform:none;opacity:1}}
 @keyframes commTabSlideL{from{transform:translateX(-52px);opacity:.35}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.comm-slide-from-right,.comm-slide-from-left{animation:none}}
+
+.lb-body{touch-action:pan-y;padding-bottom:86px}
+.lb-my-rank{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:11px;background:#fff;color:#222;border-radius:8px;margin:14px 12px 0;padding:10px 14px;box-shadow:0 8px 24px #0006;font-weight:800}
+.lb-my-rank small{color:#888;font-weight:700}
+.chats-head{display:flex;align-items:center;gap:10px;padding:0 12px}
+.chats-head .sec{margin:0}
+.chats-sort-btn{flex:none;display:flex;align-items:center;gap:6px;background:#ffffff22;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:8px 12px;font-weight:900;font-size:calc(12.5px*var(--fs,1))}
