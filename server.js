@@ -1220,6 +1220,10 @@ function normalize(){
   if(!state.appThemeCommunityClear20261220At){state.appThemeCommunityClear20261220At=now();
     (state.communities||[]).forEach(c=>{if(c.themePreset){if(c.themePrevColor)c.color=c.themePrevColor;
       c.themeGradient=c.themePrevGradient||'';c.themePreset='';c.themePrevColor='';c.themePrevGradient='';}});}
+  state.users.forEach(u=>{if(u.rewardCoins===undefined){const led=(state.coinLedger||[]).filter(x=>x.userId===u.id);
+    const credited=led.filter(x=>x.type==='welcome'||x.type==='welcome-gift-67').reduce((n,x)=>n+(+x.amount||0),0);
+    const storeSpent=led.filter(x=>['store','sticker-pack','plus'].includes(x.type)).reduce((n,x)=>n+Math.abs(+x.amount||0),0);
+    u.rewardCoins=Math.max(0,Math.min(167,credited-storeSpent,Math.trunc(+u.coins||0)));}});
   scrubStoredImages(state);
   state.communities.forEach(c=>Object.assign(c,{slug:c.slug||('community-'+c.id),language:c.language||'Arabic',category:c.category||'عام',rules:c.rules||'',boosts:c.boosts||0,boostEvents:c.boostEvents||[],logo:c.logo||'',cover:typeof c.cover==='string'?c.cover:'',banner:typeof c.banner==='string'?c.banner:'',themePrimaryBg:isImg(c.themePrimaryBg)?c.themePrimaryBg:'',themeSecondaryBg:isImg(c.themeSecondaryBg)?c.themeSecondaryBg:'',headerLogo:isImg(c.headerLogo)?c.headerLogo:'',cardBanner:isImg(c.cardBanner)?c.cardBanner:'',infoBanner:isImg(c.infoBanner)?c.infoBanner:'',sideBanner:isImg(c.sideBanner)?c.sideBanner:'',leaderboardBg:isImg(c.leaderboardBg)?c.leaderboardBg:'',themeGradient:isColor(c.themeGradient)?c.themeGradient:'',themePreset:['pastel','jeddah'].includes(c.themePreset)?c.themePreset:'',themePrevColor:isColor(c.themePrevColor)?c.themePrevColor:'',themePrevGradient:isColor(c.themePrevGradient)?c.themePrevGradient:'',privacy:['public','approval','closed'].includes(c.privacy)?c.privacy:'public',topics:sanitizeTopics(c.topics,c.category),hiddenFromNonMembers:isHiddenFromNonMembers(c),searchable:isHiddenFromNonMembers(c)?false:c.searchable!==false,listing:isHiddenFromNonMembers(c)?'unlisted':(['unlisted','pending','rejected'].includes(c.listing)?c.listing:'listed'),listingSubmittedAt:+c.listingSubmittedAt||0,listingRejectReason:clean(c.listingRejectReason,300),invitePermission:c.invitePermission==='leaders'?'leaders':'anyone',descriptionImage:isImg(c.descriptionImage)?c.descriptionImage:'',archived:!!c.archived,saudi:!!c.saudi||c.name==='السعودية',official:['saudimino-ar','ruckus-ar'].includes(c.slug)?'ar':['saudimino-en','ruckus-en'].includes(c.slug)?'en':['saudimino-es','ruckus-es'].includes(c.slug)?'es':['saudimino-pt','ruckus-pt'].includes(c.slug)?'pt':['saudimino-ru','ruckus-ru'].includes(c.slug)?'ru':(['ar','en','es','pt','ru'].includes(c.official)?c.official:''),walletCoins:Math.max(0,Math.trunc(+c.walletCoins||0)),walletCfg:sanitizeWalletCfg(c.walletCfg),walletLedger:sanitizeWalletLedger(c),donationLedger:Array.isArray(c.donationLedger)?c.donationLedger.filter(x=>x&&userById(x.fromId)&&userById(x.toId)).slice(-500):[],roleBadgeColors:sanitizeRoleBadgeColors(c.roleBadgeColors),customPages:sanitizeCustomPages(c.customPages),hiddenTabs:sanitizeHiddenTabs(c.hiddenTabs,c.customPages),tabOrder:sanitizeTabOrder(c.tabOrder,c.customPages,c.hiddenTabs),defaultTab:'trend',welcomeMessage:clean(c.welcomeMessage,300),wikiFolders:sanitizeWikiFolders(c.wikiFolders),wikiBackground:sanitizeWikiBg(c.wikiBackground),
     boostFramesAnnounced:Array.isArray(c.boostFramesAnnounced)?[...new Set(c.boostFramesAnnounced.map(migrateBoostFrameId).filter(id=>BOOST_FRAMES.some(f=>f.id===id)))]:BOOST_FRAMES.filter(f=>(+c.boosts||0)>=f.threshold).map(f=>f.id),peakMilestones:sanitizePeakMilestones(c.peakMilestones)}));
@@ -3223,11 +3227,14 @@ const emailGateOpen=u=>!emailVerificationRequired()||!u||u.emailVerified!==false
    account at least 7 days old. While the developer has email
    verification switched off, new email accounts are unverified
    through no fault of theirs, so age is the path to trust; the
-   switch itself is NOT flipped here. Untrusted accounts cannot
-   transfer the 167 welcome coins (100 signup + 67 gift) and get
-   much lower test-reward caps. */
+   switch itself is NOT flipped here. The 167 welcome coins
+   (100 signup + 67 gift) are store-only forever, even after
+   verification: tracked as rewardCoins, spent first in the store,
+   never giftable/donatable/support. Coins earned after them are
+   normal. Untrusted accounts also get much lower test-reward caps. */
 const economyTrusted=u=>!!u&&(isDeveloperAccount(u)||u.emailVerified===true||!!u.googleSub||now()-(+u.createdAt||0)>=7*864e5);
-const transferableCoins=u=>Math.max(0,Math.trunc(+u.coins||0)-(economyTrusted(u)?0:167));
+const rewardCoinsOf=u=>Math.max(0,Math.min(Math.trunc(+u.coins||0),Math.trunc(+u.rewardCoins||0)));
+const transferableCoins=u=>Math.max(0,Math.trunc(+u.coins||0)-rewardCoinsOf(u));
 /* Signup rate limit per IP (in-memory, like the login brake):
    5 new accounts/hour and 15/day. Existing-account logins and
    Google links are not counted, only creations. */
@@ -3900,7 +3907,7 @@ function googleSignIn(claims,opts={}){
       lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',
       activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
     state.users.push(user);created=true;
-    changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'});
+    changeCoins(user,100,{reward:true,type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'});
   }
   if(user.avatar||(user.globalProfile&&user.globalProfile.avatar)){user.profileSetupPending=false;if(!user.profileSetupAt)user.profileSetupAt=now();}
   if(!created&&opts.languageChosen&&['ar','en','es','pt','ru'].includes(opts.language)){user.language=opts.language;}
@@ -3995,6 +4002,9 @@ function changeCoins(user,amount,opts={}){
   amount=Math.trunc(+amount||0);
   if(!user||!amount)return null;
   user.coins=(+user.coins||0)+amount;
+  if(amount>0&&opts.reward)user.rewardCoins=Math.min(167,(+user.rewardCoins||0)+amount);
+  if(amount<0&&(opts.store||opts.type==='owner-zero'))user.rewardCoins=Math.max(0,(+user.rewardCoins||0)-Math.min(Math.abs(amount),+user.rewardCoins||0));
+  if((+user.rewardCoins||0)>(+user.coins||0))user.rewardCoins=Math.max(0,+user.coins||0);
   if(amount<0&&opts.supporter!==false)user.supporterPoints=(+user.supporterPoints||0)+Math.max(1,Math.floor(Math.abs(amount)/10));
   const entry={id:nextId('coinLedger'),userId:user.id,amount,balanceAfter:user.coins,
     type:clean(opts.type,40)||'adjustment',title:clean(opts.title,80)||'حركة عملات',
@@ -10724,7 +10734,7 @@ async function redisCmd(cmd){
     const user={id:nextId('user'),name,username,email,signupMethod:'email',googleLinkedAt:0,lastLoginAt:now(),salt,passHash:hashPass(pass,salt),
       bio:'',color:'#7c5cff',accent:'#7c5cff',avatar:'',cover:'',bg:'',note:{text:'',color:'#ffffff'},frame:'',nameStyle:'',bubble:'',effect:'',plusUntil:0,coins:0,supporterPoints:0,owned:[],title:'',music:'',visibility:'visible',welcomeGiftPending:true,welcomeGiftClaimedAt:0,assistantPending:true,assistantSeenAt:0,interests:[],interestsPending:true,interestsSeenAt:0,profileSetupPending:true,profileSetupAt:0,language:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',section:['ar','en','es','pt','ru'].includes(body.language)?body.language:'ar',
       badges:[],gallery:[],tint:false,activity:[],activityTotals:{},dailyClaim:'',wheelDay:'',wheelExtraSpins:0,wheelLastPrize:null,repDoubleUntil:0,repDoubleByCommunity:{},emailVerified:false,emailVerifiedAt:0,emailVerifyCode:null,passwordResetCode:null,lastSeen:now(),lastActivityAt:0,lastHeartbeatAt:0,heartbeatSession:'',activityRemainderMs:0,heartbeatCommunityId:null,presenceCommunityId:null,presenceCommunityAt:0,createdAt:now()};
-    state.users.push(user); changeCoins(user,100,{type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); rememberUserIp(user,req); touch(user,null);
+    state.users.push(user); changeCoins(user,100,{reward:true,type:'welcome',title:'عملات ترحيبية',description:'رصيد بداية حسابك في Ruckus'}); rememberUserIp(user,req); touch(user,null);
     const sent=emailVerificationRequired()?await issueEmailCode(user,'verify'):{sent:false}; save();
     checkSignupRisk(user,req).catch(()=>{});
     return send(res,201,{user:publicUser(user,user.id),
@@ -11787,7 +11797,7 @@ async function redisCmd(cmd){
     // persist immediately: a restart/deploy right after the tap can
     // neither lose the 67 nor allow a second claim.
     me.welcomeGiftPending=false;me.welcomeGiftClaimedAt=now();
-    changeCoins(me,67,{type:'welcome-gift-67',title:'هدية ترحيبية',description:'هدية 67 ريالًا لحسابك الجديد في Ruckus'});
+    changeCoins(me,67,{reward:true,type:'welcome-gift-67',title:'هدية ترحيبية',description:'هدية 67 ريالًا لحسابك الجديد في Ruckus'});
     try{await persistNow();}
     catch(e){console.error('welcome gift persist failed:',e.message);save();}
     return send(res,200,{ok:true,amount:67,coins:me.coins,welcomeGiftPending:false,user:publicUser(me,me.id)});
@@ -11908,7 +11918,7 @@ async function redisCmd(cmd){
     if(eitherBlocked(me.id,to.id))return send(res,403,{error:'ما تقدر ترسل هدية لهذا العضو'});
     if(amount<1||amount>1000)return send(res,400,{error:'مبلغ الهدية من 1 إلى 1000 عملة'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإرسال الهدية'});
-    if(amount>transferableCoins(me))return send(res,403,{error:'عملات الترحيب ما تنرسل هدايا لين يتوثق حسابك أو يمر عليه 7 أيام'});
+    if(amount>transferableCoins(me))return send(res,403,{error:'عملات مكافأة الترحيب للمتجر بس، ما تنرسل هدايا'});
     const giftClientId=clean(body.clientId,80);
     if(giftClientId&&state.coinLedger.some(x=>x.userId===me.id&&x.type==='gift-sent'&&x.clientId===giftClientId))
       return send(res,200,{ok:true,coins:me.coins,wallet:walletData(me),duplicate:true});
@@ -12009,7 +12019,7 @@ async function redisCmd(cmd){
       return send(res,403,{error:'هذا العضو أخفى عملة التبرع في بروفايله'});
     if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'مبلغ التبرع لازم يكون عملة واحدة على الأقل'});
     if(me.coins<amount)return send(res,400,{error:'عملاتك ما تكفي لإتمام التبرع'});
-    if(amount>transferableCoins(me))return send(res,403,{error:'عملات الترحيب ما تنرسل تبرعات لين يتوثق حسابك أو يمر عليه 7 أيام'});
+    if(amount>transferableCoins(me))return send(res,403,{error:'عملات مكافأة الترحيب للمتجر بس، ما تنرسل دعم ولا تبرعات'});
     const cid=body.communityId?+body.communityId:null;
     const donatePost=body.postId?state.posts.find(x=>x.id===+body.postId&&x.authorId===to.id&&(!cid||x.communityId===cid)):null;
     if(body.postId&&!donatePost)return send(res,400,{error:'المنشور غير صالح للدعم'});
@@ -12222,7 +12232,7 @@ async function redisCmd(cmd){
     if(pack){
       if(!me.owned.includes(pack.id)){
         if(me.coins<pack.price) return send(res,400,{error:'عملاتك ما تكفي لشراء حزمة الملصقات'});
-        changeCoins(me,-pack.price,{type:'sticker-pack',title:'شراء حزمة ملصقات',description:pack.name}); me.owned.push(pack.id);
+        changeCoins(me,-pack.price,{store:true,type:'sticker-pack',title:'شراء حزمة ملصقات',description:pack.name}); me.owned.push(pack.id);
       }
       save(); return send(res,200,{user:publicUser(me,me.id),stickerPacks:stickerPacksFor(me),stickers:STICKERS.map(st=>({...st,owned:st.price===0||me.owned.includes(st.packId)}))});
     }
@@ -12233,7 +12243,7 @@ async function redisCmd(cmd){
     if(!me.owned.includes(item.id)){
       const price=isPlus(me)?storeItemPlusPrice(item):storeItemPrice(item);
       if(me.coins<price) return send(res,400,{error:'عملاتك ما تكفي'});
-      changeCoins(me,-price,{type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
+      changeCoins(me,-price,{store:true,type:'store',title:'شراء من المتجر',description:item.name}); me.owned.push(item.id);
       payStoreCreator(item,me,price);
       if(item.kind==='set') Object.values(item.parts||{}).forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     }
@@ -12259,7 +12269,7 @@ async function redisCmd(cmd){
     applyPendingPlus(me);
     if(!plusRenewalOpen(me))return send(res,403,{error:'ماراح تقدر تجّدد الا قبل ثلاثة ايام من انتهاء العضوية',renewalOpensAt:(+me.plusUntil||0)-PLUS_RENEW_WINDOW_MS,plusUntil:+me.plusUntil||0});
     if(me.coins<PLUS_PLAN.price) return send(res,400,{error:`تحتاج ${PLUS_PLAN.price} عملة لعضوية Ruckus+ لمدة ${PLUS_PLAN.days} يومًا`});
-    changeCoins(me,-PLUS_PLAN.price,{type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
+    changeCoins(me,-PLUS_PLAN.price,{store:true,type:'plus',title:'Ruckus+ Membership',description:'اشتراك '+PLUS_PLAN.days+' يومًا بالعملات'});
     if(!isPlus(me))me.plusSince=now();me.plusUntil=Math.max(now(),+me.plusUntil||0)+PLUS_PLAN.days*864e5;
     ['frame-plus','bubble-plus'].forEach(id=>{if(!me.owned.includes(id))me.owned.push(id);});
     /* Plus grants the exclusive frame/bubble as OWNED only — never
@@ -12773,6 +12783,7 @@ async function redisCmd(cmd){
       if(!Number.isSafeInteger(amount)||amount<1)return send(res,400,{error:'أدخل مبلغًا صحيحًا'});
       if(amount>room)return send(res,400,{error:'المحفظة ما تستوعب إلا '+room+' الآن — الزائد عن السقف ينحرق'});
       if(me.coins<amount)return send(res,400,{error:'عملاتك الشخصية ما تكفي'});
+      if(amount>transferableCoins(me))return send(res,403,{error:'عملات مكافأة الترحيب للمتجر بس'});
       changeCoins(me,-amount,{type:'community-wallet-add',title:'إضافة لمحفظة المجتمع',description:c.name,communityId:c.id,supporter:false});
       const r=walletInflow(c,amount,{source:'leader-add',fromId:me.id,clientId:addCid});
       save();return send(res,201,{ok:true,added:r.added,coins:me.coins,wallet:walletView(c,me)});
@@ -13024,7 +13035,7 @@ async function redisCmd(cmd){
     }
     if(sub==='boost'&&method==='POST'){
       if(!activeMember(me.id,c.id)) return send(res,403,{error:'انضم للمجتمع أولًا أو أنت محظور منه'});
-      if(me.coins<50) return send(res,400,{error:'ما عندك ريالات كافية للبوست',code:'insufficient-coins',coins:me.coins,cost:50});
+      if(transferableCoins(me)<50) return send(res,400,{error:'ما عندك ريالات كافية للبوست (عملات المكافأة للمتجر بس)',code:'insufficient-coins',coins:me.coins,cost:50});
       changeCoins(me,-50,{type:'boost',title:'Boost مجتمع',description:c.name,communityId:c.id});walletInflow(c,walletShareOf(c,50),{source:'spend',fromId:me.id}); c.boosts=(c.boosts||0)+1; c.boostEvents=[...(c.boostEvents||[]),now()].filter(t=>now()-t<30*864e5);
       myM.boostCount=Math.max(0,Math.trunc(+myM.boostCount||0))+1;
       logAudit(c.id,me.id,'boost','community',c.id,'');
