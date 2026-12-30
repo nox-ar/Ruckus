@@ -8814,3 +8814,18 @@ nav.studio-bottombar button.on svg.ui-icon,nav.studio-bottombar button.on svg.ui
 .sticker-tabs button svg.ui-icon{color:var(--at-primary,#7c3aed)!important}
 
 .liked svg.ui-icon,.liked svg.ui-icon *{stroke:#f43f5e!important;color:#f43f5e!important;fill:#f43f5e!important}
+
+/* Floating voice-live mini window: session keeps running outside its
+   chat (audio + presence via the RTC poll), mic/end/return stay here. */
+.voice-dock{position:fixed;inset-inline-end:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:85;width:min(80vw,330px);visibility:hidden;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .25s,transform .25s}
+.voice-dock.on{visibility:visible;opacity:1;transform:none;pointer-events:auto}
+.voice-dock-inner{display:flex;align-items:center;gap:10px;background:#171233f2;color:#fff;border:1px solid #ffffff2e;border-radius:8px;padding:9px 11px;box-shadow:0 14px 36px #000b;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.voice-dock-main{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:none;border:0;color:#fff;text-align:start;cursor:pointer;padding:0}
+.voice-dock-main b{display:block;font-size:calc(13.5px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voice-dock-main span{display:block;font-size:calc(11.5px*var(--fs,1));color:#cfc9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voice-dock-btn{width:40px;height:40px;flex:none;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#ffffff1f;cursor:pointer}
+.voice-dock-btn.muted{background:#e5484d}
+.voice-dock-btn.live{background:#22c55e}
+.voice-dock-btn.end{background:#e5484d}
+.voice-dock-btn:active{transform:scale(.93)}
+@media(prefers-reduced-motion:reduce){.voice-dock{transition:none}}
