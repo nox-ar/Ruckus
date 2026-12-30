@@ -57,3 +57,4 @@ Object.assign(window.PHRASES_ES,{
 "Check-In Streaks":"Rachas de registro","Hall of Fame":"Salón de la fama","Quizzes":"Cuestionarios","BIO":"BIOGRAFÍA",
 "Activity":"Actividad","Likes":"Me gusta","Photos":"Fotos","Give Props":"Apoyar al autor","Say something...":"Di algo...",
 "Live Chatting":"Chat en vivo"});
+Object.assign(window.PHRASES_ES,{"Live starts from a chat you host or co-host — none eligible here": "El directo empieza desde un chat que administras o coadministras; no hay ninguno válido aquí", "A screening room is already running — joined it; your list did not replace it": "Ya hay una sala de visualización activa: te uniste a ella y tu lista no la reemplazó", "Join screening room": "Unirse a la sala de visualización", "Leave screening room": "Salir de la sala de visualización", "Sound enabled": "Sonido activado", "Microphone not supported in this browser": "Micrófono no compatible con este navegador"});
