@@ -3268,7 +3268,65 @@ async function runBackStep(){
 let sheetGen=0;
 function sheetGenSame(gen){return gen===sheetGen;}
 function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.contains('open');}
-function openSheet(html,cls,white){const gen=++sheetGen;if(typeof closePostMenuDrop==='function')closePostMenuDrop();const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';if(typeof cls==='string')cls.split(/\s+/).forEach(c=>{if(/^[a-z0-9-]+$/i.test(c))sh.classList.add(c);});if(white===true)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
+
+/* Noura white-menu template (owner 2026-12-30): every option sheet
+   becomes a clean white sheet — drag handle, centered title, X close,
+   one light rounded group card whose rows carry the icon in a small
+   tinted square plus a chevron, and cancel at the bottom with an X.
+   Sheets with forms/custom bodies keep their own layout. */
+function decorateNouraMenu(sh){
+  const skip=['rkp-sub','props-sheet','live-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','comm-menu-sheet','role-action-sheet','composer-plus-sheet','gsearch-sheet','msg-menu-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet'];
+  if(skip.some(c=>sh.classList.contains(c)))return;
+  const kids=[...sh.children];
+  const items=kids.filter(e=>e.classList&&e.classList.contains('sheet-item'));
+  if(items.length<2)return;
+  if(sh.querySelector('input,textarea,select'))return;
+  const extras=kids.filter(e=>e!==items[0]&&!items.includes(e)&&e.tagName!=='H3');
+  if(extras.some(e=>e.querySelector&&e.querySelector('.sheet-item,input,textarea,select')))return;
+  const titleEl=kids.find(e=>e.tagName==='H3');
+  const title=titleEl?titleEl.textContent.trim():'';
+  const isCancel=e=>{
+    const t=e.textContent.trim();
+    return /^(إلغاء|إغلاق|رجوع|Cancel|Close|Back|Cancelar|Cerrar|Atrás|Fechar|Voltar|Отмена|Закрыть|Назад)$/i.test(t)
+      ||(e.getAttribute('onclick')||'').trim()==='closeSheet()';
+  };
+  let cancel=null;
+  if(items.length>2&&isCancel(items[items.length-1]))cancel=items.pop();
+  const prep=(btn,isCancelRow)=>{
+    btn.classList.add('nm-row');
+    if(/e5484d|c81e1e/i.test(btn.getAttribute('style')||'')){btn.classList.add('danger');btn.removeAttribute('style');}
+    const nodes=[...btn.childNodes];
+    const label=document.createElement('span');label.className='nm-label';
+    let ic=null;
+    nodes.forEach(n=>{
+      if(!ic&&n.nodeType===1&&(n.tagName==='svg'||n.tagName==='IMG')){ic=n;return;}
+      label.appendChild(n);
+    });
+    btn.textContent='';
+    const box=document.createElement('span');box.className='nm-ic';
+    if(isCancelRow)box.innerHTML=icon('x',16);
+    else if(ic)box.appendChild(ic);
+    else box.innerHTML=icon('chev',16);
+    btn.appendChild(box);btn.appendChild(label);
+    if(!isCancelRow){
+      const ch=document.createElement('span');ch.className='nm-chev';ch.innerHTML=icon('chev',15);btn.appendChild(ch);
+    }
+    return btn;
+  };
+  const frag=document.createDocumentFragment();
+  const handle=document.createElement('div');handle.className='nm-handle';frag.appendChild(handle);
+  const head=document.createElement('div');head.className='nm-head';
+  head.innerHTML=`<span class="nm-head-sp"></span><h3></h3><button type="button" class="nm-x" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}" onclick="closeSheet()">${icon('x',16)}</button>`;
+  head.querySelector('h3').textContent=title;
+  frag.appendChild(head);
+  const group=document.createElement('div');group.className='nm-group';
+  items.forEach(b=>group.appendChild(prep(b,false)));
+  frag.appendChild(group);
+  extras.forEach(e=>{e.classList.add('nm-extra');frag.appendChild(e);});
+  if(cancel){cancel.classList.add('nm-cancel');frag.appendChild(prep(cancel,true));}
+  sh.textContent='';sh.appendChild(frag);sh.classList.add('noura-menu');
+}
+function openSheet(html,cls,white){const gen=++sheetGen;if(typeof closePostMenuDrop==='function')closePostMenuDrop();const sh=$('#sheet');resetSheetDrag(sh);delete sh.dataset.dragDismiss;sh.className='sheet';if(typeof cls==='string')cls.split(/\s+/).forEach(c=>{if(/^[a-z0-9-]+$/i.test(c))sh.classList.add(c);});if(white===true)sh.classList.add('rkp-sub');const wasOpen=$('#sheetWrap').classList.contains('open');sh.innerHTML=html;decorateNouraMenu(sh);sh.scrollTop=0;$('#sheetWrap').classList.add('open');if(!wasOpen&&!sheetHistArmed){sheetHistArmed=true;armBackGuard();}requestAnimationFrame(()=>{sh.scrollTop=0;});return gen;}
 function sheetBgClick(){const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('chatListMenuWrap')){closeChatListMenu();return;}if($('#createMenu')){closeCreateMenu();return;}const w=$('#sheetWrap');if(!w||!w.classList.contains('open'))return;const sh=$('#sheet');if(sh&&sh.classList.contains('guest-register-sheet'))return;sheetDismiss();});
 function sheetDismiss(){const back=window.__pixabayBack;window.__pixabayBack=null;
@@ -9270,6 +9328,14 @@ function richDataFrom(kind,src){
   if(kind==='blog'){
     d.blogBlocks=src.blogBlocks&&src.blogBlocks.length?clone(src.blogBlocks)
       :[{id:uid(),type:'text',text:src.body||'',format:{size:'normal',bold:false,italic:false,color:'#1c1c22'}}];
+    /* One paragraph only (owner 2026-12-30): a single text box, no
+       adding paragraphs. Older multi-paragraph drafts merge into it. */
+    const textBlocks=d.blogBlocks.filter(b=>b.type==='text');
+    if(!textBlocks.length)d.blogBlocks.push({id:uid(),type:'text',text:'',format:{size:'normal',bold:false,italic:false,color:'#1c1c22'}});
+    else if(textBlocks.length>1){
+      textBlocks[0].text=textBlocks.map(b=>b.text||'').filter(t=>t.trim()).join('\n\n');
+      d.blogBlocks=d.blogBlocks.filter(b=>b.type!=='text'||b===textBlocks[0]);
+    }
     /* The selected cover is one of the blog images: make sure it is in
        the images list so it can be reordered / re-picked / deleted. */
     if(d.coverMedia&&!/^(data:video\/|\/vid\/)/.test(d.coverMedia)
@@ -9868,12 +9934,11 @@ function renderBlogEditor(){
         <img src="${b.image}" style="width:100%;border-radius:8px" alt="">${b.image===d.coverMedia?`<span class="cover-badge">${L('غلاف','Cover','Portada','Capa','Обложка')}</span>`:''}${b.caption?`<div class="blog-cap">${esc(b.caption)}</div>`:''}</div>`
      :`<div class="blog-block-wrap"><div class="blog-block-tools">
         <button onclick="edBlockMove(${i},-1)">↑</button><button onclick="edBlockMove(${i},1)">↓</button>
-        ${d.blogBlocks.length>1?`<button style="color:#e5484d" onclick="ED.data.blogBlocks.splice(${i},1);ED.activeBlock=0;edQueueSave();renderRichEditor()">${icon('trash',15)}</button>`:''}</div>
+</div>
         <textarea class="ed-input" rows="4" style="border:0;margin:0;color:${esc(b.format.color)};font-weight:${b.format.bold?800:400};font-style:${b.format.italic?'italic':'normal'};font-size:${b.format.size==='heading'?19:b.format.size==='large'?16:13.5}px"
           placeholder="${L('اكتب هنا','Write here')}" onfocus="ED.activeBlock=${i};renderBlogToolbar()"
           oninput="ED.data.blogBlocks[${i}].text=this.value;edQueueSave()">${esc(b.text)}</textarea></div>`).join('')}</div>
    <div class="row" style="padding:0 14px;gap:10px">
-     <button type="button" class="ed-dashed" style="margin:14px 0;flex:1" onclick="ED.data.blogBlocks.push({id:uid(),type:'text',text:'',format:{size:'normal',bold:false,italic:false,color:'#1c1c22'}});ED.activeBlock=ED.data.blogBlocks.length-1;edQueueSave();renderRichEditor()">${icon('plus',18)} ${L('فقرة','Add paragraph')}</button>
      <button type="button" class="ed-dashed" style="margin:14px 0;flex:1" onclick="edMediaMenu(imgs=>blogAddImages(imgs))">${icon('image',18)} ${L('صورة','Add image','Imagen','Imagem','Фото')}</button>
      <button type="button" class="ed-dashed gray" style="margin:14px 0;flex:1" onclick="blogImagesSheet()">${icon('layers',18)} ${L('صور المدونة والغلاف','Blog images & cover','Imágenes y portada','Imagens e capa','Фото и обложка')}</button>
    </div>
