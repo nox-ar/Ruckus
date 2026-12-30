@@ -13203,6 +13203,11 @@ async function redisCmd(cmd){
       const target=memberOf(+body.userId,c.id);
       if(!target)return send(res,404,{error:'العضو غير موجود'});
       if(target.userId===me.id)return send(res,400,{error:'ما تقدر تطبّق إجراءً على نفسك'});
+      // restore-profile uses the same gate as every moderation action
+      // (and the client's moderationCanAct): target is not the agent,
+      // target's effective rank is below the actor's, never yourself.
+      if(action==='restore-profile'&&(target.role==='agent'||effRank(target.userId,c.id)>=effRank(me.id,c.id)))
+        return send(res,403,{error:'ما تقدر تطبّق إجراءً على من هو في مستواك أو أعلى منك'});
       const leader=isLeader(me.id,c.id);
       if(target.role==='agent')return send(res,403,{error:'ما أحد يقدر يطبّق إجراءً على وكيل المجتمع'});
       if(['mute','unmute','strike'].includes(action)&&!leader)
