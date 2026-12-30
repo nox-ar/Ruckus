@@ -5795,7 +5795,7 @@ let algoliaCfg=null,algoliaCfgAt=0;
 async function algoliaSearch(q){
   if(!algoliaCfg||Date.now()-algoliaCfgAt>50*60*1000){algoliaCfg=await api('/api/search/config');algoliaCfgAt=Date.now();}
   if(!algoliaCfg.enabled)throw new Error('algolia off');
-  const r=await fetch(algoliaCfg.host+'/1/indexes/*/queries',{method:'POST',headers:{'X-Algolia-API-Key':algoliaCfg.apiKey,'X-Algolia-Application-Id':algoliaCfg.appId,'Content-Type':'application/json'},body:JSON.stringify({requests:[{indexName:algoliaCfg.communitiesIndex,query:q,hitsPerPage:20},{indexName:algoliaCfg.usersIndex,query:q,hitsPerPage:20}]})});
+  const r=await fetch(algoliaCfg.host+'/1/indexes/*/queries',{method:'POST',headers:{'X-Algolia-API-Key':algoliaCfg.apiKey,'X-Algolia-Application-Id':algoliaCfg.appId,'Content-Type':'application/json'},body:JSON.stringify({requests:[{indexName:algoliaCfg.communitiesIndex,query:q,hitsPerPage:20},...(algoliaCfg.usersIndex?[{indexName:algoliaCfg.usersIndex,query:q,hitsPerPage:20}]:[])]})});
   if(!r.ok)throw new Error('algolia '+r.status);
   const d=await r.json(),res=d.results||[];
   const cids=(res[0]&&res[0].hits||[]).map(h=>h.id),uids=(res[1]&&res[1].hits||[]).map(h=>h.id);
