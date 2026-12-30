@@ -10703,6 +10703,29 @@ function officialIntlGuidelinesHtml(c,preview){
   <button class="oh-cta" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:'openSupportPage()'}">${T.cta}</button>
   </div>`;
 }
+
+/* Public chatrooms sort (owner 2026-12-30): Recommended / Popular /
+   Latest menu; cards already carry cover image/background, name and
+   member count. */
+let roomSort='recommended';
+function roomSortLabel(v){
+  return {recommended:L('موصى به','Recommended','Recomendado','Recomendado','Рекомендуемые'),
+    popular:L('الأكثر شعبية','Popular','Popular','Popular','Популярные'),
+    latest:L('الأحدث','Latest','Recientes','Recentes','Новые')}[v||roomSort];
+}
+function sortPublicRooms(rooms){
+  const list=(rooms||[]).slice();
+  const recent=r=>(r.lastMessage&&r.lastMessage.createdAt)||r.createdAt||0;
+  if(roomSort==='popular')list.sort((a,b)=>((b.participantsCount||0)-(a.participantsCount||0))||(recent(b)-recent(a)));
+  else if(roomSort==='latest')list.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  else list.sort((a,b)=>((b.onlineNow||0)-(a.onlineNow||0))||((b.participantsCount||0)-(a.participantsCount||0))||(recent(b)-recent(a)));
+  return list;
+}
+function roomSortSheet(cid){
+  openSheet(`<h3>${L('ترتيب الدردشات','Sort chatrooms','Ordenar salas','Ordenar salas','Сортировка чатов')}</h3>
+    ${['recommended','popular','latest'].map(v=>`<button class="sheet-item" onclick="roomSort='${v}';closeSheet();openCommunity(${cid},'chats',true)">${roomSort===v?icon('check',18):''} ${roomSortLabel(v)}</button>`).join('')}
+    <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar','Cancelar','Отмена')}</button>`);
+}
 function homeTabBodyHtml(c,preview){
   const posts=(commData.posts||[]).filter(p=>!p.wikiCatalogCopyOf);
   const byNew=arr=>arr.slice().sort((a,b)=>b.createdAt-a.createdAt);
@@ -10763,10 +10786,14 @@ function homeTabBodyHtml(c,preview){
       return `<h2 class="sec">${L('منشورات من أتابعهم','Following Feed','De quienes sigo')}</h2>`
         +homePostsHtml(byNew(posts.filter(p=>p.author&&(p.author.isFollowing||p.authorId===(me&&me.id)))),c,
           L('تابع أعضاء عشان تظهر منشوراتهم هنا','Follow members to see their posts here','Sigue a miembros para ver sus publicaciones'));
-    case 'chats':
-      return `<h2 class="sec">${L('غرف الدردشة العامة','Public Chatrooms','Salas públicas')}</h2>${commData.rooms.length?`<div class="grid2">${commData.rooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
+    case 'chats':{
+      const sortedRooms=sortPublicRooms(commData.rooms);
+      return `<div class="chats-head">
+        <button type="button" class="chats-sort-btn" onclick="roomSortSheet(${c.id})">${icon('menu',16)}<span>${roomSortLabel()}</span>${icon('chev',14)}</button>
+        <h2 class="sec grow">${L('غرف الدردشة العامة','Public Chatrooms','Salas públicas','Salas públicas','Публичные чаты')}</h2></div>
+      ${sortedRooms.length?`<div class="grid2">${sortedRooms.map(r=>roomCard(r,c)).join('')}</div>`:`<div class="card muted" style="margin-top:12px">${L('لا دردشات في هذا المجتمع بعد','No chats in this community yet')}</div>`}
       ${c.joined?`<button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openCreateRoomIn(${c.id})">${icon('plus',16)} ${L('غرفة عامة','Public Chatroom','Chat público','Chat público','Публичный чат')}</button>`:''}
-      ${commData.live.length?`<h2 class="sec">${L('مباشر الآن','Live now','En vivo ahora')}</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;
+      ${commData.live.length?`<h2 class="sec">${L('مباشر الآن','Live now','En vivo ahora')}</h2>${commData.live.map(l=>liveCard(l)).join('')}`:''}`;}
     case 'mychats':{
       const mine=(commData.rooms||[]).filter(r=>r.joined);
       return `<h2 class="sec">${L('دردشاتي','My Chats','Mis chats')}</h2>
@@ -21780,6 +21807,40 @@ function openRanks(cid,myLevel,uid=me.id){
   </div>`;
   pageScrollTo(0);
 }
+
+let _lbSwipeDir=0;
+function lbGo(cid,tab){
+  const order=['active24','active7','streaks','quizzes','fame'];
+  _lbSwipeDir=Math.sign(order.indexOf(tab)-order.indexOf(lbTab));
+  lbTab=tab;return openLeaderboards(cid);
+}
+function bindLeaderboardSwipe(cid,keys){
+  const tabsEl=document.querySelector('.lb-tabs');
+  const active=tabsEl&&tabsEl.querySelector('.lb-tab.on');
+  if(tabsEl&&active)tabsEl.scrollTo({left:active.offsetLeft-(tabsEl.clientWidth-active.offsetWidth)/2,behavior:'smooth'});
+  const body=document.getElementById('lbBody');
+  if(!body)return;
+  if(_lbSwipeDir){
+    body.classList.add(_lbSwipeDir>0
+      ?(lang==='ar'?'comm-slide-from-left':'comm-slide-from-right')
+      :(lang==='ar'?'comm-slide-from-right':'comm-slide-from-left'));
+    _lbSwipeDir=0;
+  }
+  let sx=0,sy=0,st=0,tracking=false;
+  body.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('input,textarea,select,video')){tracking=false;return;}
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();tracking=true;
+  },{passive:true});
+  body.addEventListener('touchend',e=>{
+    if(!tracking)return;tracking=false;
+    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Date.now()-st>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;
+    const i=keys.indexOf(lbTab);if(i<0)return;
+    const next=(lang==='ar'?dx>0:dx<0)?i+1:i-1;
+    if(next<0||next>=keys.length)return;
+    lbGo(cid,keys[next]);
+  },{passive:true});
+}
 let lbTab='active24';
 async function openLeaderboards(cid){
   const lbEntry=!document.querySelector('[data-lb-cid]');
@@ -21792,8 +21853,11 @@ async function openLeaderboards(cid){
   }
   curComm=comm.community;recordCommunityScreen({type:'leaderboards',cid});syncGlobalNav();
   const rankMods=modulesOf(comm.community).ranking;
-  const allTabs=[['active24','Most Active','Last 24 Hrs','#e8762d'],['active7','Most Active','Last 7 Days','#2ea6d6'],
-    ['streaks','Check In','Streaks','#8b2fe0'],['quizzes','Quizzes','All Time','#1b2a4a'],['fame','Hall of Fame','All Time','#3a4a5e']];
+  const allTabs=[['active24',L('الأكثر نشاطًا','Most Active','Más activos','Mais ativos','Самые активные'),L('آخر 24 ساعة','Last 24 Hrs','Últimas 24 h','Últimas 24 h','За 24 часа'),'#e8762d'],
+    ['active7',L('الأكثر نشاطًا','Most Active','Más activos','Mais ativos','Самые активные'),L('آخر 7 أيام','Last 7 Days','Últimos 7 días','Últimos 7 dias','За 7 дней'),'#2ea6d6'],
+    ['streaks',L('تسجيل الحضور','Check In','Registro','Check-in','Отметки'),L('السلاسل','Streaks','Rachas','Sequências','Серии'),'#8b2fe0'],
+    ['quizzes',L('الاختبارات','Quizzes','Cuestionarios','Questionários','Викторины'),L('كل الوقت','All Time','Siempre','Sempre','За всё время'),'#1b2a4a'],
+    ['fame',L('قاعة الشرف','Hall of Fame','Salón de la fama','Hall da fama','Зал славы'),L('كل الوقت','All Time','Siempre','Sempre','За всё время'),'#3a4a5e']];
   const tabOn={active24:rankMods.tabs.active24!==false,active7:rankMods.tabs.active7!==false,
     streaks:rankMods.tabs.streaks!==false,quizzes:rankMods.tabs.quizzes!==false,hof:rankMods.tabs.hof!==false};
   const tabs=rankMods.leaderboards===false?[]:allTabs.filter(t=>tabOn[t[0]==='fame'?'hof':t[0]]);
@@ -21803,7 +21867,11 @@ async function openLeaderboards(cid){
     :lbTab==='quizzes'?`${r.quizPoints.toLocaleString()} Points`:lbTab==='fame'?`${r.rep.toLocaleString()} سمعة REP`:`${r.streak} Streak`;
   const key=r=>lbTab==='active24'?r.minutes24:lbTab==='active7'?r.minutes7:lbTab==='quizzes'?r.quizPoints:lbTab==='fame'?r.rep:r.streak;
   const rows=d.rows.slice().sort((a,b)=>key(b)-key(a));
-  const sub={active24:'Ranked by time spent.',active7:'Ranked by time spent.',streaks:'Ranked by Check In Streak.',quizzes:'Ranked by quiz points.',fame:'الترتيب بالسمعة (شعبية العضو) REP.'}[lbTab];
+  const sub={active24:L('الترتيب حسب الوقت المقضي','Ranked by time spent.','Ordenado por tiempo','Ordenado por tempo','Рейтинг по времени'),
+    active7:L('الترتيب حسب الوقت المقضي','Ranked by time spent.','Ordenado por tiempo','Ordenado por tempo','Рейтинг по времени'),
+    streaks:L('الترتيب حسب سلسلة تسجيل الحضور','Ranked by Check In Streak.','Ordenado por racha','Ordenado por sequência','Рейтинг по серии отметок'),
+    quizzes:L('الترتيب حسب نقاط الاختبارات','Ranked by quiz points.','Ordenado por puntos','Ordenado por pontos','Рейтинг по очкам викторин'),
+    fame:L('الترتيب بالسمعة (شعبية العضو) REP','Ranked by reputation (REP)','Ordenado por reputación','Ordenado por reputação','Рейтинг по репутации')}[lbTab];
   let body='';
   if(lbTab==='streaks'){
     const groups={};
@@ -21832,18 +21900,24 @@ async function openLeaderboards(cid){
       <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+4}</b>${avatar(r,44,'',{noAppBadge:true})}
       <span class="grow">${lbNameHtml(r,r.level)}</span>
       <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
-    ${rows.length<=3?'<p class="muted" style="text-align:center;padding:14px">الترتيب يكبر مع نشاط الأعضاء</p>':''}</div>`;
+    ${rows.length<=3?`<p class="muted" style="text-align:center;padding:14px">${L('الترتيب يكبر مع نشاط الأعضاء','Rankings grow with member activity','La clasificación crece con la actividad','O ranking cresce com a atividade','Рейтинг растёт с активностью')}</p>`:''}</div>
+    ${(()=>{const mi=me?rows.findIndex(r=>r.id===me.id):-1;if(mi<0)return '';
+      const r=rows[mi];
+      return `<div class="lb-my-rank"><b>${mi+1}</b>${avatar(r,40,'',{noAppBadge:true})}
+        <span class="grow">${lbNameHtml(r,r.level)}<br><small>${L('ترتيبك','Your rank','Tu puesto','Sua posição','Ваше место')}</small></span>
+        <span>${val(r)}</span></div>`;})()}`;
   }
   view.innerHTML=`
   <div data-lb-cid="${cid}" style="${(comm.community.themePrimaryBg||comm.community.leaderboardBg)?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.themePrimaryBg||comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
    <div class="row" style="padding:calc(12px + var(--sat)) 12px 12px"><button class="icon-btn" onclick="navBack()">‹</button>
    <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">Leaderboards</h2><span style="width:30px"></span></div>
-   <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" onclick="lbTab='${t}';openLeaderboards(${cid})">${l}<small>${s}</small></button>`).join('')}</div>
+   <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" data-lb-tab="${t}" onclick="lbGo(${cid},'${t}')">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:calc(12px*var(--fs,1));margin-top:4px">${sub}</p>
    <div style="text-align:center"><button class="chip" onclick="openRepRules()">كيف تُحسب الدقائق والسمعة (الشعبية)؟</button></div>
    <div class="mountains"></div>
-   ${body}
+   <div class="lb-body" id="lbBody">${body}</div>
   </div>`;
+  bindLeaderboardSwipe(cid,tabs.map(t=>t[0]));
   if(lbEntry)pageScrollTo(0);
   every(10000,async()=>{if(isCommunityLocked()&&lockedCommunityId===cid)openLeaderboards(cid);});
 }
