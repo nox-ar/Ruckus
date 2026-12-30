@@ -13417,13 +13417,13 @@ function storyMiniHtmlInner(story){
     const it=story.items[i];
     let media='';
     if(it&&it.type==='video')
-      media=it.poster?`<img src="${esc(it.poster)}" alt="" loading="lazy" style="filter:${f}">`
+      media=it.poster?`<img src="${esc(it.poster)}" alt="" loading="lazy" style="filter:${f}" onerror="storyImgError(this)">`
         :`<video src="${esc(it.src)}" muted playsinline preload="metadata" style="filter:${f}"></video>`;
     else if(it){
       const fit=it.fit&&isFinite(it.fit.x)&&isFinite(it.fit.y)?it.fit:null;
       const pos=fit?`object-position:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`
         +(fit.s>1?`transform:scale(${Math.min(4,fit.s)});transform-origin:${Math.round(fit.x*100)}% ${Math.round(fit.y*100)}%;`:''):'';
-      media=`<img src="${esc(it.src)}" alt="" loading="lazy" style="filter:${f};${pos}">`;
+      media=`<img src="${esc(it.src)}" alt="" loading="lazy" style="filter:${f};${pos}" onerror="storyImgError(this)">`;
     }
     return `<span class="story-grid-cell${storyFilterClass(story.filter)}" style="grid-area:${a}">${media}</span>`;
   }).join('');
@@ -22970,11 +22970,31 @@ function storyTextPrompt(){
   }
   renderStoryEditor(true);
 }
+/* A story photo issued as an ImageKit URL can fail at the CDN even
+   though the image itself is fine — a private (community/archived)
+   story image must never have been a CDN URL at all: ImageKit fetches
+   the origin /img/<hash> without the viewer's cookie and gets a 404.
+   Retry once from the same origin, where the signed-in viewer's
+   cookie passes the private-media check. The dataset flag stops any
+   retry loop; a second failure leaves the broken icon honestly. */
+function storyImgError(img){
+  if(!img||img.dataset.storyFallback)return;
+  const m=/^https:\/\/ik\.imagekit\.io\/ruckusar(\/img\/[a-f0-9]{32})(?:\?.*)?$/
+    .exec(img.getAttribute('src')||'');
+  if(!m)return;
+  img.dataset.storyFallback='1';
+  img.src=m[1];
+}
+/* Music artwork is an external URL; if it dies, show the ♪ tile the
+   no-artwork case already uses, not a broken-image icon in the card. */
+function storyArtError(img){
+  if(img)img.outerHTML='<span class="story-music-noart">♪</span>';
+}
 function storyMediaHtml(item,filter,cls){
   const f=storyFilterCss(filter);
   if(item.type==='video')
     return `<video class="${cls||''}" src="${esc(item.src)}" ${item.poster?`poster="${esc(item.poster)}"`:''} playsinline loop muted autoplay style="filter:${f}"></video>`;
-  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" draggable="false" style="filter:${f}">`;
+  return `<img class="${cls||''}" src="${esc(item.src)}" alt="" draggable="false" style="filter:${f}" onerror="storyImgError(this)">`;
 }
 function storyGridHtml(items,layout,filter){
   const def=storyLayoutDef(layout);
@@ -23415,7 +23435,7 @@ const STORY_MUSIC_STYLES=[['card',L('بطاقة بيضاء','White card')],['gla
 function storyMusicHtml(m,opts){
   opts=opts||{};if(!m)return '';
   const style=m.style||'card';
-  const art=m.artwork?`<img src="${esc(m.artwork)}" alt="">`:'<span class="story-music-noart">♪</span>';
+  const art=m.artwork?`<img src="${esc(m.artwork)}" alt="" onerror="storyArtError(this)">`:'<span class="story-music-noart">♪</span>';
   const eq='<span class="story-eq"><i></i><i></i><i></i><i></i></span>';
   if(style==='cover')return `<div class="story-music-display cover">
     <div class="story-music-cover-art">${art}</div>
@@ -24131,7 +24151,7 @@ function storyStickerInner(st,i,opts){
     case 'hashtag':return `<button class="story-stk pill hashtag" ${act(`storyStickerTap(${i})`)}>#${esc(st.tag)}</button>`;
     case 'link':return `<button class="story-stk pill link" ${act(`storyStickerTap(${i})`)}>${storySheetIcon('link',17)}<span>${esc(st.label||st.url)}</span></button>`;
     case 'music':return `<button class="story-stk music" ${act(`storyStickerTap(${i})`)}>${storyMusicHtml(st)}</button>`;
-    case 'photo':return `<img class="story-stk photo" src="${esc(st.src)}" alt="">`;
+    case 'photo':return `<img class="story-stk photo" src="${esc(st.src)}" alt="" onerror="storyImgError(this)">`;
     case 'emoji':return `<span class="story-stk emoji">${esc(st.emoji)}</span>`;
     case 'poll':{
       const counts=st.counts||st.options.map(()=>0);
