@@ -1,4 +1,10 @@
 /* live chunk: lazy-loaded by app.js on first use. */
+async function liveBlockParticipant(uid){
+  if(!confirm(L('حظر هذا العضو؟','Block this member?','¿Bloquear a este miembro?','Bloquear este membro?','Заблокировать участника?')))return;
+  try{await post(`/api/users/${uid}/block`,{blocked:true});closeSheet();
+    toast(L('تم حظر المستخدم','User blocked','Usuario bloqueado','Usuário bloqueado','Пользователь заблокирован'));}
+  catch(e){toast(e.message);}
+}
 function openGoLive(cid,dmUserId){
   if(isCommunityLocked())cid=lockedCommunityId;
   openStartLiveSheet({cid:cid||null,roomId:null});
@@ -1014,6 +1020,7 @@ function scrLiveMenu(){
    <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
    <button class="sheet-item" onclick="closeSheet();startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} ${L('تفعيل الصوت','Enable sound')}</button>
    ${l.hostId===me.id?`<button class="sheet-item" onclick="scrInvite(${l.communityId||'null'})">${icon('user-plus',18)} ${L('دعوة أعضاء','Invite members')}</button>`:''}
+   ${l.hostId!==me.id?`<button class="sheet-item" onclick="closeSheet();reportTarget('live',${l.id},${l.communityId||'null'})">${icon('flag',18)} ${L('إبلاغ عن اللايف','Report live','Denunciar directo','Denunciar live','Жалоба на эфир')}</button>`:''}
    ${l.hostId!==me.id?`<button class="sheet-item" style="color:#e5484d" onclick="closeSheet();scrLeaveLive()">${icon('x',18)} ${L('مغادرة غرفة المشاهدة','Leave screening room')}</button>`:''}
    <button class="sheet-item" onclick="scrMembers()">${icon('users',18)} ${L('الأعضاء والمتحدثون','Members & speakers')}</button>
    ${l.hostId===me.id?`<button class="sheet-item" style="color:#e5484d" onclick="scrEndConfirm()"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16.4c-.3-.8-1.6-1.2-3.9-2-1-.3-1.8.2-2.4.9-.3.4-.8.5-1.3.3-2.1-.9-3.9-2.7-4.8-4.8-.2-.5-.1-1 .3-1.3.7-.6 1.2-1.4.9-2.4-.8-2.3-1.2-3.6-2-3.9C6.4 3 5 4.6 5 6.2 5 13.4 10.6 19 17.8 19c1.6 0 3.2-1.4 3.2-2.6z" transform="rotate(135 12 12)"/></svg> ${L('إنهاء الغرفة','End room')}</button>`:''}
@@ -1024,7 +1031,8 @@ function scrMembers(){
   const row=p=>`<div class="mrow">${avatar(p.user,40)}
     <span class="grow"><b>${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
     <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
-    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}</div>`;
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}
+    ${p.userId!==me.id?`<button class="chip" onclick="reportTarget('user',${p.userId},${l.communityId||'null'})">${L('إبلاغ','Report','Denunciar','Denunciar','Жалоба')}</button><button class="chip" style="color:#e5484d" onclick="liveBlockParticipant(${p.userId})">${L('حظر','Block','Bloquear','Bloquear','Блок')}</button>`:''}</div>`;
   openSheet(`<h3>${L('الأعضاء','Members')} (${l.participants.length})</h3>
    <h2 class="sec" style="margin-inline:0">${L('المتحدثون','Speakers')}</h2>
    ${l.participants.filter(p=>p.role==='speaker').map(row).join('')||'<p class="muted">—</p>'}
@@ -1194,7 +1202,8 @@ function voiceMembers(cid){
   const row=p=>`<div class="mrow">${avatar(p.user,40)}
     <span class="grow"><b dir="auto">${esc(p.user?memberDisplayName(p.user):L('عضو','Member'))}</b>${nameBadge(p.user)}<br>
     <span class="muted">${p.userId===l.hostId?'Host':p.role==='speaker'?L('متحدث','Speaker'):L('مستمع','Listener')}${p.muted?' • '+L('مكتوم','Muted'):''}${p.hand?' • '+L('رافع يده','Hand raised'):''}</span></span>
-    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}</div>`;
+    ${l.hostId===me.id&&p.userId!==me.id?`<button class="chip" onclick="closeSheet();liveRole(${l.id},${p.userId},'${p.role==='speaker'?'listener':'speaker'}')">${p.role==='speaker'?L('إنزال','Demote'):L('تصعيد','Promote')}</button><button class="chip" style="color:#e5484d" onclick="closeSheet();liveKick(${l.id},${p.userId})">${L('طرد','Kick')}</button>`:''}
+    ${p.userId!==me.id?`<button class="chip" onclick="reportTarget('user',${p.userId},${l.communityId||'null'})">${L('إبلاغ','Report','Denunciar','Denunciar','Жалоба')}</button><button class="chip" style="color:#e5484d" onclick="liveBlockParticipant(${p.userId})">${L('حظر','Block','Bloquear','Bloquear','Блок')}</button>`:''}</div>`;
   openSheet(`<h3>${L('الحاضرون','Participants')} (${l.participants.length})</h3>
    ${l.participants.map(row).join('')}
    ${(l.invites||[]).length?`<h2 class="sec" style="margin-inline:0">${L('مدعوون بانتظار الرد','Invited, waiting')}</h2>
@@ -1211,6 +1220,7 @@ async function voiceLiveMenu(id,roomId,cid){
    <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
    <button class="sheet-item" onclick="voiceInvite(${cid})">${icon('user-plus',18)} ${L('دعوة أعضاء القروب','Invite group members')}</button>
    <button class="sheet-item" onclick="voiceMembers(${cid})">${icon('users',18)} ${L('الحاضرون','Participants')}</button>
+   ${l.hostId!==me.id?`<button class="sheet-item" onclick="closeSheet();reportTarget('live',${l.id},${l.communityId||cid||'null'})">${icon('flag',18)} ${L('إبلاغ عن اللايف','Report live','Denunciar directo','Denunciar live','Жалоба на эфир')}</button>`:''}
    <button class="sheet-item" style="color:#e5484d" onclick="closeSheet();voiceLeaveConfirm(${cid})">${icon('x',18)} ${l.hostId===me.id?L('إنهاء الدردشة الصوتية','End voice chat'):L('مغادرة الدردشة الصوتية','Leave voice chat')}</button>`);
 }
 async function voiceInvite(cid){
