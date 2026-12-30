@@ -9154,3 +9154,11 @@ html .profile-visitors-btn,html .profile-visitors-btn.gp{color:#ffffff!important
 html .profile-visitors-btn .ui-icon{color:#ffffff!important;width:26px;height:26px;stroke-width:2.6}
 .sheet.noura-menu .nm-ic>*{max-width:100%;max-height:100%}
 .sheet.noura-menu .nm-ic .avatar{width:34px!important;height:34px!important}
+/* Global-profile visitors eye: always white (owner 2026-12-30).
+   The gp-card icon rule paints every ui-icon stroke with the theme
+   primary, which made the eye red-on-red under rk-coral; this
+   higher-specificity rule wins in every theme/appearance. */
+html body .gp-card button.profile-visitors-btn.gp{color:#ffffff!important;--mi-base:#ffffff;--mi-accent:#ffffff;--mi-accent2:#ffffff}
+html body .gp-card button.profile-visitors-btn.gp svg.ui-icon,
+html body .gp-card button.profile-visitors-btn.gp svg.ui-icon path{color:#ffffff!important;stroke:#ffffff!important}
+html body .gp-card button.profile-visitors-btn.gp svg.ui-icon circle{color:#ffffff!important;fill:#ffffff!important;stroke:none!important}
