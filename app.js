@@ -16922,6 +16922,7 @@ function syncLiveMicBtn(l){
   if(!btn)return;
   const mp=l&&l.participants?l.participants.find(x=>x.userId===me.id):null;
   if(!l||l.ended||!mp){
+    const eb=$('#liveEndBtn');if(eb)eb.remove();
     if(btn.dataset.liveMic){btn.innerHTML=btn.dataset.voiceHtml||btn.innerHTML;
       btn.setAttribute('onclick',btn.dataset.voiceOnclick||'');
       btn.title=L('رسالة صوتية','Voice message');btn.setAttribute('aria-label',btn.title);
@@ -16937,6 +16938,16 @@ function syncLiveMicBtn(l){
   btn.setAttribute('aria-label',btn.title);
   btn.style.color=rtc.muted?'#e5484d':'#22c55e';
   btn.style.opacity=ct?'':'0.45';
+  let eb=$('#liveEndBtn');
+  if(!eb){eb=document.createElement('button');eb.id='liveEndBtn';eb.className='composer-mic';
+    eb.style.color='#e5484d';btn.after(eb);}
+  const isHost=l.hostId===me.id;
+  eb.innerHTML=icon('x',27);
+  eb.title=isHost?L('إنهاء الجلسة','End session'):L('مغادرة الجلسة','Leave session');
+  eb.setAttribute('aria-label',eb.title);
+  eb.onclick=()=>{const cid=(chatState&&chatState.cid)||l.communityId;
+    if(l.type==='screen'){if(isHost)scrEndConfirm();else scrLeaveLive();}
+    else voiceLeaveConfirm(cid);};
 }
 function scrRejoin(id){scrLeftLiveIds.delete(id);scrJoinErrorShownId=0;scrRoomJoinedId=0;
   if(chatState&&chatState.target==='room'&&chatState.room)scrRoomPanel(chatState.room,chatState.cid,true);}
