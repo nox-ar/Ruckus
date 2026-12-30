@@ -8829,3 +8829,15 @@ nav.studio-bottombar button.on svg.ui-icon,nav.studio-bottombar button.on svg.ui
 .voice-dock-btn.end{background:#e5484d}
 .voice-dock-btn:active{transform:scale(.93)}
 @media(prefers-reduced-motion:reduce){.voice-dock{transition:none}}
+
+/* Friends-strip story advance: Instagram-style screen swipe/cube
+   into the next person (owner 2026-12-30). */
+.story-overlay{perspective:1200px}
+.story-overlay.story-slide-next .story-stage.viewer{animation:storyCubeNext .38s cubic-bezier(.25,.8,.3,1);transform-origin:left center}
+.story-overlay.story-slide-prev .story-stage.viewer{animation:storyCubePrev .38s cubic-bezier(.25,.8,.3,1);transform-origin:right center}
+.story-overlay.story-slide-next .story-progress,.story-overlay.story-slide-next .story-viewer-head,.story-overlay.story-slide-next .story-viewer-foot{animation:storyChromeNext .38s ease}
+.story-overlay.story-slide-prev .story-progress,.story-overlay.story-slide-prev .story-viewer-head,.story-overlay.story-slide-prev .story-viewer-foot{animation:storyChromePrev .38s ease}
+@keyframes storyCubeNext{from{transform:translateX(55%) rotateY(-38deg) scale(.94);opacity:.35}to{transform:none;opacity:1}}
+@keyframes storyCubePrev{from{transform:translateX(-55%) rotateY(38deg) scale(.94);opacity:.35}to{transform:none;opacity:1}}
+@keyframes storyChromeNext{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}
+@keyframes storyChromePrev{from{transform:translateX(-36px);opacity:0}to{transform:none;opacity:1}}
