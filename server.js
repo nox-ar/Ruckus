@@ -837,7 +837,7 @@ const REP_RULES=[
  {key:'poll',label:'تصويت استطلاع',points:2,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل استطلاع'},
  {key:'quiz',label:'اختبار',points:5,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، مرة لكل اختبار'},
  {key:'chat',label:'رسائل دردشة',points:1,dailyCap:190,shared:true,note:'ضمن «شعبية النشاط» بسقف مشترك 190، رسالة ذات معنى كل 20 ثانية على الأقل'},
- {key:'live',label:'غرفة المشاهدة / اللايف',points:1,dailyCap:100,note:'شعبية وحدة كل دقيقة، وكل شخص إضافي في الغرفة يزيد المعدل 1٪، بسقف يومي 100'},
+ {key:'live',label:'غرفة المشاهدة / اللايف',points:1,dailyCap:100,note:'نص شعبية كل دقيقة في غرفة المشاهدة أو اللايف الصوتي، وكل شخص منضم معك يزيد المعدل 15٪، والمنح وحدات كاملة بسقف يومي 100 مشترك بينهما'},
  {key:'wiki',label:'ويكي مقبول في الكاتالوج',points:25,dailyCap:100,note:'25 للويكي الواحد عند قبوله في الكاتالوج، مرة واحدة لكل مدخل، بسقف يومي 100'}];
 // Daily lucky wheel (replaces the old daily reward). The server alone
 // draws the prize with these weights out of 1000; big prizes are rare.
@@ -7545,11 +7545,12 @@ function awardRep(uid,cid,pts,reason='activity',sourceKey='',opts={}){
   state.repLedger=trimKeepWindow(state.repLedger.filter(e=>now()-e.createdAt<90*864e5),5000,3*864e5);
   return pts;
 }
-// Screening-room / live REP: 1 REP per minute present, and every
-// additional person in the room raises the accrual rate by 1%. Presence
-// heartbeats arrive every ~20s; each interval is weighted by the other
-// active participants and capped so idle gaps cannot farm minutes. The
-// daily live cap (100) and overall cap (400) still apply via awardRep.
+// Screening-room / voice-live REP: half a REP per minute present,
+// +15% rate for every other person joined, so REP only ever lands
+// whole — solo that is 1 REP per full two minutes. Same 'live'
+// category and daily cap (100) for both. Presence heartbeats arrive
+// every ~20s; each interval is capped so idle gaps cannot farm
+// minutes. The overall cap (400) still applies via awardRep.
 function accrueLiveRep(s,part){
   if(!s||!part||!s.communityId)return 0;
   const t=now();
@@ -7559,10 +7560,10 @@ function accrueLiveRep(s,part){
   part.repLastAccrueAt=t;
   const countedMs=Math.min(elapsed,125000);
   const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<120000).length;
-  part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.01*others);
+  part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.15*others);
   let awarded=0;
-  while(part.repLiveWeightedMs>=60000){
-    part.repLiveWeightedMs-=60000;
+  while(part.repLiveWeightedMs>=120000){
+    part.repLiveWeightedMs-=120000;
     part.repLiveBlocks=(+part.repLiveBlocks||0)+1;
     // Timestamp in the key: leaving and rejoining the same room resets
     // repLiveBlocks, and a repeated key would be deduped by awardRep.
@@ -16218,7 +16219,7 @@ async function redisCmd(cmd){
       if(!liveAuthority(me.id,s))return send(res,403,{error:'إنهاء الجلسة للمضيف ومساعديه وإدارة المجتمع فقط'});
       (s.participants||[]).forEach(p=>accrueLiveRep(s,p));
       s.ended=true;s.endedAt=now();s.signals=[];
-      save();return send(res,200,{live:liveView(s,me.id),summary:s.type==='screen'?liveSummary(s,me.id):undefined});
+      save();return send(res,200,{live:liveView(s,me.id),summary:(s.type==='screen'||s.type==='voice')?liveSummary(s,me.id):undefined});
     }
     if(sub==='kick'){
       if(!liveAuthority(me.id,s))return send(res,403,{error:'طرد المشاركين للمضيف ومساعديه وإدارة المجتمع فقط'});
@@ -16288,7 +16289,7 @@ async function redisCmd(cmd){
       save(); return send(res,200,{live:liveView(s,me.id),accepted:!!body.accept});
     }
     if(part&&sub!=='leave')part.lastSeen=now();
-    save(); return send(res,200,{live:liveView(s,me.id),summary:(sub==='leave'||sub==='end')&&s.type==='screen'?liveSummary(s,me.id):undefined});
+    save(); return send(res,200,{live:liveView(s,me.id),summary:(sub==='leave'||sub==='end')&&(s.type==='screen'||s.type==='voice')?liveSummary(s,me.id):undefined});
   }
   return send(res,404,{error:'غير موجود'});
 }
