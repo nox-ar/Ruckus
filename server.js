@@ -5837,7 +5837,7 @@ function removeLiveUser(uid,communityId){
   for(const s of state.live||[]){
     if(s.ended||(communityId&&s.communityId!==communityId))continue;
     const part=livePart(s,uid);if(!part)continue;
-    try{accrueLiveRep(s,part);}catch(e){}
+    try{(s.participants||[]).forEach(p=>accrueLiveRep(s,p));}catch(e){}
     s.participants=(s.participants||[]).filter(p=>p.userId!==uid);
     s.signals=(s.signals||[]).filter(x=>x.fromId!==uid&&x.toId!==uid);
     if(s.hostId===uid){s.ended=true;s.endedAt=now();s.signals=[];}
@@ -7559,7 +7559,7 @@ function accrueLiveRep(s,part){
   if(elapsed<=0)return 0;
   part.repLastAccrueAt=t;
   const countedMs=Math.min(elapsed,125000);
-  const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<120000).length;
+  const others=s.participants.filter(p=>p.userId!==part.userId&&t-p.lastSeen<45000).length;
   part.repLiveWeightedMs=(+part.repLiveWeightedMs||0)+countedMs*(1+0.15*others);
   let awarded=0;
   while(part.repLiveWeightedMs>=120000){
@@ -16114,7 +16114,7 @@ async function redisCmd(cmd){
       if(Array.isArray(s.kickedIds)&&s.kickedIds.includes(me.id))return send(res,403,{error:'انطردت من هذه الجلسة'});
       if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
       else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
-      if(!part){part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
+      if(!part){(s.participants||[]).forEach(p=>accrueLiveRep(s,p));part={userId:me.id,role:(s.hostId===me.id||(!s.askToTalk&&!liveTalkMuted(me.id,s)))?'speaker':'listener',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
       else accrueLiveRep(s,part);
       if(liveTalkMuted(me.id,s)&&s.hostId!==me.id)part.role='listener';
       s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
@@ -16123,7 +16123,7 @@ async function redisCmd(cmd){
       /* (Re)joining never opens the mic: unmuting is an explicit tap. */
       part.muted=true;part.lastSeen=now();part.repLastAccrueAt=now();
     }
-    if(sub==='leave'){ if(s.hostId===me.id&&!s.ended){s.participants.forEach(p=>accrueLiveRep(s,p));s.ended=true;s.endedAt=now();s.signals=[];} else if(part)accrueLiveRep(s,part); s.participants=s.participants.filter(p=>p.userId!==me.id); if(!s.ended)s.signals=(s.signals||[]).filter(x=>x.fromId!==me.id&&x.toId!==me.id); }
+    if(sub==='leave'){ s.participants.forEach(p=>accrueLiveRep(s,p)); if(s.hostId===me.id&&!s.ended){s.ended=true;s.endedAt=now();s.signals=[];} s.participants=s.participants.filter(p=>p.userId!==me.id); if(!s.ended)s.signals=(s.signals||[]).filter(x=>x.fromId!==me.id&&x.toId!==me.id); }
     if(['presence','role','video','signal','signal-ack','end','kick'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
     if(sub==='presence'){
       if(!part)return send(res,403,{error:'انضم للجلسة أولًا'});
@@ -16230,7 +16230,7 @@ async function redisCmd(cmd){
       {const room=s.roomId?state.rooms.find(r=>r.id===s.roomId):null;
        if(room&&s.hostId!==me.id&&!isLeader(me.id,s.communityId)&&isCoHost(target.userId,room))
          return send(res,403,{error:'مساعد الهوست ما يقدر يطرد مساعد هوست ثاني'});}
-      accrueLiveRep(s,target);
+      (s.participants||[]).forEach(p=>accrueLiveRep(s,p));
       s.participants=(s.participants||[]).filter(p=>p.userId!==target.userId);
       s.kickedIds=Array.isArray(s.kickedIds)?s.kickedIds:[];
       if(!s.kickedIds.includes(target.userId))s.kickedIds.push(target.userId);
@@ -16278,7 +16278,7 @@ async function redisCmd(cmd){
         if(s.roomId){const err=roomLiveError(me.id,state.rooms.find(r=>r.id===s.roomId));if(err)return send(res,403,{error:err});}
         else if(s.communityId&&!activeMember(me.id,s.communityId))return send(res,403,{error:'لازم تكون عضوًا نشطًا في المجتمع'});
         inv.status='accepted';inv.respondedAt=now();
-        if(!part){const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
+        if(!part){(s.participants||[]).forEach(p=>accrueLiveRep(s,p));const talkMuted=liveTalkMuted(me.id,s);part={userId:me.id,role:talkMuted?'listener':'speaker',muted:true,hand:false,lastSeen:now(),repLiveWeightedMs:0,repLiveBlocks:0,repLastAccrueAt:now()};s.participants.push(part);}
         else{accrueLiveRep(s,part);if(!liveTalkMuted(me.id,s))part.role='speaker';else part.role='listener';part.muted=true;part.lastSeen=now();}
         s.entrants=Array.isArray(s.entrants)?s.entrants:[];if(!s.entrants.includes(me.id))s.entrants.push(me.id);
       }else{
