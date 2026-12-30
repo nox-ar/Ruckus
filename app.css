@@ -78,10 +78,10 @@ h2.sec{font-size:calc(14px*var(--fs,1));margin:14px 12px 8px}
 html.app-updating #splash{display:none}
 html.intro-play #splash{display:none}
 /* Noura theme launch screen (90%): full-bleed image in the member's theme
-   colour over the splash node, children and starfield hidden, 1s only
-   (the head script fades/removes it). Solid theme colour behind the image
+   colour over the splash node, children and starfield hidden, 3s, no entry effect —
+   it appears as-is and only fades out (the head script fades/removes it). Solid theme colour behind the image
    so there is never a flash of the old splash while it loads. */
-html.intro-theme #splash{background-size:cover;background-position:center;padding:0}
+html.intro-theme #splash{background-size:cover;background-position:center;padding:0;animation:none!important;transform:none;opacity:1;transition:opacity .35s ease}
 html.intro-theme #splash::before{display:none}
 html.intro-theme #splash>*{display:none!important}
 html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb;background-image:url(/intro-theme-blue.webp)}

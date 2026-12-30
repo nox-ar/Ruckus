@@ -128,7 +128,7 @@ var _uvs=parseInt(sessionStorage.getItem('saudimino-update-screen'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=parseInt(localStorage.getItem('saudimino-update-screen-last'),10);
 if(!(_uvs>=0&&_uvs<3))_uvs=0;
 document.documentElement.dataset.uv=_uvs;}catch(e){}</script><script>/* Launch intro weighted pick, once per session: Noura theme screen 90%
-   (image in the member's own theme colour, shown 1s only), old splash 8%,
+   (image in the member's own theme colour, shown 3s), old splash 8%,
    all special intros together only 2% (neon/elegant/lively/bold 4/9% each,
    drake 2/9%). Stored for the session so reloads/navigation never re-flip;
    the update veil always wins over all of them. */
@@ -147,11 +147,11 @@ document.documentElement.classList.add('intro-theme');
 document.documentElement.dataset.introTheme=_ti;
 var _pl=document.createElement('link');_pl.rel='preload';_pl.as='image';_pl.fetchPriority='high';
 _pl.href='/intro-theme-'+_ti+'.webp';document.head.appendChild(_pl);
-/* One second only, armed here in <head> so a slow app.js can never stretch
+/* Three seconds, armed here in <head> so a slow app.js can never stretch
    it; a tap skips sooner. */
 var _themeKill=function(){var s=document.getElementById('splash');if(!s)return;
 s.style.pointerEvents='none';s.style.opacity='0';setTimeout(function(){s.remove();},350);};
-setTimeout(_themeKill,1000);
+setTimeout(_themeKill,3000);
 document.addEventListener('pointerdown',_themeKill,{once:true});
 }else if(_ic!=='old'&&_ic!=='theme'){document.documentElement.classList.add('intro-play');document.documentElement.dataset.intro=_ic;}
 }}catch(e){}</script>
