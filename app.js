@@ -639,20 +639,21 @@ async function pickAppLanguage(code){
   await setLanguage(code);
 }
 function toggleLanguage(){const order=['ar','en','es','pt','ru'];setSection(order[(order.indexOf(section)+1)%order.length]);}
-/* App themes: identity Ruckus (default) has the five approved
+/* App themes: identity Ruckus (default) has the six approved
    themes — blue is the default for everyone and visitors, the other
    four are member picks saved on the account. Legacy identity
    (developer toggle) restores the original Current default and the
    ten old identity themes; each identity keeps its own saved pick,
    so toggling back and forth loses nothing. */
 const APP_THEME_KEYS=['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'];
-const RUCKUS_THEME_KEYS=['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'];
+const RUCKUS_THEME_KEYS=['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night','rk-green'];
 const RUCKUS_THEMES={
  'rk-blue':{name:['الأزرق الأساسي','Base Blue','Azul base','Azul base','Базовый синий'],desc:['الأساسي الافتراضي للكل','The default for everyone','El predeterminado','O padrão para todos','Стандарт для всех'],bg:'#0d1526',surface:'#16213a',primary:'#2563eb',accent:'#60a5fa',text:'#f8fafc',muted:'#b9c6e4'},
  'rk-hotpink':{name:['وردي صارخ','Hot Pink','Rosa intenso','Rosa choque','Яркий розовый'],desc:['طاقة ومرح صارخ','Loud energy and fun','Energía y diversión','Energia e diversão','Энергия и веселье'],bg:'#1e0714',surface:'#2e0e20',primary:'#db2777',accent:'#f9a8d4',text:'#fff5f9',muted:'#ebc3d6'},
  'rk-magenta':{name:['بنفسجي ماجنتا','Magenta Violet','Violeta magenta','Violeta magenta','Маджента-фиолет'],desc:['أقرب لروح Ruckus','Closest to the Ruckus spirit','El más Ruckus','O mais Ruckus','Ближе всего к духу Ruckus'],bg:'#170826',surface:'#241038',primary:'#a21caf',accent:'#e879f9',text:'#faf5ff',muted:'#d8c7f2'},
  'rk-coral':{name:['أحمر مرجاني','Coral Red','Rojo coral','Vermelho coral','Коралловый красный'],desc:['دافئ وجريء','Warm and bold','Cálido y atrevido','Quente e ousado','Тёплый и смелый'],bg:'#1f0a08',surface:'#2e1210',primary:'#e63b2e',accent:'#fca5a5',text:'#fff7f5',muted:'#f0c9c2'},
- 'rk-night':{name:['بنفسجي غامق ليلي','Night Violet','Violeta nocturno','Violeta noturno','Ночной фиолет'],desc:['أريح لليل','Easiest at night','Ideal de noche','Ideal à noite','Удобнее ночью'],bg:'#0b0618',surface:'#17102b',primary:'#7c3aed',accent:'#a78bfa',text:'#f5f3ff',muted:'#c9bee8'}};
+ 'rk-night':{name:['بنفسجي غامق ليلي','Night Violet','Violeta nocturno','Violeta noturno','Ночной фиолет'],desc:['أريح لليل','Easiest at night','Ideal de noche','Ideal à noite','Удобнее ночью'],bg:'#0b0618',surface:'#17102b',primary:'#7c3aed',accent:'#a78bfa',text:'#f5f3ff',muted:'#c9bee8'},
+ 'rk-green':{name:['أخضر ليلي','Night Green','Verde nocturno','Verde noturno','Ночной зелёный'],desc:['أخضر سعودي هادي','Calm Saudi green','Verde saudí sereno','Verde saudita sereno','Спокойный саудовский зелёный'],bg:'#051a14',surface:'#0f3a2c',primary:'#0b8a5f',accent:'#6ee7b7',text:'#f2fdf7',muted:'#b7dccb'}};
 const siteDefaultTheme='';
 let appIdentity=(function(){try{return localStorage.getItem('app-identity')==='legacy'?'legacy':'ruckus';}catch(e){return 'ruckus';}})();
 const identityRuckus=()=>appIdentity==='ruckus';
@@ -753,8 +754,8 @@ let appSettings=(function(){try{const v=JSON.parse(localStorage.getItem('saudimi
   return {fontSize:['small','medium','large'].includes(v.fontSize)?v.fontSize:'medium',
     reduceMotion:!!v.reduceMotion,sounds:v.sounds!==false,dataSaver:!!v.dataSaver,
     accentColor:['purple','orange','green'].includes(v.accentColor)?v.accentColor:'purple',fakeAdsTest:!!v.fakeAdsTest,iphoneFont:!!v.iphoneFont,
-    appTheme:['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme)?v.appTheme:'',
-    appThemeSet:v.appThemeSet===true&&['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night'].includes(v.appTheme),
+    appTheme:['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night','rk-green'].includes(v.appTheme)?v.appTheme:'',
+    appThemeSet:v.appThemeSet===true&&['rk-blue','rk-hotpink','rk-magenta','rk-coral','rk-night','rk-green'].includes(v.appTheme),
     legacyTheme:['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.legacyTheme)?v.legacyTheme
       :['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme)?v.appTheme:'',
     legacyThemeSet:v.legacyThemeSet===true||(v.appThemeSet===true&&['pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(v.appTheme))};}
@@ -768,7 +769,7 @@ function applyAppSettings(){
   const effTheme=effectiveAppTheme();
   if(effTheme)de.dataset.appTheme=effTheme;else delete de.dataset.appTheme;
   const _mt=document.querySelector('meta[name="theme-color"]');
-  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-blue':'#0d1526','rk-hotpink':'#1e0714','rk-magenta':'#170826','rk-coral':'#1f0a08','rk-night':'#0b0618'}[effTheme]||'#120d2e');
+  if(_mt)_mt.content=({pastel:'#fff6f1',jeddah:'#062a3a',sadu:'#171310',oasis:'#f4f1e4',riyadh:'#0b0d12',paper:'#faf6ec',lemon:'#101408',trustblue:'#f2f6fc',desert:'#221708',natgreen:'#04301f','rk-blue':'#0d1526','rk-hotpink':'#1e0714','rk-magenta':'#170826','rk-coral':'#1f0a08','rk-night':'#0b0618','rk-green':'#051a14'}[effTheme]||'#120d2e');
   if(appSettings.iphoneFont){
     de.dataset.iphoneFont='1';
     if(!document.getElementById('iphoneFontFace')){
@@ -1244,13 +1245,13 @@ let me=null, boot=null, emailVerifyPromptPending=false, tab='discover', timers=[
    so toggling back and forth is always safe. */
 let ruckusTestOn=identityRuckus();
 const ruckusBrandText=t=>t.replace(/Saudimino\+/g,'Ruckus+').replace(/Saudimino/g,'Ruckus').replace(/\bS\+/g,'R+');
-const RUCKUS_LOGO_BY_THEME={'rk-blue':'blueviolet','rk-hotpink':'hotpink','rk-magenta':'pink','rk-coral':'coral','rk-night':'electric'};
+const RUCKUS_LOGO_BY_THEME={'rk-blue':'blueviolet','rk-hotpink':'hotpink','rk-magenta':'pink','rk-coral':'coral','rk-night':'electric','rk-green':'green'};
 function ruckusLogoUrl(){return '/ruckus-logo-'+(RUCKUS_LOGO_BY_THEME[effectiveAppTheme()]||'blueviolet')+'.webp';}
-/* RCM mark: inside a community it takes the app theme color (the five
+/* RCM mark: inside a community it takes the app theme color (the six
    Ruckus themes); everywhere else (RCM interior, splash, legacy identity)
    it stays the original purple from the user's logo. The app colors and
    the RCM interior never change with it. */
-const RCM_LOGO_BY_THEME={'rk-blue':'blue','rk-hotpink':'hotpink','rk-magenta':'magenta','rk-coral':'coral','rk-night':'night'};
+const RCM_LOGO_BY_THEME={'rk-blue':'blue','rk-hotpink':'hotpink','rk-magenta':'magenta','rk-coral':'coral','rk-night':'night','rk-green':'green'};
 function rcmLogoUrl(inCommunity){
   const v=inCommunity?RCM_LOGO_BY_THEME[effectiveAppTheme()]:null;
   return '/rcm-logo-'+(v||'purple')+'.webp';
