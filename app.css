@@ -8972,10 +8972,11 @@ html[dir="rtl"] .sheet.noura-menu .nm-chev{transform:scaleX(-1)}
 .mc-row,.dm-row,.mrow,.room-card,.game-card,.wiki-entry-card,.notif-row,.lb-row,.gl-lb-row,.follow-row,.gsearch-row,.post-online-card{content-visibility:auto;contain-intrinsic-size:auto 72px}
 .room-card,.game-card,.post-online-card{contain-intrinsic-size:auto 180px}
 
-/* Story ring shine, approved preview 3 (owner 2026-12-30): scattered
-   white sparkle dots around the gradient ring, a four-point star at the
-   upper-left, and a bright sweep along the bottom arc, so the story
-   ring reads differently from the app's profile frames. */
+/* Story ring sheen, owner correction 2026-12-30: ONLY a light gold
+   sheen playing over the gradient ring — no star, no dots. A soft
+   conic gold band masked to the ring itself rotates slowly; the
+   base gradient stays the approved blue/violet one. Static under
+   prefers-reduced-motion and in data-saver mode. */
 .gp-avatar .avatar.has-story::after,
 .profile2-avatar .avatar.has-story::after,
 .pcard-avatar .avatar.has-story::after,
@@ -8985,7 +8986,7 @@ html[dir="rtl"] .sheet.noura-menu .nm-chev{transform:scaleX(-1)}
 .chat-head-main .avatar.has-story::after,
 .dm-head .avatar.has-story::after,
 .mc-story-cell .avatar.has-story::after{
-  background:conic-gradient(from 215deg,#7c3aed,#2563eb 35%,#60a5fa 55%,#2563eb 75%,#60a5fa 85%,#ffffff 90%,#93c5fd 94%,#7c3aed)}
+  background:conic-gradient(from 215deg,#7c3aed,#2563eb 35%,#60a5fa 55%,#2563eb 75%,#7c3aed)}
 .gp-avatar .avatar.has-story::before,
 .profile2-avatar .avatar.has-story::before,
 .pcard-avatar .avatar.has-story::before,
@@ -8996,13 +8997,91 @@ html[dir="rtl"] .sheet.noura-menu .nm-chev{transform:scaleX(-1)}
 .dm-head .avatar.has-story::before,
 .mc-story-cell .avatar.has-story::before{
   content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;z-index:8;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z' fill='%23fff'/%3E%3C/svg%3E"),radial-gradient(circle 1.7px at 98.6% 56.0%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 95.4% 68.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 89.1% 79.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 80.2% 88.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 69.1% 95.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 56.8% 98.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 44.0% 98.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 31.6% 95.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 20.5% 89.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 11.4% 80.2%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 4.9% 69.1%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 1.5% 56.8%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 1.4% 44.0%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 4.6% 31.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 10.9% 20.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 19.8% 11.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 30.9% 4.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 43.2% 1.5%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 56.0% 1.4%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 68.4% 4.6%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 79.5% 10.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.7px at 88.6% 19.8%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 95.1% 30.9%,#fff 98%,transparent 100%),radial-gradient(circle 1.25px at 98.5% 43.2%,#fff 98%,transparent 100%);
-  background-repeat:no-repeat;
-  background-size:24% 24%,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto,auto;
-  background-position:left 9% top 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0;
-  filter:drop-shadow(0 0 2px rgba(255,255,255,.85))}
+  background:conic-gradient(from 0deg,transparent 0deg,transparent 292deg,rgba(212,175,55,0) 308deg,rgba(212,175,55,.55) 326deg,rgba(255,215,130,.95) 340deg,rgba(255,248,220,1) 347deg,rgba(255,215,130,.7) 354deg,transparent 360deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4.5px),#000 calc(100% - 3.5px));
+  filter:drop-shadow(0 0 2px rgba(255,215,130,.55));
+  animation:rkStoryGoldSheen 3.8s linear infinite}
 .msg-row .avatar.has-story::before,
 .dm-row .avatar.has-story::before,
 .chat-avatar-btn .avatar.has-story::before,
 .chat-head-main .avatar.has-story::before,
-.dm-head .avatar.has-story::before{inset:-3.5px}
+.dm-head .avatar.has-story::before{
+  inset:-3.5px;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.8px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.8px))}
+@keyframes rkStoryGoldSheen{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .gp-avatar .avatar.has-story::before,.profile2-avatar .avatar.has-story::before,
+  .pcard-avatar .avatar.has-story::before,.msg-row .avatar.has-story::before,
+  .dm-row .avatar.has-story::before,.chat-avatar-btn .avatar.has-story::before,
+  .chat-head-main .avatar.has-story::before,.dm-head .avatar.has-story::before,
+  .mc-story-cell .avatar.has-story::before{animation:none;opacity:.75}}
+html.data-saver .gp-avatar .avatar.has-story::before,
+html.data-saver .profile2-avatar .avatar.has-story::before,
+html.data-saver .pcard-avatar .avatar.has-story::before,
+html.data-saver .msg-row .avatar.has-story::before,
+html.data-saver .dm-row .avatar.has-story::before,
+html.data-saver .chat-avatar-btn .avatar.has-story::before,
+html.data-saver .chat-head-main .avatar.has-story::before,
+html.data-saver .dm-head .avatar.has-story::before,
+html.data-saver .mc-story-cell .avatar.has-story::before{animation:none;opacity:.75}
+
+/* ===== Client fixes 2026-12-30: chunk-retry toast, white menus in
+   every theme, coral contrast >= 4.5:1 ===== */
+/* Toast retry button (lazy chunk load failure) */
+#toast .toast-action{margin-inline-start:10px;padding:4px 12px;border:1px solid #ffffff66;border-radius:99px;background:#ffffff22;color:#fff;font:inherit;font-weight:800;cursor:pointer;pointer-events:auto}
+#toast .toast-action:active{background:#ffffff3d}
+
+/* White menus stay white in EVERY theme (incl. no theme / light
+   appearance): the themed surface rules kept winning for some menu
+   classes. Designed dark sheets keep their look and are excluded:
+   props/live/titles/boost-warn/online-now (dark glass), cw (wallet),
+   gsearch, frame-preview, notif (dark glass), composer-plus/comm/
+   role wrappers (transparent; their inner groups are forced below). */
+html .sheet.noura-menu,
+html .sheet.rkp-sheet,
+html .sheet.rkp-sub:not(.notif-sheet),
+html .sheet.msg-menu-sheet,
+html .sheet.profile-menu-sheet,
+html .sheet.post-menu-sheet,
+html .sheet.guest-register-sheet,
+html .sheet.dm-invite-sheet,
+html .sheet.host-transfer-sheet,
+html .sheet.drafts-sheet,
+html .sheet:not(.props-sheet):not(.live-sheet):not(.titles-sheet):not(.boost-warn-sheet):not(.online-now-sheet):not(.comm-menu-sheet):not(.role-action-sheet):not(.composer-plus-sheet):not(.gsearch-sheet):not(.msg-menu-sheet):not(.cw-sheet):not(.frame-preview-sheet):not(.notif-sheet):has(>.sheet-item){
+  background:#ffffff!important;color:#14172e!important;color-scheme:light}
+html .pm-drop,html .lang-dd-menu,html .chat-list-menu,html .chat-list-menu-cancel,
+html .comm-menu-group,html .role-action-card,html .cp-actions{
+  background:#ffffff!important;color:#14172e!important;color-scheme:light}
+html .pm-drop-arrow{background:#ffffff!important}
+html .lang-dd-opt{background:#ffffff!important;color:#14172e!important}
+/* iOS-style action menus keep their blue labels (4.91:1 on white) */
+html .chat-list-menu button,html .chat-list-menu-cancel,
+html .comm-menu-row,html .comm-menu-cancel,
+html .role-action-row,html .cp-action,html .cp-cancel{
+  background:#ffffff!important;color:#0a64ff!important}
+html .comm-menu-row.danger,html .role-action-row.danger,html .chat-list-menu button.danger{color:#c81e1e!important}
+html .lang-dd-opt:hover,html .lang-dd-opt.on{background:#f0efff!important;color:#14172e!important}
+html .sheet.noura-menu .sheet-item,html .sheet.msg-menu-sheet .sheet-item,
+html .sheet.rkp-sub:not(.notif-sheet) .sheet-item,html .sheet.rkp-sheet .sheet-item{
+  color:#14172e!important}
+html .sheet.noura-menu .muted,html .sheet.msg-menu-sheet .muted,
+html .sheet.rkp-sub:not(.notif-sheet) .muted,html .sheet.rkp-sheet .muted{
+  color:#5f5b7d!important}
+
+/* Coral contrast >= 4.5:1 on every surface it lands on:
+   primary #c6281c — white text on it 5.64, it on white 5.64, on
+   light-grey cards/tints 4.65-5.28, gradient end (22% accent2 mix)
+   under white 4.67. accent2 #ff8a75 is the coral TEXT colour on the
+   dark surfaces: 6.73-8.27 there. Primary-as-text on dark (nav,
+   auth/drawer links, chat-poll tag) switches to accent2. */
+html[data-app-theme="rk-coral"]{--at-primary:#c6281c;--accent:#c6281c;--at-accent2:#ff8a75}
+html[data-app-theme="rk-coral"] #nav button.on{color:var(--at-accent2)}
+html[data-app-theme="rk-coral"] .auth-wrap a,
+html[data-app-theme="rk-coral"] .drawer-dev-item,
+html[data-app-theme="rk-coral"] .chat-poll .cp-tag,
+html[data-app-theme="rk-coral"] .cp-add{color:var(--at-accent2)!important}
+html[data-app-theme="rk-coral"] .sheet a,
+html[data-app-theme="rk-coral"] .white-menu a,
+html[data-app-theme="rk-coral"] .profile2-lower a{color:var(--at-primary)}

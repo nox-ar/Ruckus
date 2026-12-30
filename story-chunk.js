@@ -267,6 +267,7 @@ let storyCam=null; /* {stream,facing,flash,rec,chunks,recStarted,holdTimer,press
    reused instead of re-requested. Tracks are disabled while the
    camera screen is not showing, and released on pagehide. */
 let storyCamStreams={};
+let storyCamReleasedThrough=0; /* getUserMedia gens at/under this were closed: stop late streams */
 function storyCamCacheGet(facing){
   const s=storyCamStreams[facing];
   if(s&&s.getVideoTracks().some(t=>t.readyState==='live'))return s;
@@ -454,7 +455,8 @@ function openArchivedStory(i){
   const st=storyArchiveList[i];if(!st)return;
   storyGroupsBeforeArchive=storyGroups;
   storyGroups=[{userId:me.id,author:st.author,stories:storyArchiveList}];
-  storyViewState={gi:0,si:i,timer:null,remain:0,paused:false,archived:true};
+  clearStoryViewTimers(storyViewState);
+  storyViewState={gi:0,si:i,timer:null,cdTimer:null,remain:0,paused:false,archived:true};
   renderStoryViewer();
 }
 async function deleteArchivedStory(i){
@@ -493,25 +495,62 @@ function resumeStoryDraft(i){
   else renderStoryCamera();
 }
 function storyEl(){return document.getElementById('storyOverlay');}
-function closeStoryOverlay(){
-  if(typeof storyViewState!=='undefined'&&storyViewState){clearTimeout(storyViewState.timer);clearInterval(storyViewState.cdTimer);}
-  stopStoryCamera();
+/* Viewer timers (advance + countdown cdTimer) must die with the
+   viewer. closeStoryViewer used to null storyViewState BEFORE
+   closeStoryOverlay read it, so cdTimer leaked and kept ticking
+   after close; every path now clears through here first. */
+function clearStoryViewTimers(vs){
+  if(!vs)return;
+  clearTimeout(vs.timer);vs.timer=null;
+  clearInterval(vs.cdTimer);vs.cdTimer=null;
+}
+/* internal:true is a re-render inside the overlay (storyOverlayShell):
+   timers restart on the next render, the viewer state survives, and
+   the camera stream stays cached-but-disabled for reuse. A real
+   close clears the viewer state and RELEASES the camera. */
+function closeStoryOverlay(opts){
+  const internal=!!(opts&&opts.internal);
+  if(typeof storyViewState!=='undefined'&&storyViewState){
+    clearStoryViewTimers(storyViewState);
+    if(!internal)storyViewState=null;
+  }
+  stopStoryCamera(!internal);
   const el=storyEl();if(el)el.remove();
   document.body.classList.remove('story-open');
 }
-function stopStoryCamera(){
-  if(!storyCam)return;
-  storyCam.discardRec=true;
-  try{if(storyCam.rec&&storyCam.rec.state!=='inactive')storyCam.rec.stop();}catch(e){}
-  /* Keep the granted stream for reuse (permission asked once);
-     just disable its tracks while the camera is not showing. */
-  if(storyCam.stream){
-    if(storyCam.stream.getVideoTracks().some(t=>t.readyState==='live'))
-      storyCamStreams[storyCam.facing]=storyCam.stream;
-    storyCamSetEnabled(storyCam.stream,false);
+function stopStoryCamera(release){
+  const cam=storyCam;storyCam=null;
+  if(cam){
+    cam.discardRec=true;
+    try{if(cam.rec&&cam.rec.state!=='inactive')cam.rec.stop();}catch(e){}
+    clearTimeout(cam.holdTimer);clearInterval(cam.recTick);
   }
-  clearTimeout(storyCam.holdTimer);clearInterval(storyCam.recTick);
-  storyCam=null;
+  if(release){
+    /* Real close: actually stop every track (current + cached, both
+       facings) and drop the cache — disabling alone left the camera
+       indicator/live tracks alive after leaving the creator. A
+       getUserMedia still in flight is invalidated by generation;
+       its late stream is stopped in startStoryCamera, not cached. */
+    try{storyCamReleasedThrough=++storyCamGen;}
+    catch(e){storyCamReleasedThrough=Number.MAX_SAFE_INTEGER;}
+    const streams=new Set(Object.values(storyCamStreams));
+    if(cam&&cam.stream)streams.add(cam.stream);
+    streams.forEach(stream=>stream.getTracks()
+      .forEach(t=>{try{t.stop();}catch(e){}}));
+    storyCamStreams={};
+    const video=document.getElementById('storyCamVideo');
+    if(video)video.srcObject=null;
+    return;
+  }
+  if(!cam)return;
+  /* Internal switch (editor/text/trimmer/flip): keep the granted
+     stream for reuse (permission asked once); just disable its
+     tracks while the camera screen is not showing. */
+  if(cam.stream){
+    if(cam.stream.getVideoTracks().some(t=>t.readyState==='live'))
+      storyCamStreams[cam.facing]=cam.stream;
+    storyCamSetEnabled(cam.stream,false);
+  }
 }
 async function openStoryCreator(cid){
   if(!me){toast(L('سجّل دخولك أولًا','Log in first'));return;}
@@ -519,7 +558,7 @@ async function openStoryCreator(cid){
   startNewStory(cid);
 }
 function storyOverlayShell(inner){
-  closeStoryOverlay();
+  closeStoryOverlay({internal:true});
   const el=document.createElement('div');
   el.id='storyOverlay';el.className='story-overlay';
   el.innerHTML=inner;
@@ -760,6 +799,10 @@ async function startStoryCamera(facing){
           {video:{facingMode:storyCam.facing},audio:false}));
     }
     if(gen!==storyCamGen||!storyCam||storyCam.facing!==want){
+      if(gen<=storyCamReleasedThrough||!storyCreatorOpen){
+        /* Closed while asking: stop the late stream for real. */
+        stream.getTracks().forEach(t=>{try{t.stop();}catch(e){}});return;
+      }
       /* Creator moved on while asking: keep the grant cached for
          next time instead of throwing it away. */
       storyCamStreams[want]=stream;storyCamSetEnabled(stream,false);return;
@@ -3001,7 +3044,8 @@ async function openStoryViewer(userId,storyId,cid,source){
   /* Entry source decides the end: from a profile (or a direct link)
      the viewer closes after this person's stories; from the friends'
      stories strip it continues to the next person (owner 2026-12-30). */
-  storyViewState={gi,si,timer:null,remain:0,paused:false,source:source||'profile',single:source!=='friends'};
+  clearStoryViewTimers(storyViewState);
+  storyViewState={gi,si,timer:null,cdTimer:null,remain:0,paused:false,source:source||'profile',single:source!=='friends'};
   renderStoryViewer();
 }
 function storyTimeAgo(t){
@@ -3105,9 +3149,11 @@ function renderStoryViewer(){
   }
   const stage=el.querySelector('#storyStage');
   bindStoryViewerGestures(stage,st,mine);
-  clearInterval(vs.cdTimer);
+  clearInterval(vs.cdTimer);vs.cdTimer=null;
   if((st.stickers||[]).some(x=>x.type==='countdown'))
     vs.cdTimer=setInterval(()=>{
+      if(storyViewState!==vs||!storyEl()){
+        clearInterval(vs.cdTimer);vs.cdTimer=null;return;}
       const cur=currentStory();if(!cur)return;
       document.querySelectorAll('.story-cd-time').forEach((el,k)=>{
         const stk=(cur.stickers||[]).filter(x=>x.type==='countdown')[k];
@@ -3523,8 +3569,8 @@ async function sendStoryShare(btn,kind,id,cid){
 }
 function closeStoryViewer(){
   const wasArchived=!!(storyViewState&&storyViewState.archived);
-  storyViewState=null;
-  closeStoryOverlay();
+  clearStoryViewTimers(storyViewState);
+  closeStoryOverlay(); /* also nulls storyViewState + releases camera */
   if(wasArchived){
     if(storyGroupsBeforeArchive)storyGroups=storyGroupsBeforeArchive;
     storyGroupsBeforeArchive=null;
@@ -3548,6 +3594,7 @@ async function storyViewerAfterRemove(id){
     return;
   }
   const wasArchived=vs.archived;
+  clearStoryViewTimers(vs);
   storyViewState=null;
   await loadStories(true);
   if(wasArchived)await renderStoryDrafts(storyDraftsCid,'archive',true);

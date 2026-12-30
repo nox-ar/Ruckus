@@ -171,10 +171,10 @@ const i18nLoaded={};
 function ensureLangDict(code){
   if(!['es','pt','ru'].includes(code))return Promise.resolve();
   if(i18nLoaded[code])return i18nLoaded[code];
-  i18nLoaded[code]=new Promise(res=>{
-    const s=document.createElement('script');s.src='/i18n-'+code+'.js?v=2';
-    s.onload=()=>{PHRASES_PT=window.PHRASES_PT||PHRASES_PT;PHRASES_RU=window.PHRASES_RU||PHRASES_RU;L_PT=window.L_PT||L_PT;L_RU=window.L_RU||L_RU;L_PT_PAIR=window.L_PT_PAIR||L_PT_PAIR;L_RU_PAIR=window.L_RU_PAIR||L_RU_PAIR;PHRASES_ES=window.PHRASES_ES||PHRASES_ES;res();};
-    s.onerror=()=>res();document.head.appendChild(s);});
+  i18nLoaded[code]=loadLazyChunk('/i18n-'+code+'.js?v=2',null,
+      {retry:()=>ensureLangDict(code)})
+    .then(()=>{PHRASES_PT=window.PHRASES_PT||PHRASES_PT;PHRASES_RU=window.PHRASES_RU||PHRASES_RU;L_PT=window.L_PT||L_PT;L_RU=window.L_RU||L_RU;L_PT_PAIR=window.L_PT_PAIR||L_PT_PAIR;L_RU_PAIR=window.L_RU_PAIR||L_RU_PAIR;PHRASES_ES=window.PHRASES_ES||PHRASES_ES;})
+    .catch(()=>{delete i18nLoaded[code];});
   return i18nLoaded[code];
 }
 /* Phrase dictionary for the many template strings across screens. Exact
@@ -1897,11 +1897,58 @@ new MutationObserver(muts=>{
 function dismissInstall(){const bar=document.getElementById('installBar');if(bar)bar.classList.add('hidden');
   try{localStorage.setItem('installDismissedAt',String(Date.now()));}catch(_){}}
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
-function toast(msg){const el=$('#toast');const text=translatePhrase(msg);
+function toast(msg,action){const el=$('#toast');if(!el)return;const text=translatePhrase(msg);
   /* Same toast again within 6s: keep the first, don't restart/extend it
-     (polling callers used to stack «حدث خطأ» over and over). */
-  if(el.style.display==='block'&&el.textContent===text&&Date.now()-(el._at||0)<6000)return;
-  el.textContent=text;el._at=Date.now();el.style.display='block';clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2600);}
+     (polling callers used to stack «حدث خطأ» over and over). An action
+     toast (chunk retry) always replaces it so the button stays live. */
+  if(!action&&el.style.display==='block'&&el.textContent===text&&Date.now()-(el._at||0)<6000)return;
+  el._at=Date.now();el.style.display='block';clearTimeout(el._t);
+  if(action&&typeof action.fn==='function'){
+    el.textContent='';el.style.pointerEvents='auto';
+    const span=document.createElement('span');span.textContent=text;el.appendChild(span);
+    const btn=document.createElement('button');btn.type='button';btn.className='toast-action';
+    btn.textContent=action.label||L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить');
+    btn.onclick=()=>{clearTimeout(el._t);el.style.display='none';el.style.pointerEvents='none';action.fn();};
+    el.appendChild(btn);
+    el._t=setTimeout(()=>{el.style.display='none';el.style.pointerEvents='none';},9000);
+  }else{
+    el.style.pointerEvents='none';el.textContent=text;
+    el._t=setTimeout(()=>el.style.display='none',2600);
+  }}
+/* Lazy chunks: one loader for every *-chunk.js (maint/intro/editors/
+   chat/games/store/rcm/dev/story + the i18n dictionaries). A failed
+   load is never silent: one automatic retry, then a toast with a
+   retry button that re-runs that loader (the promise cache is reset
+   by each wrapper, so the retry really re-fetches). The intro chunks
+   pass quiet:true — they must never block entry, so they keep their
+   silent fallback into the app after the automatic retry. */
+let __chunkToastAt=0;
+function chunkLoadFailed(retry,opts){
+  if(opts&&opts.quiet)return;
+  const now=Date.now();
+  if(now-__chunkToastAt<1500)return; /* several chunks failing at once: one toast */
+  __chunkToastAt=now;
+  toast(L('تعذر تحميل جزء من التطبيق — تحقق من اتصالك','Could not load part of the app — check your connection','No se pudo cargar una parte de la app: revisa tu conexión','Não foi possível carregar parte do app — verifique sua conexão','Не удалось загрузить часть приложения — проверьте соединение'),
+    retry?{label:L('إعادة المحاولة','Retry','Reintentar','Tentar de novo','Повторить'),
+      fn:()=>{Promise.resolve().then(retry).then(()=>{
+        toast(L('تم التحميل — جرّب مرة ثانية','Loaded — try again','Cargado: inténtalo de nuevo','Carregado — tente de novo','Загружено — попробуйте ещё раз'));
+      }).catch(()=>{});}}:null);
+}
+function loadLazyChunk(src,globalName,opts){
+  opts=opts||{};
+  if(globalName&&window[globalName])return Promise.resolve(window[globalName]);
+  const attempt=n=>new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');
+    sc.src=n?src+(src.includes('?')?'&':'?')+'retry='+n:src;
+    sc.onload=()=>{if(!globalName||window[globalName])resolve(globalName?window[globalName]:true);
+      else{sc.remove();reject(new Error('chunk'));}};
+    sc.onerror=()=>{sc.remove();reject(new Error('chunk'));};
+    document.head.appendChild(sc);
+  });
+  return attempt(0)
+    .catch(()=>new Promise(r=>setTimeout(r,500)).then(()=>attempt(1)))
+    .catch(err=>{chunkLoadFailed(opts.retry,opts);throw err;});
+}
 
 /* ===== Site announcement + temporary maintenance =====
    Announcement shows as a top banner for members and visitors alike.
@@ -2045,19 +2092,17 @@ function startMaintenanceSound(){
 let __maintChunkPromise=null;
 function loadMaintChunk(){
   if(window.__maintChunk)return Promise.resolve(window.__maintChunk);
-  if(!__maintChunkPromise)__maintChunkPromise=new Promise((resolve,reject)=>{
-    const sc=document.createElement('script');sc.src='/chunk/maint.js?v=1';
-    sc.onload=()=>{if(window.__maintChunk)resolve(window.__maintChunk);else{__maintChunkPromise=null;reject(new Error('chunk'))}};
-    sc.onerror=()=>{__maintChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
+  if(!__maintChunkPromise)__maintChunkPromise=loadLazyChunk('/chunk/maint.js?v=1','__maintChunk',
+      {retry:()=>loadMaintChunk().then(()=>renderMaintenance())})
+    .catch(e=>{__maintChunkPromise=null;throw e;});
   return __maintChunkPromise;
 }
 let __maint2ChunkPromise=null;
 function loadMaint2Chunk(){
   if(window.__maint2Chunk)return Promise.resolve(window.__maint2Chunk);
-  if(!__maint2ChunkPromise)__maint2ChunkPromise=new Promise((resolve,reject)=>{
-    const sc=document.createElement('script');sc.src='/chunk/maint2.js?v=1';
-    sc.onload=()=>{if(window.__maint2Chunk)resolve(window.__maint2Chunk);else{__maint2ChunkPromise=null;reject(new Error('chunk'))}};
-    sc.onerror=()=>{__maint2ChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(sc);});
+  if(!__maint2ChunkPromise)__maint2ChunkPromise=loadLazyChunk('/chunk/maint2.js?v=1','__maint2Chunk',
+      {retry:()=>loadMaint2Chunk().then(()=>renderMaintenance())})
+    .catch(e=>{__maint2ChunkPromise=null;throw e;});
   return __maint2ChunkPromise;
 }
 function renderMaintenance(){
@@ -2206,12 +2251,9 @@ let introChunkLoading=null;
 function loadIntroChunk(){
   if(window.__rkIntroPlay)return Promise.resolve(true);
   if(introChunkLoading)return introChunkLoading;
-  introChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intro.js?v=7';
-    sc.onload=()=>res(!!window.__rkIntroPlay);
-    sc.onerror=()=>{introChunkLoading=null;res(false);};
-    document.head.appendChild(sc);
-  });
+  introChunkLoading=loadLazyChunk('/chunk/intro.js?v=7','__rkIntroPlay',{quiet:true})
+    .then(()=>!!window.__rkIntroPlay)
+    .catch(()=>{introChunkLoading=null;return false;});
   return introChunkLoading;
 }
 function playDrakeIntro(done){
@@ -2235,12 +2277,9 @@ let introsChunkLoading=null;
 function loadIntrosChunk(){
   if(window.__rkIntrosPlay)return Promise.resolve(true);
   if(introsChunkLoading)return introsChunkLoading;
-  introsChunkLoading=new Promise(res=>{
-    const sc=document.createElement('script');sc.src='/chunk/intros.js?v=9';
-    sc.onload=()=>res(!!window.__rkIntrosPlay);
-    sc.onerror=()=>{introsChunkLoading=null;res(false);};
-    document.head.appendChild(sc);
-  });
+  introsChunkLoading=loadLazyChunk('/chunk/intros.js?v=9','__rkIntrosPlay',{quiet:true})
+    .then(()=>!!window.__rkIntrosPlay)
+    .catch(()=>{introsChunkLoading=null;return false;});
   return introsChunkLoading;
 }
 function playGrokIntro(kind,done){
@@ -3341,10 +3380,11 @@ function closeSheet(){sheetGen++;const wasOpen=$('#sheetWrap').classList.contain
    NOTE: this JS must live in the main <script>, not <style> —
    it was originally pasted into the stylesheet, so the menu
    buttons called undefined functions and nothing happened. */
-let _trText='';
+let _trText='',_trSeq=0;
 function trDetect(t){t=String(t||'');const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length;if(ar>2)return 'ar';if(/[ñ¡¿áéíóúü]/i.test(t)||/\b(hola|gracias|buenas|amigos|bienvenidos)\b/i.test(t))return 'es';return 'en';}
 function openTranslateSheet(text){
   _trText=String(text||'').trim();if(!_trText)return;
+  const seq=++_trSeq; /* stale responses for an older message/target never win */
   const src=trDetect(_trText);
   const def=lang!==src?lang:(src==='ar'?'en':'ar');
   openSheet(`<h3>${icon('globe',20)} ${L('ترجمة','Translate','Traducir')}</h3>
@@ -3353,15 +3393,19 @@ function openTranslateSheet(text){
   <div class="tr-out" id="trOut" dir="auto">${L('جارٍ الترجمة…','Translating…','Traduciendo…')}</div>
   <div class="tr-note">${L('ترجمة آلية — قد لا تكون دقيقة دائمًا','Machine translation — may not always be exact','Traducción automática — puede no ser exacta')}</div>
   <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel','Cancelar')}</button>`,null,true);
-  runTranslate(def);
+  runTranslate(def,seq);
 }
-async function runTranslate(target){
+async function runTranslate(target,seq){
+  const mySeq=seq==null?++_trSeq:seq;
+  const text=_trText;
   document.querySelectorAll('.tr-chip').forEach(b=>b.classList.toggle('on',b.dataset.tr===target));
   const out=document.getElementById('trOut');if(!out)return;
-  out.textContent=L('جارٍ الترجمة…','Translating…','Traduciendo…');
-  try{const d=await post('/api/translate',{text:_trText,target});
-    const o=document.getElementById('trOut');if(o)o.textContent=d.translated||'';
-  }catch(e){const o=document.getElementById('trOut');if(o)o.textContent=e.message||L('تعذرت الترجمة','Translation failed','No se pudo traducir');}
+  out.textContent=L('جارٍ الترجمة…','Translating…','Traduciendo…','Traduzindo…','Перевод…');
+  const current=()=>mySeq===_trSeq&&text===_trText
+    &&out.isConnected&&document.getElementById('trOut')===out;
+  try{const d=await post('/api/translate',{text,target});
+    if(current())out.textContent=d.translated||'';
+  }catch(e){if(current())out.textContent=e.message||L('تعذرت الترجمة','Translation failed','No se pudo traducir','Falha na tradução','Не удалось перевести');}
 }
 function translateMessage(mId){
   const st=chatState;const m=st?st.messages.find(x=>x.id===mId):null;
@@ -5464,17 +5508,17 @@ function repRulesHtml(rules,dailyCap){
     <span class="muted">${L('سقف مشترك','shared cap')} ${shared[0].dailyCap}</span></div>`:'';
   return `<div class="card" style="margin:12px 0"><b>${L('كيف تُحسب الشعبية؟','How popularity works','Cómo funciona la popularidad')}</b>
   <p class="muted" style="line-height:1.9;margin-top:7px">${L('الشعبية هي سمعتك داخل كل مجتمع، وترفع مستواك وترتيبك. شعبية النشاط بسقف واحد 190 يوميًا، وكل 10 دقائق نشاط حقيقي بنقطة.','Popularity is your reputation in each community; it raises your level and rank. Activity popularity is capped at 190/day, with 1 point per 10 active minutes.','La popularidad es tu reputación en cada comunidad; sube tu nivel y tu rango. La actividad tiene un máximo de 190/día, con 1 punto cada 10 minutos.')}</p>
-  <div class="row" style="padding:9px 11px;margin:4px 0 8px;border:1px solid #22c55e55;border-radius:8px;background:#22c55e14"><span class="grow"><b>${L('الحد اليومي الإجمالي للشعبية','Total daily popularity cap')}</b></span><span class="chip">${cap} REP</span><span class="muted">${L('مجموع الأسقف','caps sum')} ${capsSum}</span></div>
+  <div class="row" style="padding:9px 11px;margin:4px 0 8px;border:1px solid #22c55e55;border-radius:8px;background:#22c55e14"><span class="grow"><b>${L('الحد اليومي الإجمالي للشعبية','Total daily popularity cap','Límite diario total de popularidad','Limite diário total de popularidade','Общий дневной лимит популярности')}</b></span><span class="chip">${cap} ${L('سمعة','REP','REP','REP','REP')}</span><span class="muted">${L('مجموع الأسقف','caps sum','suma de límites','soma dos limites','сумма лимитов')} ${capsSum}</span></div>
   ${sharedRow}
   ${rest.map(r=>`<div class="row" style="padding:7px 0;border-bottom:1px solid #ffffff12">
     <span class="grow"><b>${esc(repRuleText(r)[0])}</b><br><span class="muted">${esc(repRuleText(r)[1])}</span></span>
-    <span class="chip">+${r.points} REP</span><span class="muted">${L('حد يومي','daily cap')} ${r.dailyCap}</span></div>`).join('')}
+    <span class="chip">+${r.points} ${L('سمعة','REP','REP','REP','REP')}</span><span class="muted">${L('حد يومي','daily cap','límite diario','limite diário','дневной лимит')} ${r.dailyCap}</span></div>`).join('')}
   </div>`;
 }
-async function openRepRules(){await ensureCatalog('rep');openSheet(`<h3>التفاعل والدقائق والسمعة</h3>${repRulesHtml()}
-  <div class="card" style="margin:0"><b>نشاط المجتمع وتفاعل المنشور</b>
-  <p class="muted" style="line-height:1.9;margin-top:7px">المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو REP.</p></div>
-  <button class="btn block" style="margin-top:12px" onclick="closeSheet()">إغلاق</button>`);}
+async function openRepRules(){await ensureCatalog('rep');openSheet(`<h3>${L('التفاعل والدقائق والسمعة','Activity, minutes and reputation','Actividad, minutos y reputación','Atividade, minutos e reputação','Активность, минуты и репутация')}</h3>${repRulesHtml()}
+  <div class="card" style="margin:0"><b>${L('نشاط المجتمع وتفاعل المنشور','Community activity and post engagement','Actividad de la comunidad e interacción','Atividade da comunidade e interação','Активность сообщества и вовлечённость')}</b>
+  <p class="muted" style="line-height:1.9;margin-top:7px">${L('المجتمع ما له شعبية؛ له نشاط. ترتيب المجتمعات المميزة والبانر المتبدل يعتمد على النشاط الحديث المتنوع والأعضاء والبوست المحدود، ويتناوب البانر بين المجتمعات كلها. «المميز عالميًا» يرتب المنشورات بالتفاعل والحداثة. أما الشعبية فهي سمعة العضو.','A community has activity, not popularity. Featured-community ranking and the rotating banner depend on recent varied activity, members and limited boosts, and the banner rotates across all communities. Global Featured ranks posts by engagement and recency. Popularity is the member reputation (REP).','Una comunidad tiene actividad, no popularidad. La clasificación de comunidades destacadas y el banner rotativo dependen de la actividad reciente variada, los miembros y los impulsos limitados, y el banner rota entre todas las comunidades. Destacado global ordena las publicaciones por interacción y recencia. La popularidad es la reputación del miembro (REP).','Uma comunidade tem atividade, não popularidade. O ranking de comunidades em destaque e o banner rotativo dependem da atividade recente variada, dos membros e dos impulsos limitados, e o banner gira entre todas as comunidades. Destaque global ordena as publicações por interação e recência. Popularidade é a reputação do membro (REP).','У сообщества есть активность, а не популярность. Рейтинг избранных сообществ и сменяющийся баннер зависят от недавней разнообразной активности, участников и ограниченных бустов, а баннер чередуется между всеми сообществами. Глобальное избранное сортирует публикации по вовлечённости и свежести. Популярность — это репутация участника (REP).')}</p></div>
+  <button class="btn block" style="margin-top:12px" onclick="closeSheet()">${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}</button>`);}
 const tabScrollY={};
 function setTab(t,force=false,opts={}){
   if(!force&&guardGlobalNavigation())return;
@@ -7263,7 +7307,7 @@ function pollOptionsHtml(p){
   const rows=(p.options||[]).map((o,i)=>{
     const pct=total?Math.round((o.votes||0)/total*100):0;
     const img=p.optionImages&&p.optionImages[i];
-    return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} onpointerdown="pollHoldStart(event,'post',${p.id},${i})" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();votePost(${p.id},${i})}">
+    return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} title="${L('اضغط مطولًا للتصويت','Press and hold to vote','Mantén presionado para votar','Pressione e segure para votar','Удерживайте, чтобы проголосовать')}" onpointerdown="pollHoldStart(event,'post',${p.id},${i})" onpointermove="pollHoldMove(event)" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="pollKeyStart(event,'post',${p.id},${i})" onkeyup="pollKeyEnd(event)" onblur="pollHoldEnd(event)">
       <span class="poll-thumb">${img?`<img decoding="async" src="${esc(img)}" alt="" onerror="this.remove()">`:icon('image',24)}</span>
       <span class="poll-bar"><span class="poll-fill" style="--pct:${voted?pct:100}%;width:var(--pct)"></span>${voted&&p.myChoice===i?`<span class="poll-check">${icon('check',17)}</span>`:''}<span class="poll-label" dir="auto">${esc(o.text)}</span>${voted?`<span class="poll-pct">${pct}%</span>`:''}</span>
     </button>`;
@@ -8508,10 +8552,47 @@ function shareTrendPost(pid){
   if(p&&p.communityId)shareShortLink('/#post/'+p.communityId+'/'+pid,title);
   else shareShortLink('/',title);
 }
-let pollHoldTimer=null,pollHoldEl=null;
-function pollHoldStart(ev,kind,id,i){ev.stopPropagation();if(ev.button!=null&&ev.button!==0)return;pollHoldEnd();const el=ev.currentTarget;pollHoldEl=el;el.classList.add('holding');try{if(ev.pointerId!=null)el.setPointerCapture(ev.pointerId);}catch(e){}
- pollHoldTimer=setTimeout(()=>{pollHoldTimer=null;el.classList.remove('holding');pollHoldEl=null;if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){} if(kind==='post')votePost(id,i);else voteChatPoll(id,i);},800);}
-function pollHoldEnd(){if(pollHoldTimer){clearTimeout(pollHoldTimer);pollHoldTimer=null;}if(pollHoldEl){pollHoldEl.classList.remove('holding');pollHoldEl=null;}}
+/* Poll vote = deliberate long press (800ms) for pointer AND keyboard:
+   moving the pointer past a small threshold cancels (scrolling away
+   must not vote), and Enter/Space only vote after being held the
+   same 800ms — a stray keydown/repeat never votes instantly. */
+let pollHoldTimer=null,pollHoldEl=null,pollHoldXY=null,pollHoldPointerId=null,pollHoldKey=null;
+const POLL_HOLD_MS=800,POLL_HOLD_MOVE_PX=12;
+function pollHoldBegin(el,kind,id,i){
+  pollHoldEnd();pollHoldEl=el;el.classList.add('holding');
+  pollHoldTimer=setTimeout(()=>{pollHoldTimer=null;pollHoldXY=null;pollHoldPointerId=null;pollHoldKey=null;
+    el.classList.remove('holding');if(pollHoldEl===el)pollHoldEl=null;
+    if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){}
+    if(kind==='post')votePost(id,i);else voteChatPoll(id,i);},POLL_HOLD_MS);
+}
+function pollHoldStart(ev,kind,id,i){
+  ev.stopPropagation();if(ev.button!=null&&ev.button!==0)return;
+  const el=ev.currentTarget;pollHoldBegin(el,kind,id,i);
+  pollHoldXY={x:ev.clientX,y:ev.clientY};
+  pollHoldPointerId=ev.pointerId!=null?ev.pointerId:null;
+  try{if(ev.pointerId!=null)el.setPointerCapture(ev.pointerId);}catch(e){}
+}
+function pollHoldMove(ev){
+  if(!pollHoldTimer||!pollHoldXY)return;
+  if(pollHoldPointerId!=null&&ev.pointerId!=null&&ev.pointerId!==pollHoldPointerId)return;
+  if(Math.hypot(ev.clientX-pollHoldXY.x,ev.clientY-pollHoldXY.y)>POLL_HOLD_MOVE_PX)pollHoldEnd();
+}
+function pollKeyStart(ev,kind,id,i){
+  if(ev.key!=='Enter'&&ev.key!==' ')return;
+  ev.preventDefault();ev.stopPropagation();
+  if(ev.repeat||pollHoldTimer)return;
+  pollHoldBegin(ev.currentTarget,kind,id,i);pollHoldKey=ev.key;
+}
+function pollKeyEnd(ev){
+  if(ev.key!=='Enter'&&ev.key!==' ')return;
+  ev.preventDefault();ev.stopPropagation();
+  if(pollHoldKey===ev.key)pollHoldEnd();
+}
+function pollHoldEnd(){
+  if(pollHoldTimer){clearTimeout(pollHoldTimer);pollHoldTimer=null;}
+  pollHoldXY=null;pollHoldPointerId=null;pollHoldKey=null;
+  if(pollHoldEl){pollHoldEl.classList.remove('holding');pollHoldEl=null;}
+}
 async function votePost(pid,choice){
   {const p=(window._postCache||{})[pid];if(p&&previewGate(p.communityId))return;}
   try{const d=await post(`/api/posts/${pid}/vote`,{choice});if(d.post)(window._postCache=window._postCache||{})[pid]=d.post;
@@ -9300,10 +9381,8 @@ function blogPanelHtml(blocks,cover){
 let __editorChunkPromise=null;
 function loadEditorChunk(){
   if(window.__editorChunk)return Promise.resolve(window.__editorChunk);
-  if(!__editorChunkPromise)__editorChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/editors.js?v=1';
-    s.onload=()=>{if(window.__editorChunk)resolve(window.__editorChunk);else{__editorChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__editorChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__editorChunkPromise)__editorChunkPromise=loadLazyChunk('/chunk/editors.js?v=1','__editorChunk',{retry:()=>loadEditorChunk()})
+    .catch(e=>{__editorChunkPromise=null;throw e;});
   return __editorChunkPromise;
 }
 async function openRichEditor(cid,kind,src,opts={}){const c=await loadEditorChunk();return c.openRichEditor(cid,kind,src,opts);}
@@ -10141,7 +10220,7 @@ function homeTabBodyHtml(c,preview){
       ${members.map((m,i)=>`<button class="menu-item" style="color:inherit" onclick="openMemberProfile(${c.id},${m.id})">
         <b style="width:26px;text-align:center">${i+1}</b>${avatar(m,36)}
         <span class="grow" dir="auto">${nameTextHtml(m)}</span>
-        <span class="muted">${(m.rep||0).toLocaleString(locale())} REP</span></button>`).join('')
+        <span class="muted">${L(`${(m.rep||0).toLocaleString(locale())} سمعة`,`${(m.rep||0).toLocaleString(locale())} REP`,`${(m.rep||0).toLocaleString(locale())} REP`,`${(m.rep||0).toLocaleString(locale())} REP`,`${(m.rep||0).toLocaleString(locale())} REP`)}</span></button>`).join('')
         ||`<p class="muted">${empty}</p>`}</div>
       <button class="btn primary block" style="width:calc(100% - 24px);margin:12px" onclick="openLeaderboards(${c.id})">${icon('crown',16)} ${L('كل لوحات الصدارة','All leaderboards','Todas las clasificaciones')}</button>`;}
     case 'shared':{
@@ -10307,7 +10386,7 @@ async function openCommunity(id,tabName=null,keepScroll=false,transition=null){
     </div>
     <div class="comm-meta-row">
       <button class="comm-members" onclick="${!me?`guestMembersSheet(${c.id})`:`openOnline(${c.id})`}"><b>${c.members}</b> ${L('أعضاء','Members')}${preview&&c.online?` • <span style="color:#4ade80">●</span> ${c.online} ${L('متصل الآن','online now')}`:''}</button>
-      <button class="comm-purple-btn" onclick="${!me?`openCommunity(${c.id},'leaderboards')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} Leaderboards</button>
+      <button class="comm-purple-btn" onclick="${!me?`openCommunity(${c.id},'leaderboards')`:`openLeaderboards(${c.id})`}">${icon('crown',13)} ${L('لوحات الصدارة','Leaderboards','Clasificaciones','Classificações','Таблицы лидеров')}</button>
       <button class="comm-purple-btn" title="${L('صفحة البوستات وإطاراتها','Boosts & boost frames')}" onclick="${preview?`showPreviewJoinPrompt(${c.id})`:`openBoostsPage(${c.id})`}">${icon('sparkles',13)} ${L('بوستات','Boosts','Impulsos','Impulsos','Бусты')}${c.boosts?' ('+c.boosts+')':''}</button>
     </div>
    </div>
@@ -11940,10 +12019,8 @@ let chatState=null;
 let __chatChunkPromise=null;
 function loadChatChunk(){
   if(window.__chatChunk)return Promise.resolve(window.__chatChunk);
-  if(!__chatChunkPromise)__chatChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/chat.js?v=1';
-    s.onload=()=>{if(window.__chatChunk)resolve(window.__chatChunk);else{__chatChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__chatChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__chatChunkPromise)__chatChunkPromise=loadLazyChunk('/chunk/chat.js?v=1','__chatChunk',{retry:()=>loadChatChunk()})
+    .catch(e=>{__chatChunkPromise=null;throw e;});
   return __chatChunkPromise;
 }
 function chatPresenceQuery(){return '&chatClient='+encodeURIComponent(heartbeatSession);}
@@ -12621,7 +12698,7 @@ function chatPollHtml(m){
   const opts=p.options.map((o,i)=>{
     const c=p.counts[i]||0,pct=p.total?Math.round(c*100/p.total):0;
     const mine=p.myVote===i,winner=p.closed&&(p.winners||[]).includes(i);
-    return `<button type="button" class="cp-opt${mine?' mine':''}${winner?' winner':''}" ${p.closed?'disabled':''} onpointerdown="pollHoldStart(event,'chat',${m.id},${i})" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();voteChatPoll(${m.id},${i})}">
+    return `<button type="button" class="cp-opt${mine?' mine':''}${winner?' winner':''}" ${p.closed?'disabled':''} title="${L('اضغط مطولًا للتصويت','Press and hold to vote','Mantén presionado para votar','Pressione e segure para votar','Удерживайте, чтобы проголосовать')}" onpointerdown="pollHoldStart(event,'chat',${m.id},${i})" onpointermove="pollHoldMove(event)" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="pollKeyStart(event,'chat',${m.id},${i})" onkeyup="pollKeyEnd(event)" onblur="pollHoldEnd(event)">
       <span class="cp-fill" style="width:${pct}%"></span>
       <span class="cp-radio">${mine?'✓':''}</span>
       <span class="cp-label" dir="auto">${esc(o)}${winner?' - '+L('الفائز','Winner','Ganador'):''}</span>
@@ -12632,7 +12709,7 @@ function chatPollHtml(m){
       :`<div class="cp-tag">${L('تصويت','Poll','Encuesta')}</div>`}
     <div class="cp-q" dir="auto">${esc(p.question)}</div>${opts}
     <div class="cp-meta">${p.total} ${L('صوتًا','votes','votos')} · ${p.closed?L('انتهى','ended','terminó'):chatPollTimeLeft(p.endsAt)}</div>
-    ${p.closed?'':`<div class="cp-hint">${L('اضغط أي خيار لتغيير صوتك','Tap any option to change your vote','Toca una opción para cambiar tu voto')}</div>`}
+    ${p.closed?'':`<div class="cp-hint">${L('اضغط مطولًا على أي خيار للتصويت أو تغيير صوتك','Press and hold any option to vote or change your vote','Mantén presionada una opción para votar o cambiar tu voto','Pressione e segure uma opção para votar ou mudar seu voto','Удерживайте вариант, чтобы проголосовать или изменить голос')}</div>`}
   </div>`;
 }
 function patchMsgPoll(m){
@@ -15772,11 +15849,10 @@ function profile2Center(u,{note,noteClick,level,pct,role,actions,titles,featured
 }
 function streakLabel(n){
   n=Math.max(0,Math.round(+n)||0);
-  if(lang!=='ar')return `${n} Day Streak`;
-  if(n===1)return 'سلسلة يوم واحد';
-  if(n===2)return 'سلسلة يومين';
-  if(n>=3&&n<=10)return `سلسلة ${n} أيام`;
-  return `سلسلة ${n} يومًا`;
+  const ar=n===1?'سلسلة يوم واحد':n===2?'سلسلة يومين'
+    :n>=3&&n<=10?`سلسلة ${n} أيام`:`سلسلة ${n} يومًا`;
+  return L(ar,`${n} Day Streak`,`${n} días de racha`,
+    `${n} dias de sequência`,`Серия ${n} дн.`);
 }
 function profile2Ribbons(streak,coins,walletAction,donateAction){
   return `<div class="profile2-ribbons-start">${donateAction?`<button type="button" class="donate-coin-btn" title="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" aria-label="${L('تبرع بالعملات لهذا الحساب','Donate coins to this account')}" onclick="${donateAction}"><img decoding="async" src="${RIYAL_COIN}" alt=""></button>`:''}
@@ -19312,8 +19388,11 @@ async function openLeaderboards(cid){
   const tabs=rankMods.leaderboards===false?[]:allTabs.filter(t=>tabOn[t[0]==='fame'?'hof':t[0]]);
   if(tabs.length&&!tabs.some(t=>t[0]===lbTab))lbTab=tabs[0][0];
   const cur=tabs.find(t=>t[0]===lbTab);
-  const val=r=>lbTab==='active24'?`${r.minutes24}+ Mins`:lbTab==='active7'?`${r.minutes7}+ Mins`
-    :lbTab==='quizzes'?`${r.quizPoints.toLocaleString()} Points`:lbTab==='fame'?`${r.rep.toLocaleString()} سمعة REP`:`${r.streak} Streak`;
+  const val=r=>lbTab==='active24'?L(`${r.minutes24}+ دقيقة`,`${r.minutes24}+ Mins`,`${r.minutes24}+ min`,`${r.minutes24}+ min`,`${r.minutes24}+ мин`)
+    :lbTab==='active7'?L(`${r.minutes7}+ دقيقة`,`${r.minutes7}+ Mins`,`${r.minutes7}+ min`,`${r.minutes7}+ min`,`${r.minutes7}+ мин`)
+    :lbTab==='quizzes'?L(`${r.quizPoints.toLocaleString(locale())} نقطة`,`${r.quizPoints.toLocaleString(locale())} Points`,`${r.quizPoints.toLocaleString(locale())} puntos`,`${r.quizPoints.toLocaleString(locale())} pontos`,`${r.quizPoints.toLocaleString(locale())} очков`)
+    :lbTab==='fame'?L(`${r.rep.toLocaleString(locale())} سمعة`,`${r.rep.toLocaleString(locale())} REP`,`${r.rep.toLocaleString(locale())} REP`,`${r.rep.toLocaleString(locale())} REP`,`${r.rep.toLocaleString(locale())} REP`)
+    :streakLabel(r.streak);
   const key=r=>lbTab==='active24'?r.minutes24:lbTab==='active7'?r.minutes7:lbTab==='quizzes'?r.quizPoints:lbTab==='fame'?r.rep:r.streak;
   const rows=d.rows.slice().sort((a,b)=>key(b)-key(a));
   const sub={active24:L('الترتيب حسب الوقت المقضي','Ranked by time spent.','Ordenado por tiempo','Ordenado por tempo','Рейтинг по времени'),
@@ -19324,7 +19403,9 @@ async function openLeaderboards(cid){
   let body='';
   if(lbTab==='streaks'){
     const groups={};
-    rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7?`${w} Week Streak`:`${r.streak} Day Streak`;(groups[label]=groups[label]||[]).push(r);});
+    rows.forEach(r=>{const w=Math.floor(r.streak/7);const label=r.streak>=7
+      ?L(`سلسلة ${w} ${w===1?'أسبوع':w===2?'أسبوعين':'أسابيع'}`,`${w} Week Streak`,`Racha de ${w} semanas`,`Sequência de ${w} semanas`,`Серия ${w} нед.`)
+      :streakLabel(r.streak);(groups[label]=groups[label]||[]).push(r);});
     body=Object.entries(groups).map(([label,ms])=>`
       <div class="card" style="background:#ffffff22;text-align:center">
         <div style="font-size:calc(30px*var(--fs,1))">${icon('star',24).repeat(Math.min(5,Math.max(1,Math.floor((ms[0].streak||0)/7))))}</div>
@@ -19333,27 +19414,27 @@ async function openLeaderboards(cid){
         ${ms.map((m,mi)=>`<div class="${mi>=20?'lb-streak-extra ':''}${me&&m.id===me.id?'lb-my-cell':''}" style="${mi>=20?'display:none;':''}cursor:pointer" onclick="openMemberProfile(${cid},${m.id})">${avatar(m,48,'margin:0 auto')}
           <div class="ell" style="font-size:calc(10.5px*var(--fs,1));margin-top:4px">${lbNameHtml(m,m.level)}</div></div>`).join('')}
     </div>${ms.length>20?`<button class="btn" style="margin-top:14px;border:1.5px solid #fff" onclick="this.closest('.card').querySelectorAll('.lb-streak-extra').forEach(e=>e.style.display='');this.remove()">${L('عرض الكل','See All')} (${ms.length})</button>`:''}
-      </div>`).join('')||'<div class="card muted">لا سلاسل حضور بعد</div>';
+      </div>`).join('')||`<div class="card muted">${L('لا سلاسل حضور بعد','No check-in streaks yet','Aún no hay rachas de registro','Ainda não há sequências de check-in','Пока нет серий отметок')}</div>`;
   }else{
     const top=[rows[1],rows[0],rows[2]], ranks=[2,1,3], colors=['#4b5563','#f5d90a','#c98a3d'];
     body=`<div class="podium">${top.map((r,i)=>r?`<div onclick="openMemberProfile(${cid},${r.id})" style="cursor:pointer">
         ${avatar(r,i===1?92:72,'margin:0 auto',{noAppBadge:true})}
         <div class="podium-name">${lbNameHtml(r,r.level)}</div>
-        <div class="muted podium-val${lbTab==='quizzes'?' two':''}" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${r.quizCount} quizzes played`:''}</div>
+        <div class="muted podium-val${lbTab==='quizzes'?' two':''}" style="color:#ffffffcc">${val(r)}${lbTab==='quizzes'?`<br>${L(`${r.quizCount} اختبار ملعوب`,`${r.quizCount} quizzes played`,`${r.quizCount} cuestionarios jugados`,`${r.quizCount} questionários jogados`,`${r.quizCount} викторин сыграно`)}`:''}</div>
         <div class="rank-num" style="background:${colors[i]};color:${i===1?'#3a2a00':'#fff'}">${ranks[i]}</div></div>`:'<div></div>').join('')}</div>
     <div>${rows.map((r,i)=>`<button class="lb-row${me&&r.id===me.id?' lb-my-row':''}" onclick="openMemberProfile(${cid},${r.id})">
       <b style="font-size:calc(16px*var(--fs,1));width:26px">${i+1}</b>${avatar(r,44,'',{noAppBadge:true})}
       <span class="grow">${lbNameHtml(r,r.level)}</span>
-      <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${r.quizCount} quizzes played</span>`:''}</span></button>`).join('')}
+      <span style="text-align:end">${val(r)}${lbTab==='quizzes'?`<br><span class="muted">${L(`${r.quizCount} اختبار ملعوب`,`${r.quizCount} quizzes played`,`${r.quizCount} cuestionarios jugados`,`${r.quizCount} questionários jogados`,`${r.quizCount} викторин сыграно`)}</span>`:''}</span></button>`).join('')}
     ${rows.length<=3?`<p class="muted" style="text-align:center;padding:14px">${L('الترتيب يكبر مع نشاط الأعضاء','Rankings grow with member activity','La clasificación crece con la actividad','O ranking cresce com a atividade','Рейтинг растёт с активностью')}</p>`:''}</div>`;
   }
   view.innerHTML=`
   <div data-lb-cid="${cid}" style="${(comm.community.themePrimaryBg||comm.community.leaderboardBg)?`background-image:linear-gradient(180deg,#120d2e66,#120d2ecc 420px),url(${comm.community.themePrimaryBg||comm.community.leaderboardBg});background-size:cover;background-position:top center`:`background:linear-gradient(180deg,${cur[3]},#2e2350 340px)`};min-height:100vh;padding-bottom:70px">
    <div class="row" style="padding:calc(12px + var(--sat)) 12px 12px"><button class="icon-btn" onclick="navBack()">‹</button>
-   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">Leaderboards</h2><span style="width:30px"></span></div>
+   <h2 class="grow" style="text-align:center;font-size:calc(16px*var(--fs,1))">${L('لوحات الصدارة','Leaderboards','Clasificaciones','Classificações','Таблицы лидеров')}</h2><span style="width:30px"></span></div>
    <div class="lb-tabs">${tabs.map(([t,l,s])=>`<button class="lb-tab ${lbTab===t?'on':''}" data-lb-tab="${t}" onclick="lbGo(${cid},'${t}')">${l}<small>${s}</small></button>`).join('')}</div>
    <p style="text-align:center;color:#ffffffcc;font-size:calc(12px*var(--fs,1));margin-top:4px">${sub}</p>
-   <div style="text-align:center"><button class="chip" onclick="openRepRules()">كيف تُحسب الدقائق والسمعة (الشعبية)؟</button></div>
+   <div style="text-align:center"><button class="chip" onclick="openRepRules()">${L('كيف تُحسب الدقائق والسمعة (الشعبية)؟','How are minutes and reputation (popularity) calculated?','¿Cómo se calculan los minutos y la reputación (popularidad)?','Como os minutos e a reputação (popularidade) são calculados?','Как считаются минуты и репутация (популярность)?')}</button></div>
    <div class="mountains"></div>
    <div class="lb-body" id="lbBody">${body}</div>
   </div>`;
@@ -19367,10 +19448,8 @@ let gameLobby=null,currentGame=null,gameMatch=null,gameComm=null;
 let __gamesChunkPromise=null;
 function loadGamesChunk(){
   if(window.__gamesChunk)return Promise.resolve(window.__gamesChunk);
-  if(!__gamesChunkPromise)__gamesChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/games.js?v=4';
-    s.onload=()=>{if(window.__gamesChunk)resolve(window.__gamesChunk);else{__gamesChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__gamesChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__gamesChunkPromise)__gamesChunkPromise=loadLazyChunk('/chunk/games.js?v=4','__gamesChunk',{retry:()=>loadGamesChunk()})
+    .catch(e=>{__gamesChunkPromise=null;throw e;});
   return __gamesChunkPromise;
 }
 async function openCommunityGames(cid){const c=await loadGamesChunk();return c.openCommunityGames(cid);}
@@ -19598,10 +19677,8 @@ let storeTab='Exclusive',storeCid=null,storeFavOnly=false;
 let __storeChunkPromise=null;
 function loadStoreChunk(){
   if(window.__storeChunk)return Promise.resolve(window.__storeChunk);
-  if(!__storeChunkPromise)__storeChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/store.js?v=13';
-    s.onload=()=>{if(window.__storeChunk)resolve(window.__storeChunk);else{__storeChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__storeChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__storeChunkPromise)__storeChunkPromise=loadLazyChunk('/chunk/store.js?v=13','__storeChunk',{retry:()=>loadStoreChunk()})
+    .catch(e=>{__storeChunkPromise=null;throw e;});
   return __storeChunkPromise;
 }
 async function renderStore(cid=null,embed=false){const c=await loadStoreChunk();return c.renderStore(cid,embed);}
@@ -19812,10 +19889,8 @@ function modulesOf(c){
 let __rcmChunkPromise=null;
 function loadRcmChunk(){
   if(window.__rcmChunk)return Promise.resolve(window.__rcmChunk);
-  if(!__rcmChunkPromise)__rcmChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/rcm.js?v=14';
-    s.onload=()=>{if(window.__rcmChunk)resolve(window.__rcmChunk);else{__rcmChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__rcmChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__rcmChunkPromise)__rcmChunkPromise=loadLazyChunk('/chunk/rcm.js?v=14','__rcmChunk',{retry:()=>loadRcmChunk()})
+    .catch(e=>{__rcmChunkPromise=null;throw e;});
   return __rcmChunkPromise;
 }
 async function openLeaderStudio(cid,tabName,nav){const c=await loadRcmChunk();return c.openLeaderStudio(cid,tabName,nav);}
@@ -19825,10 +19900,8 @@ async function openModerationTools(cid){const c=await loadRcmChunk();return c.op
 let __devChunkPromise=null;
 function loadDevChunk(){
   if(window.__devChunk)return Promise.resolve(window.__devChunk);
-  if(!__devChunkPromise)__devChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/dev.js?v=44';
-    s.onload=()=>{if(window.__devChunk)resolve(window.__devChunk);else{__devChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__devChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__devChunkPromise)__devChunkPromise=loadLazyChunk('/chunk/dev.js?v=44','__devChunk',{retry:()=>loadDevChunk()})
+    .catch(e=>{__devChunkPromise=null;throw e;});
   return __devChunkPromise;
 }
 async function openDeveloperSettings(cid){const c=await loadDevChunk();return c.openDeveloperSettings(cid);}
@@ -19967,10 +20040,8 @@ async function loadStories(force){
 let __storyChunkPromise=null;
 function loadStoryChunk(){
   if(window.__storyChunk)return Promise.resolve(window.__storyChunk);
-  if(!__storyChunkPromise)__storyChunkPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');s.src='/chunk/story.js?v=1';
-    s.onload=()=>{if(window.__storyChunk)resolve(window.__storyChunk);else{__storyChunkPromise=null;reject(new Error('chunk'))}};
-    s.onerror=()=>{__storyChunkPromise=null;reject(new Error('chunk'))};document.head.appendChild(s);});
+  if(!__storyChunkPromise)__storyChunkPromise=loadLazyChunk('/chunk/story.js?v=1','__storyChunk',{retry:()=>loadStoryChunk()})
+    .catch(e=>{__storyChunkPromise=null;throw e;});
   return __storyChunkPromise;
 }
 async function openStoryCreator(cid){const c=await loadStoryChunk();return c.openStoryCreator(cid);}
