@@ -21785,7 +21785,7 @@ bootApp().catch(()=>{if(!me)renderGuestExplore().catch(()=>renderAuth('signup'))
    viewer with progress bars, like, reply into the private DM,
    24h expiry (server), gradient ring on the profile picture. */
 window.__storyRingIds=window.__storyRingIds||new Set();
-let storyGroups=[],storyLoadedAt=0;
+let storyGroups=[],storyLoadedAt=0,storyLoadedSection='';
 /* Instagram filters from the instagram.css library (picturepan2,
    MIT — vendored namespaced in app.css as .story-igf-*): the class
    on the media cell does filter + colour overlay, exactly like the
@@ -21982,10 +21982,10 @@ function refreshStoryRings(){
 }
 async function loadStories(force){
   if(!me){window.__storyRingIds=new Set();window.__storyUserIds=new Set();storyGroups=[];return storyGroups;}
-  if(!force&&Date.now()-storyLoadedAt<60000){refreshStoryRings();return storyGroups;}
+  if(!force&&storyLoadedSection===section&&Date.now()-storyLoadedAt<60000){refreshStoryRings();return storyGroups;}
   try{
-    const d=await api('/api/stories',{fresh:true});
-    storyLoadedAt=Date.now();
+    const d=await api('/api/stories?section='+encodeURIComponent(section),{fresh:true});
+    storyLoadedAt=Date.now();storyLoadedSection=section;
     const byUser=new Map();
     for(const st of (d.stories||[])){
       const key=st.userId+':'+(st.communityId||0);
@@ -24146,7 +24146,7 @@ function refreshStoryStickers(){
 }
 async function storyStickerAct(sid,i,value){
   const d=await api(`/api/stories/${sid}/sticker`,{method:'POST',
-    body:JSON.stringify({index:i,value})});
+    body:JSON.stringify({index:i,value,section})});
   const st=currentStory();
   if(st&&st.id===sid&&d.sticker){st.stickers[i]=d.sticker;refreshStoryStickers();}
   return d;
@@ -24725,7 +24725,7 @@ async function publishStory(){
     const cap=document.getElementById('storyCaptionInput');
     if(cap)d.caption=cap.value.trim();
     await api('/api/stories',{method:'POST',body:JSON.stringify({
-      communityId:d.cid,layout:d.layout,filter:d.filter,items,
+      communityId:d.cid,section,layout:d.layout,filter:d.filter,items,
       caption:d.caption||'',muted:!!d.muted,
       music:d.music||null,mentions:d.mentions||[],
       stickers:d.stickers||[],drawStrokes:d.drawStrokes||[],
@@ -24870,7 +24870,7 @@ function renderStoryViewer(){
         if(stk)el.textContent=storyCountdownText(stk.endsAt);});
     },1000);
   bindStoryMusicAudio(st.music);
-  if(!st.archived)api(`/api/stories/${st.id}/view`,{method:'POST',body:'{}'}).catch(()=>{});
+  if(!st.archived)api(`/api/stories/${st.id}/view`,{method:'POST',body:JSON.stringify({section})}).catch(()=>{});
   if(!st.archived){st.seen=true;refreshStoryRings();}
   preloadNextStory();
   startStoryTimer(st);
@@ -25133,9 +25133,9 @@ async function storyOwnerMenuAction(action,id){
 
 async function toggleStoryLike(id){
   try{
-    const d=await api(`/api/stories/${id}/like`,{method:'POST',body:'{}'});
+    const d=await api(`/api/stories/${id}/like`,{method:'POST',body:JSON.stringify({section})});
     for(const g of storyGroups)for(const x of g.stories)
-      if(x.id===id){x.liked=d.liked;x.likes=d.likes;}
+      if(x.id===id){x.liked=d.liked;if(d.likes!=null)x.likes=d.likes;}
     const cur=currentStory();
     if(cur&&cur.id===id){
       const btn=document.getElementById('storyLikeBtn');
