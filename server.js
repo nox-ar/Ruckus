@@ -9749,12 +9749,10 @@ async function redisCmd(cmd){
   }
   if(route==='cron/tick'&&method==='GET'){
     const secret=(process.env.CRON_SECRET||'').trim();
-    /* Preferred: x-cron-secret header (or Bearer) so the secret stays
-       out of URLs/logs. The ?key= form is kept only until the external
-       cron job is reconfigured to send the header, then it goes. */
+    /* x-cron-secret header (or Bearer) only, so the secret stays
+       out of URLs/logs. The ?key= form is no longer accepted. */
     const given=String(req.headers['x-cron-secret']||'')
-      ||String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')
-      ||String(url.searchParams.get('key')||'');
+      ||String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
     const ok=!!secret&&given.length===secret.length
       &&crypto.timingSafeEqual(Buffer.from(given),Buffer.from(secret));
     if(!ok){
