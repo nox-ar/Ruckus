@@ -7205,7 +7205,7 @@ function pollOptionsHtml(p){
   const rows=(p.options||[]).map((o,i)=>{
     const pct=total?Math.round((o.votes||0)/total*100):0;
     const img=p.optionImages&&p.optionImages[i];
-    return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} onclick="event.stopPropagation();votePost(${p.id},${i})">
+    return `<button type="button" class="poll-row ${p.myChoice===i?'mine':''} ${voted?'voted':''}" ${p.pollClosed?'disabled':''} onpointerdown="pollHoldStart(event,'post',${p.id},${i})" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();votePost(${p.id},${i})}">
       <span class="poll-thumb">${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:icon('image',24)}</span>
       <span class="poll-bar"><span class="poll-fill" style="--pct:${voted?pct:100}%;width:var(--pct)"></span>${voted&&p.myChoice===i?`<span class="poll-check">${icon('check',17)}</span>`:''}<span class="poll-label" dir="auto">${esc(o.text)}</span>${voted?`<span class="poll-pct">${pct}%</span>`:''}</span>
     </button>`;
@@ -8153,6 +8153,7 @@ function postHtml(p,opts={}){
    <div class="actions">
      <button class="btn like">${p.liked?icon('heart',18):icon('heart-o',18)} ${p.likes}</button>
      <button class="btn toggleC">${icon('chat',18)} ${p.commentsCount??p.comments.length}</button>
+     ${p.type==='blog'?`<button class="btn" onclick="translatePost(${p.id})">${icon('globe',18)} ${L('ترجمة','Translate','Traducir','Traduzir','Перевести')}</button>`:''}
      ${!isRuckusOfficialUser(p.author)&&(!me||p.authorId===me.id||!p.author||p.author.donationCoinVisible!==false)?`<button class="btn post-donate" title="${me&&p.authorId===me.id?L('مجموع دعم هذا المنشور','Total support for this post'):L('ادعم كاتب هذا المنشور بالعملات','Give Props to this post author')}" aria-label="${L('دونيشن','Donate')} ${p.propsTotal||0}" onclick="postDonate(${p.id})">${icon('coins',18)} ${p.propsTotal||0}</button>`:''}
    </div>
    <div class="comments ${full?'':'hidden'}">
@@ -8449,6 +8450,10 @@ function shareTrendPost(pid){
   if(p&&p.communityId)shareShortLink('/#post/'+p.communityId+'/'+pid,title);
   else shareShortLink('/',title);
 }
+let pollHoldTimer=null,pollHoldEl=null;
+function pollHoldStart(ev,kind,id,i){ev.stopPropagation();if(ev.button!=null&&ev.button!==0)return;pollHoldEnd();const el=ev.currentTarget;pollHoldEl=el;el.classList.add('holding');try{if(ev.pointerId!=null)el.setPointerCapture(ev.pointerId);}catch(e){}
+ pollHoldTimer=setTimeout(()=>{pollHoldTimer=null;el.classList.remove('holding');pollHoldEl=null;if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){} if(kind==='post')votePost(id,i);else voteChatPoll(id,i);},800);}
+function pollHoldEnd(){if(pollHoldTimer){clearTimeout(pollHoldTimer);pollHoldTimer=null;}if(pollHoldEl){pollHoldEl.classList.remove('holding');pollHoldEl=null;}}
 async function votePost(pid,choice){
   {const p=(window._postCache||{})[pid];if(p&&previewGate(p.communityId))return;}
   try{const d=await post(`/api/posts/${pid}/vote`,{choice});if(d.post)(window._postCache=window._postCache||{})[pid]=d.post;
@@ -14285,7 +14290,7 @@ function chatPollHtml(m){
   const opts=p.options.map((o,i)=>{
     const c=p.counts[i]||0,pct=p.total?Math.round(c*100/p.total):0;
     const mine=p.myVote===i,winner=p.closed&&(p.winners||[]).includes(i);
-    return `<button type="button" class="cp-opt${mine?' mine':''}${winner?' winner':''}" ${p.closed?'disabled':''} onclick="event.stopPropagation();voteChatPoll(${m.id},${i})">
+    return `<button type="button" class="cp-opt${mine?' mine':''}${winner?' winner':''}" ${p.closed?'disabled':''} onpointerdown="pollHoldStart(event,'chat',${m.id},${i})" onpointerup="pollHoldEnd(event)" onpointerleave="pollHoldEnd(event)" onpointercancel="pollHoldEnd(event)" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault();return false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();voteChatPoll(${m.id},${i})}">
       <span class="cp-fill" style="width:${pct}%"></span>
       <span class="cp-radio">${mine?'✓':''}</span>
       <span class="cp-label" dir="auto">${esc(o)}${winner?' - '+L('الفائز','Winner','Ganador'):''}</span>
@@ -21166,9 +21171,9 @@ function profilePostCard(p,cid,opts={}){
   }
   if(p.type==='blog'){
     const summary=(p.body||(p.blogBlocks||[]).filter(b=>b.type==='text').map(b=>b.text).join(' ')).trim().slice(0,180);
-    return `<article class="pp-card pp-blog" onclick="openTrendPost(${p.id},${cid})">
+    return `<article class="pp-card pp-blog${media?'':' pp-blog-text'}" onclick="openTrendPost(${p.id},${cid})">
     ${meta}
-    <div class="pp-cover wide">${media?(media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(media.src)}" alt="" loading="lazy">`):icon('note',46)}</div>
+    ${media?`<div class="pp-cover wide">${media.video?`<video src="${esc(media.src)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(media.src)}" alt="" loading="lazy">`}</div>`:''}
     <div class="pp-title" dir="auto">${esc(title)}</div>
     ${summary?`<div class="pp-desc" dir="auto">${esc(summary)}</div>`:''}
     <div class="pp-read">${L('اقرأ المزيد','Read more','Leer más','Leia mais','Читать далее')} · ${mins===1?L('دقيقة قراءة','1 minute read','1 minuto de lectura','1 minuto de leitura','1 минута чтения'):L(mins+' دقائق قراءة',mins+' minute read',mins+' minutos de lectura',mins+' minutos de leitura',mins+' минут чтения')}</div>
