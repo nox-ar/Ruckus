@@ -5757,7 +5757,6 @@ function renderAuth(initialMode){
      <button type="button" class="btn" onclick="cancelAddAccount()">${L('رجوع','Back')}</button>
      <b>${L('إضافة حساب','Add account')}</b>
      <span class="muted">${L('حسابك الحالي يبقى محفوظًا','Your current account stays saved')}</span></div>`:''}
-   <div id="signupNoVerifyNote" style="margin:16px 12px 4px;padding:16px 18px;border-radius:8px;background:linear-gradient(135deg,#14532d,#166534);border:2px solid #4ade80;color:#fff;font-size:calc(19px*var(--fs,1));font-weight:900;text-align:center;line-height:1.7;box-shadow:0 8px 28px #22c55e44">${L('ملاحظة: التسجيل حاليًا بدون توثيق للجميع — جرّب التطبيق بدون أي خوف.','Note: Sign-up is currently open to everyone with no verification — try the app with no worries.','Nota: el registro está abierto para todos sin verificación: prueba la app sin miedo.')}</div>
    <div style="display:flex;justify-content:center;margin-top:16px">${languageSwitcherHtml('app')}</div>
    <div style="text-align:center;margin:26px 0 18px"><div class="logo-ring" style="margin:0 auto;width:92px;height:92px"><span style="font-size:calc(52px*var(--fs,1))">S</span></div>
    <h1 style="font-size:calc(22px*var(--fs,1));margin-top:10px">Ruckus</h1><p class="muted">${t('tagline')}</p></div>
