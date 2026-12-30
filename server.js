@@ -14527,7 +14527,7 @@ async function redisCmd(cmd){
       if(body.roleBadgeVisible!==undefined){
         // Cosmetic only: hiding the chip never changes the role or its powers,
         // and only an admin (agent/leader/curator) has a chip to hide.
-        if(!isMod(me.id,c.id))return send(res,403,{error:'إظهار شارة الدور للإدارة فقط'});
+        if(!isMod(me.id,c.id)&&!coordinatorLabel(myM)&&!me.supportTeam)return send(res,403,{error:'إظهار شارة الدور للي عندهم دور فقط'});
         local.roleBadgeVisible=!!body.roleBadgeVisible;
       }
       if(body.globalProfile!==undefined||body.name!==undefined||body.username!==undefined||body.visibility!==undefined)
