@@ -1629,7 +1629,7 @@ html[data-appearance="light"] .support-ticket{background:#fff;border-color:#e3e5
 html[data-appearance="light"] .support-reply{background:#f4f5fb}
 html[data-appearance="light"] .support-note{color:#6b6b85}.sheet.mod-ws-sheet{background:#fff;color:#111;border-radius:8px;padding:18px 20px calc(16px + env(safe-area-inset-bottom));text-align:start;max-height:92dvh;overflow:auto}.mod-ws-x{font-size:calc(26px*var(--fs,1));color:#888;background:none;border:0;padding:2px 6px;cursor:pointer}.mod-ws-to{font-weight:900;margin:8px 0}.mod-ws-member{display:flex;align-items:center;gap:10px;font-weight:800}.mod-strikes{display:inline-block;margin-top:10px;background:#00c853;color:#fff;font-weight:800;border-radius:7px;padding:5px 12px}.mod-strikes.amber{background:#f59e0b}.mod-strikes.red{background:#e5484d}.mod-ws-h{font-weight:900;font-size:calc(18px*var(--fs,1));margin:20px 0 10px}.mod-recent{padding:7px 0}.mod-recent small{color:#888;display:block;margin-top:2px}.mod-type{width:100%;text-align:start;background:#fff;border:1.5px solid #e3e3e3;border-radius:8px;padding:16px;margin:8px 0;cursor:pointer;color:#111}.mod-type b{font-size:calc(19px*var(--fs,1));display:block}.mod-type span{color:#888}.mod-badge{display:inline-block;color:#fff;font-weight:800;border-radius:7px;padding:6px 14px;margin-top:14px}.mod-badge.warning{background:#ff8a00}.mod-badge.strike{background:#ff5a5a}.mod-templates{display:flex;flex-wrap:wrap;gap:8px}.mod-template{border:1.5px solid #ccc;background:#fff;color:#555;border-radius:8px;padding:9px 15px;font-weight:700;cursor:pointer}.mod-template.sel{background:#3d3d3d;color:#fff;border-color:#3d3d3d}.mod-ws-text{width:100%;box-sizing:border-box;border:1.5px solid #e3e3e3;border-radius:8px;padding:14px;margin-top:14px;font:inherit;color:#111;background:#fff;resize:vertical}.mod-mute-slider{width:100%;accent-color:#00c853}.mod-mute-labels{display:flex;justify-content:space-between;color:#333;font-weight:700}[dir=rtl] .mod-mute-labels{flex-direction:row-reverse}.mod-ws-foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}.mod-ws-back{background:none;border:0;font-size:calc(17px*var(--fs,1));color:#333;cursor:pointer}.mod-ws-send{background:none;border:0;font-size:calc(17px*var(--fs,1));font-weight:900;color:#00b36b;cursor:pointer}.mod-ws-send:disabled{opacity:.45}.profile-menu-note{padding:17px 22px;color:#555;line-height:1.8}.sheet.mod-ban-sheet{background:#fff;color:#111;border-radius:8px;padding:0 0 calc(6px + env(safe-area-inset-bottom));text-align:center;max-height:92dvh;overflow:auto;margin-bottom:12px;width:calc(100% - 24px)}.mod-ban-title{font-weight:900;font-size:calc(22px*var(--fs,1));padding:26px 22px 10px}.mod-ban-text{color:#7d8aa0;font-size:calc(17px*var(--fs,1));line-height:1.55;padding:0 30px 22px}.mod-ban-row{width:100%;display:block;background:#fff;border:0;border-top:1px solid #e6e6e6;padding:19px 18px;font-size:calc(18px*var(--fs,1));font-weight:700;cursor:pointer}.mod-ban-row.orange{color:#f59e0b}.mod-ban-row.danger{color:#e11d1d}.mod-ban-row.cancel{color:#b5b5b5}.mod-ban-reason{padding:20px 20px 8px;text-align:start}.mod-ban-reason .mod-ws-member{justify-content:flex-start}.mod-ban-confirm{width:100%;background:#e11d1d;color:#fff;border:0;border-radius:8px;padding:16px;font-size:calc(17px*var(--fs,1));font-weight:900;cursor:pointer;margin-top:18px}.mod-ban-confirm:disabled{opacity:.45}.mod-hide-check{display:flex;align-items:center;gap:12px;border:1.5px solid #e3e3e3;border-radius:8px;padding:15px 16px;margin:9px 0;font-weight:800;font-size:calc(16px*var(--fs,1));cursor:pointer;color:#111}.mod-hide-check input{width:22px;height:22px;accent-color:#e11d1d;flex:none}.banned-profile{background:#0d0a2e;color:#fff;margin:-12px -12px 0}
 .banned-profile-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#0d0a2e}
-.banned-profile-bar button{background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer;padding:2px 8px}
+.banned-profile-bar button{background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer;padding:2px 8px;display:flex;align-items:center;justify-content:center;min-width:40px;min-height:40px}
 .banned-profile-bar .bp-menu{font-size:20px;letter-spacing:2px}
 .banned-profile-banner{background:#e4002b;color:#fff;text-align:center;font-weight:800;font-size:calc(17px*var(--fs,1));line-height:1.5;padding:16px 22px}
 .banned-profile-main{background:linear-gradient(180deg,#14103a,#0d0a2e);text-align:center;padding:56px 20px 34px}
@@ -9095,8 +9095,44 @@ html[data-appearance="light"] .profile-visitors-btn,
 html[data-app-theme] .profile2-back,html[data-app-theme] .profile2-menu{
   background:transparent!important;border:none!important;box-shadow:none!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.profile2-back{width:40px;height:40px;font-size:calc(36px*var(--fs,1));text-shadow:0 1px 6px #0009}
+.profile2-back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;padding:0;filter:drop-shadow(0 1px 4px #0009)}
 .profile2-menu{width:40px;height:40px;font-size:calc(21px*var(--fs,1));letter-spacing:3px;text-shadow:0 1px 6px #0009}
 .profile-visitors-btn{width:40px;height:40px;filter:drop-shadow(0 1px 4px #0009)}
-html[data-appearance="light"] .profile2-back,html[data-appearance="light"] .profile2-menu{text-shadow:none}
+html[data-appearance="light"] .profile2-back{filter:none}html[data-appearance="light"] .profile2-menu{text-shadow:none}
 html[data-appearance="light"] .profile-visitors-btn{filter:none}
+
+/* Noura white menus everywhere (owner 2026-12-30): grouped option
+   menus (community/composer/message/role/profile/post/live-pick)
+   convert via decorateNouraMenu; chat-list long-press menu carries
+   the same template outside the sheet. Old iOS-blue label rules for
+   the pre-conversion classes must not recolor converted rows. */
+html .sheet.noura-menu .nm-row,html .chat-list-menu.noura-menu .nm-row{color:#14172e!important;background:transparent!important}
+html .sheet.noura-menu .nm-row.danger,html .chat-list-menu.noura-menu .nm-row.danger{color:#c81e1e!important}
+html .sheet.noura-menu .nm-cancel,html .chat-list-menu.noura-menu .nm-cancel{background:#f1f3fa!important;color:#3d4463!important}
+.chat-list-menu-wrap{padding:0;gap:0}
+.chat-list-menu.noura-menu{width:100%;max-width:480px;margin:0 auto;background:#ffffff;color:#14172e;border-radius:28px 28px 0 0;padding:8px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px rgba(4,6,20,.45);color-scheme:light;text-align:start;box-sizing:border-box}
+.chat-list-menu.noura-menu .nm-handle{width:44px;height:5px;border-radius:99px;background:#d5d9ea;margin:2px auto 8px}
+.chat-list-menu.noura-menu .nm-head{display:flex;align-items:center;gap:8px}
+.chat-list-menu.noura-menu .nm-head-sp{width:32px;flex:none}
+.chat-list-menu.noura-menu .nm-head h3{flex:1;min-width:0;text-align:center;font-size:calc(15px*var(--fs,1));font-weight:900;color:#14172e;margin:0}
+.chat-list-menu.noura-menu .nm-x{width:32px;height:32px;flex:none;border-radius:50%;background:#f1f3fa;border:1px solid #e6e9f5;color:#4b5270;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.chat-list-menu.noura-menu .nm-x svg{width:16px;height:16px}
+.chat-list-menu.noura-menu .nm-group{background:#f5f6fc;border:1px solid #e6e9f5;border-radius:20px;overflow:hidden;margin-top:12px}
+.chat-list-menu.noura-menu .nm-row{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:7px 12px;border:0;border-bottom:1px solid #e6e9f5;font:inherit;font-weight:700;font-size:calc(13.5px*var(--fs,1));text-align:start;cursor:pointer}
+.chat-list-menu.noura-menu .nm-group .nm-row:last-child{border-bottom:0}
+.chat-list-menu.noura-menu .nm-row:active{background:#eef0f9!important}
+.chat-list-menu.noura-menu .nm-ic{width:34px;height:34px;flex:none;border-radius:11px;background:color-mix(in srgb,var(--at-primary,#7c3aed) 12%,#fff);border:1px solid color-mix(in srgb,var(--at-primary,#7c3aed) 24%,#fff);color:var(--at-primary,#7c3aed);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.chat-list-menu.noura-menu .nm-row.danger .nm-ic{background:#fff1f2;border-color:#fecdd3;color:#c81e1e}
+.chat-list-menu.noura-menu .nm-ic svg{width:17px;height:17px;flex:none}
+.chat-list-menu.noura-menu .nm-label{flex:1;min-width:0}
+.chat-list-menu.noura-menu .nm-chev{color:#9aa1bc;display:flex;flex:none}
+.chat-list-menu.noura-menu .nm-chev svg{width:15px;height:15px}
+html[dir="rtl"] .chat-list-menu.noura-menu .nm-chev{transform:scaleX(-1)}
+.chat-list-menu.noura-menu .nm-cancel{margin-top:10px;border:1px solid #e6e9f5;border-radius:16px}
+.chat-list-menu.noura-menu .nm-cancel .nm-ic{background:#fff;border-color:#e6e9f5;color:#646b88}
+/* Visitors eye: pure white + dark outline shadow so it stays clear
+   on a blue cover (owner 2026-12-30), every theme/appearance. */
+html .profile-visitors-btn,html .profile-visitors-btn.gp{color:#ffffff!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85)) drop-shadow(0 0 6px rgba(0,0,0,.45))}
+html .profile-visitors-btn .ui-icon{color:#ffffff!important;width:26px;height:26px;stroke-width:2.6}
+.sheet.noura-menu .nm-ic>*{max-width:100%;max-height:100%}
+.sheet.noura-menu .nm-ic .avatar{width:34px!important;height:34px!important}

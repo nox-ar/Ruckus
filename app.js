@@ -3309,41 +3309,61 @@ let sheetGen=0;
 function sheetGenSame(gen){return gen===sheetGen;}
 function sheetGenAlive(gen){return gen===sheetGen&&$('#sheetWrap').classList.contains('open');}
 
-/* Noura white-menu template (owner 2026-12-30): every option sheet
-   becomes a clean white sheet — drag handle, centered title, X close,
-   one light rounded group card whose rows carry the icon in a small
-   tinted square plus a chevron, and cancel at the bottom with an X.
-   Sheets with forms/custom bodies keep their own layout. */
+/* Noura white-menu template (owner 2026-12-30): EVERY option menu
+   shaped like a list of choices becomes a clean white sheet — drag
+   handle, centered title, X close, one light rounded group card whose
+   rows carry the icon in a small tinted square plus a chevron, and
+   cancel at the bottom with an X. Covers direct .sheet-item sheets
+   and the grouped menus (community, composer +, message, role
+   actions, profile/moderation, post-menu fallback, live chat pick,
+   feature duration, account switch). Sheets with forms/custom bodies
+   (inputs, grids, lists of people, editors) keep their own layout. */
 function decorateNouraMenu(sh){
-  const skip=['rkp-sub','props-sheet','live-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','comm-menu-sheet','role-action-sheet','composer-plus-sheet','gsearch-sheet','msg-menu-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet'];
+  const skip=['props-sheet','titles-sheet','boost-warn-sheet','online-now-sheet','gsearch-sheet','guest-register-sheet','notif-sheet','screen-sheet','ps-sheet','frame-preview-sheet','rkp-sheet','cw-sheet'];
   if(skip.some(c=>sh.classList.contains(c)))return;
-  const kids=[...sh.children];
-  const items=kids.filter(e=>e.classList&&e.classList.contains('sheet-item'));
-  if(items.length<2)return;
   if(sh.querySelector('input,textarea,select'))return;
-  const extras=kids.filter(e=>e!==items[0]&&!items.includes(e)&&e.tagName!=='H3');
-  if(extras.some(e=>e.querySelector&&e.querySelector('.sheet-item,input,textarea,select')))return;
-  const titleEl=kids.find(e=>e.tagName==='H3');
+  const ROW='.sheet-item,.comm-menu-row,.cp-action,.role-action-row,.profile-menu-row,.feature-day-btn,.post-menu-row,button.mrow';
+  const CANCEL='.comm-menu-cancel,.cp-cancel,.msg-menu-cancel,.feature-cancel-btn';
+  let rows=[...sh.querySelectorAll(ROW)];
+  if(!rows.length)return;
+  /* rows must be direct children or sit in a plain group wrapper */
+  const wrapOf=e=>e.parentElement===sh?null:e.parentElement;
+  if(rows.some(e=>{const w=wrapOf(e);return w&&(w.parentElement!==sh||[...w.children].some(c=>!c.matches(ROW)));}))return;
+  const isCancelText=e=>/^(إلغاء|إغلاق|رجوع|Cancel|Close|Back|Cancelar|Cerrar|Atrás|Fechar|Voltar|Отмена|Закрыть|Назад)$/i.test(e.textContent.trim());
+  let cancel=[...sh.children].find(e=>e.matches&&e.matches(CANCEL))||null;
+  if(!cancel&&rows.length>1&&isCancelText(rows[rows.length-1]))cancel=rows.pop();
+  if(!rows.length)return;
+  if(rows.length<2&&!cancel&&isCancelText(rows[0]))return;
+  const titleEl=[...sh.children].find(e=>e.tagName==='H3'||e.classList.contains('profile-menu-head')||e.classList.contains('acct-head')||e.classList.contains('feature-days-q'))
+    ||sh.querySelector(':scope > .ls-head h3,:scope > .sheet-head b');
   const title=titleEl?titleEl.textContent.trim():'';
-  const isCancel=e=>{
-    const t=e.textContent.trim();
-    return /^(إلغاء|إغلاق|رجوع|Cancel|Close|Back|Cancelar|Cerrar|Atrás|Fechar|Voltar|Отмена|Закрыть|Назад)$/i.test(t)
-      ||(e.getAttribute('onclick')||'').trim()==='closeSheet()';
-  };
-  let cancel=null;
-  if(items.length>2&&isCancel(items[items.length-1]))cancel=items.pop();
+  const used=new Set([...rows,...(cancel?[cancel]:[])]);
+  const extras=[...sh.children].filter(e=>{
+    if(used.has(e)||e===titleEl)return false;
+    if(e.querySelector&&e.querySelector(ROW+','+CANCEL))return false; /* group wrappers */
+    if(e.classList.contains('ls-head')||e.classList.contains('ls-handle')||e.classList.contains('post-menu-grab')||e.classList.contains('sheet-head'))return false;
+    return true;
+  });
+  if(extras.some(e=>!e.classList.contains('rx-bar')&&e.querySelector&&e.querySelector('button,input,textarea,select')))return;
   const prep=(btn,isCancelRow)=>{
     btn.classList.add('nm-row');
-    if(/e5484d|c81e1e/i.test(btn.getAttribute('style')||'')){btn.classList.add('danger');btn.removeAttribute('style');}
-    const nodes=[...btn.childNodes];
+    if(btn.classList.contains('danger')||/e5484d|c81e1e/i.test(btn.getAttribute('style')||''))btn.classList.add('danger');
+    if(/e5484d|c81e1e/i.test(btn.getAttribute('style')||''))btn.removeAttribute('style');
     const label=document.createElement('span');label.className='nm-label';
-    let ic=null;
-    nodes.forEach(n=>{
+    let ic=null,icBg='';
+    [...btn.childNodes].forEach(n=>{
+      if(n.nodeType===1&&n.classList&&(n.classList.contains('gp-menu-chev')||n.classList.contains('pm-chev')||n.classList.contains('studio-chev')))return;
+      if(n.nodeType===1&&n.tagName==='svg'&&n.dataset&&n.dataset.iconName==='chev')return;
       if(!ic&&n.nodeType===1&&(n.tagName==='svg'||n.tagName==='IMG')){ic=n;return;}
+      if(!ic&&n.nodeType===1&&n.classList&&(n.classList.contains('gp-menu-ic')||n.classList.contains('pm-ic')||n.classList.contains('acct-add-ic'))){
+        ic=n.querySelector('svg,img')||n;icBg=n.style&&n.style.background?n.style.background:'';return;
+      }
+      if(!ic&&n.nodeType===1&&!n.textContent.trim()&&n.querySelector&&n.querySelector('svg,img')){ic=n;return;}
       label.appendChild(n);
     });
     btn.textContent='';
     const box=document.createElement('span');box.className='nm-ic';
+    if(icBg)box.style.background=icBg;
     if(isCancelRow)box.innerHTML=icon('x',16);
     else if(ic)box.appendChild(ic);
     else box.innerHTML=icon('chev',16);
@@ -3359,10 +3379,10 @@ function decorateNouraMenu(sh){
   head.innerHTML=`<span class="nm-head-sp"></span><h3></h3><button type="button" class="nm-x" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}" onclick="closeSheet()">${icon('x',16)}</button>`;
   head.querySelector('h3').textContent=title;
   frag.appendChild(head);
-  const group=document.createElement('div');group.className='nm-group';
-  items.forEach(b=>group.appendChild(prep(b,false)));
-  frag.appendChild(group);
   extras.forEach(e=>{e.classList.add('nm-extra');frag.appendChild(e);});
+  const group=document.createElement('div');group.className='nm-group';
+  rows.forEach(b=>group.appendChild(prep(b,false)));
+  frag.appendChild(group);
   if(cancel){cancel.classList.add('nm-cancel');frag.appendChild(prep(cancel,true));}
   sh.textContent='';sh.appendChild(frag);sh.classList.add('noura-menu');
 }
@@ -11243,11 +11263,17 @@ function openChatListMenu(row){
   closeChatListMenu();
   const kind=row.dataset.chatKind,id=+row.dataset.chatId,cid=+row.dataset.communityId||null,pinned=row.dataset.pinned==='1';
   const wrap=document.createElement('div');wrap.id='chatListMenuWrap';wrap.className='chat-list-menu-wrap';
-  wrap.innerHTML=`<div class="chat-list-menu" role="menu">
-    <button type="button" data-chat-list-action="read">${L('مقروء','Read','Leído')}</button>
-    <button type="button" data-chat-list-action="pin">${pinned?L('إلغاء التثبيت','Unpin','Desfijar'):L('تثبيت','Pin','Fijar')}</button>
-    <button type="button" data-chat-list-action="delete">${L('حذف','Delete','Eliminar')}</button>
-  </div><button type="button" class="chat-list-menu-cancel" data-chat-list-action="cancel">${L('إلغاء','Cancel','Cancelar')}</button>`;
+  const nmRow=(action,ic,label,danger)=>`<button type="button" class="nm-row${danger?' danger':''}" data-chat-list-action="${action}"><span class="nm-ic">${icon(ic,16)}</span><span class="nm-label">${label}</span><span class="nm-chev">${icon('chev',15)}</span></button>`;
+  wrap.innerHTML=`<div class="chat-list-menu noura-menu" role="menu">
+    <div class="nm-handle"></div>
+    <div class="nm-head"><span class="nm-head-sp"></span><h3></h3><button type="button" class="nm-x" data-chat-list-action="cancel" aria-label="${L('إغلاق','Close','Cerrar','Fechar','Закрыть')}">${icon('x',16)}</button></div>
+    <div class="nm-group">
+    ${nmRow('read','check',L('مقروء','Read','Leído'))}
+    ${nmRow('pin','pin',pinned?L('إلغاء التثبيت','Unpin','Desfijar'):L('تثبيت','Pin','Fijar'))}
+    ${nmRow('delete','trash',L('حذف','Delete','Eliminar'),true)}
+    </div>
+    <button type="button" class="nm-row nm-cancel" data-chat-list-action="cancel"><span class="nm-ic">${icon('x',16)}</span><span class="nm-label">${L('إلغاء','Cancel','Cancelar')}</span></button>
+  </div>`;
   wrap.addEventListener('click',e=>{
     const btn=e.target.closest('[data-chat-list-action]');
     if(!btn){if(e.target===wrap)closeChatListMenu();return;}
@@ -15817,7 +15843,7 @@ function profile2Top({back,isMe,visibility,online,menu,otherMenu,visibilityActio
   const invisible=visibility==='invisible';
   return `<div class="profile2-top${official?' profile2-official':''}" style="${coverStyle}">
     <div class="profile2-bar">
-      <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">‹</button>
+      <button class="profile2-back" aria-label="${L('رجوع','Back')}" onclick="${back}">${icon('back',24)}</button>
       ${isMe?`<button type="button" data-visibility-toggle class="profile2-status ${online&&!invisible?'on':''}" title="${L('حالة ظهورك — اضغط للتبديل','Your visibility — tap to toggle')}" aria-label="${L('تبديل حالة الظهور','Toggle visibility')}" onclick="${visibilityAction}"><i></i>${invisible?L('غير مرئي','Invisible'):L('مرئي','Visible')}</button>
       <button class="profile2-menu" aria-label="${L('خيارات','Options')}" onclick="${menu}">•••</button>`
       :`${!online&&lastSeenAt?`<span class="profile2-status"><i></i>${lastSeenLabel(lastSeenAt)}</span>`:online?`<span class="profile2-status on"><i></i>${L('متصل الآن','Online now')}</span>`:''}`+(otherMenu?`<button type="button" class="profile2-menu other" data-profile-other-menu aria-label="${L('خيارات العضو','Member options')}" onclick="${otherMenu}">•••</button>`:'')}
@@ -18824,7 +18850,7 @@ async function openMemberProfile(cid,uid,opts={}){
   const viewerIsMod=['agent','leader','curator'].includes(c.role);
   if(m.status==='banned'&&!isMe&&!viewerIsMod){
     view.innerHTML=`<div class="banned-profile" data-banned-profile>
-      <div class="banned-profile-bar"><button aria-label="${L('رجوع','Back')}" onclick="navBack()">‹</button><button class="bp-menu" aria-label="${L('خيارات العضو','Member options')}" onclick="profileOtherMenu(${cid},${uid})">•••</button></div>
+      <div class="banned-profile-bar"><button aria-label="${L('رجوع','Back')}" onclick="navBack()">${icon('back',24)}</button><button class="bp-menu" aria-label="${L('خيارات العضو','Member options')}" onclick="profileOtherMenu(${cid},${uid})">•••</button></div>
       <div class="banned-profile-banner">${L('هذا العضو محظور لأنه خالف الإرشادات','This member is banned because they violated the guidelines')}</div>
       <div class="banned-profile-main">
         <div class="banned-profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6z"/></svg></div>
