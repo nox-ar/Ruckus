@@ -6243,6 +6243,14 @@ function notifTextLocalize(text){
 }
 function systemMsgText(m){
   const body=String((m&&m.body)||'');let mm;
+  if(m&&typeof m.systemKind==='string'&&m.systemKind.startsWith('live-')){
+    const nm=m.systemActorName||m.systemTargetName||body.replace(/ (?:بدأ غرفة مشاهدة|بدأ لايف صوتي|بدأ بثًا مباشرًا)$/,'');
+    if(m.systemKind==='live-screen')
+      return nm+L(' بدأ غرفة مشاهدة',' started a watch room',' inició una sala de visualización',' iniciou uma sala de exibição',' открыл(а) комнату просмотра');
+    if(m.systemKind==='live-video')
+      return nm+L(' بدأ بثًا مباشرًا',' started a live stream',' inició una transmisión en vivo',' iniciou uma transmissão ao vivo',' начал(а) прямую трансляцию');
+    return nm+L(' بدأ لايف صوتي',' started a voice live',' inició un directo de voz',' iniciou uma live de voz',' начал(а) голосовой эфир');
+  }
   if((mm=body.match(/^(.+) انضم إلى الغرفة$/)))
     return mm[1]+L(' انضم إلى الغرفة',' joined the room',' se unió a la sala',' entrou na sala',' вошёл(ла) в комнату');
   if((mm=body.match(/^(.+) طُرد من الغرفة$/))||(mm=body.match(/^(.+) has left$/)))
@@ -13471,7 +13479,7 @@ function msgRow(m,roomId=null,cid=null,opts={}){
   if(m.type==='system'){
     /* Join/kick/leave notices carry no host crown (owner request
        2026-12-22); legacy rows without systemKind match by body. */
-    const noCrown=['join','kick','leave'].includes(m.systemKind)
+    const noCrown=['join','kick','leave'].includes(m.systemKind)||String(m.systemKind||'').startsWith('live-')
       ||/انضم إلى الغرفة$|طُرد من الغرفة|^لقد غادر .* الدردشة$/.test(m.body||'');
     return '<div class="chat-system-row" id="msg-'+m.id+'" data-msg-id="'+m.id+'"><span class="chat-system-msg">'
       +(noCrown?'':icon('crown',16))+'<span dir="auto">'+esc(systemMsgText(m))+'</span></span></div>';
