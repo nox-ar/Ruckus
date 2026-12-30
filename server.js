@@ -3124,7 +3124,7 @@ function scrubStoredImages(node,depth=0){
 }
 const AUDIO_DATA_RE=/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|x-m4a|aac|webm);base64,([A-Za-z0-9+/=]+)$/;
 const MAX_PROFILE_AUDIO_BYTES=1250000;
-function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'?u.toString():'';}catch(e){return '';}}
+function safeHttpsUrl(v,max=600){const x=clean(v,max);try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?u.toString():'';}catch(e){return '';}}
 function sanitizeProfileSong(input){
   if(input===null||input===undefined||input==='')return {song:null};
   if(!input||typeof input!=='object'||Array.isArray(input))return {error:'بيانات الأغنية غير صالحة'};
@@ -4776,16 +4776,18 @@ function communityActivityFresh(c){
   const members=state.memberships.filter(m=>m.communityId===cid&&isActiveMembership(m));
   score+=Math.log2(members.length+1)*8;
   score+=members.filter(m=>presenceOnlineInCommunity(userById(m.userId),null,cid)).length*4;
+  const postCommunity=new Map(state.posts.map(x=>[x.id,x.communityId]));
+  const roomCommunity=new Map(state.rooms.map(x=>[x.id,x.communityId]));
   state.posts.filter(p=>p.communityId===cid&&!p.hidden).forEach(p=>add(p.createdAt,p.authorId,6));
-  state.comments.filter(cm=>{const p=state.posts.find(x=>x.id===cm.postId);return p&&p.communityId===cid;}).forEach(cm=>add(cm.createdAt,cm.authorId,2));
-  state.likes.filter(l=>{const p=state.posts.find(x=>x.id===l.postId);return p&&p.communityId===cid;}).forEach(l=>add(l.createdAt,l.userId,1));
-  state.messages.filter(m=>{const r=state.rooms.find(x=>x.id===m.roomId);return r&&r.communityId===cid&&!m.hidden;}).forEach(m=>add(m.createdAt,m.authorId,.7));
+  state.comments.filter(cm=>postCommunity.get(cm.postId)===cid).forEach(cm=>add(cm.createdAt,cm.authorId,2));
+  state.likes.filter(l=>postCommunity.get(l.postId)===cid).forEach(l=>add(l.createdAt,l.userId,1));
+  state.messages.filter(m=>roomCommunity.get(m.roomId)===cid&&!m.hidden).forEach(m=>add(m.createdAt,m.authorId,.7));
   members.forEach(m=>(m.checkins||[]).forEach(d=>add(new Date(d+'T12:00:00Z').getTime(),m.userId,2)));
   state.live.filter(l=>l.communityId===cid).forEach(l=>add(l.createdAt,l.hostId,8));
   (c.boostEvents||[]).forEach(t=>{if(t>=since)score+=Math.min(10,3*decayWeight(t,48));});
   score+=Math.min(40,actors.size*4); // diversity: one person cannot carry a community
   const recentPosts7=state.posts.filter(p=>p.communityId===cid&&!p.hidden&&p.createdAt>=since).length;
-  const recentMessages7=state.messages.filter(m=>{const r=state.rooms.find(x=>x.id===m.roomId);return r&&r.communityId===cid&&!m.hidden&&m.createdAt>=since;}).length;
+  const recentMessages7=state.messages.filter(m=>roomCommunity.get(m.roomId)===cid&&!m.hidden&&m.createdAt>=since).length;
   const recentCheckins7=members.reduce((sum,m)=>sum+(m.checkins||[]).filter(d=>new Date(d+'T12:00:00Z').getTime()>=since).length,0);
   // activityScore is an internal ranking signal only and is not exposed in community views.
   // A member's reputation (REP) is the member-level score.
@@ -4887,8 +4889,17 @@ function visibleFollowEdges(uid,meId,kind,cid=null){
   return edges.sort((a,b)=>b.createdAt-a.createdAt||b.userId-a.userId);
 }
 function followCounts(u,meId,cid=null){
-  return {followers:visibleFollowEdges(u.id,meId,'followers',cid).length,
-    following:visibleFollowEdges(u.id,meId,'following',cid).length};
+  if(meId&&meId!==u.id&&eitherBlocked(meId,u.id))return {followers:0,following:0};
+  const userIds=new Set(state.users.map(x=>x.id));
+  const seenF=new Set(),seenG=new Set();let followers=0,following=0;
+  for(const f of state.follows){
+    if(!followInScope(f,cid))continue;
+    if(f.toId===u.id&&f.fromId!==u.id&&!seenF.has(f.fromId)&&userIds.has(f.fromId)
+      &&!eitherBlocked(u.id,f.fromId)&&!(meId&&eitherBlocked(meId,f.fromId))){seenF.add(f.fromId);followers++;}
+    if(f.fromId===u.id&&f.toId!==u.id&&!seenG.has(f.toId)&&userIds.has(f.toId)
+      &&!eitherBlocked(u.id,f.toId)&&!(meId&&eitherBlocked(meId,f.toId))){seenG.add(f.toId);following++;}
+  }
+  return {followers,following};
 }
 // Slim account view for follow lists: identity + presence dot only.
 // Never carries coins, visibility, lastSeen, email, bio or gallery.
@@ -4977,9 +4988,9 @@ function profileVisitorsView(me,cid=null){
 }
 function publicUser(u,meId,cid=null){
   if(!u) return null;
-  const fc=followCounts(u,meId,cid);
-  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),noLevel:isRuckusOfficial(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coordinatorLabelsFor(u.id,cid),coordinator:coordinatorLabelsFor(u.id,cid)[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id,cid):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,profileSetupPending:meId===u.id?emailGateOpen(u)&&!!u.profileSetupPending&&!((u.globalProfile&&u.globalProfile.avatar)||u.avatar):undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isSiteOwner:meId===u.id&&isCoinOwner(u)?true:undefined,seenAnnouncementId:meId===u.id?(+u.seenAnnouncementId||0):undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
-    reputation:state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).reduce((sum,m)=>sum+(m.rep||0),0),level:isRuckusOfficial(u)?null:Math.max(1,...state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m)).map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
+  const fc=followCounts(u,meId,cid);const coord=coordinatorLabelsFor(u.id,cid);const myMems=state.memberships.filter(m=>m.userId===u.id&&isActiveMembership(m));
+  return {id:u.id,name:u.isAiBot?aiBotNameFor(meId):u.name,username:u.username,officialAccount:hasGoldCheck(u),noLevel:isRuckusOfficial(u),blueCheck:hasBlueCheck(u),appBadge:!!u.appBadge,appBadgePink:!!u.appBadgePink,supportTeam:!!u.supportTeam,banned:!!u.banned,coordinators:coord,coordinator:coord[0]||'',email:meId===u.id?u.email:undefined,bio:u.bio||'',color:u.color,accent:u.accent,avatar:u.isAiBot?aiBotAvatarFor(meId,u.avatar):u.avatar,cover:u.cover,bg:u.bg,note:u.note,frame:visibleFrame(u,u.frame),nameStyle:u.nameStyle,bubble:(u.bubble==='bubble-plus'&&!isPlus(u))?'':(u.bubble||''),effect:u.effect||'',plus:isPlus(u),plusLogoVisible:u.plusLogoVisible!==false,plusSince:+u.plusSince||0,plusUntil:meId===u.id?(+u.plusUntil||0):undefined,blockedByMe:meId?hasBlocked(meId,u.id):false,title:u.title,music:u.music,visibility:meId===u.id?u.visibility:undefined,profileVisitVisible:meId===u.id?u.profileVisitVisible!==false:undefined,visitorsToday:meId===u.id&&u.profileVisitVisible!==false?profileVisitorsToday(u.id,cid):undefined,language:meId===u.id?(u.language||'ar'):undefined,section:meId===u.id?userSection(u):undefined,appSettings:meId===u.id?sanitizeAppSettings(u.appSettings):undefined,pinEnabled:meId===u.id?!!(u.pinSalt&&u.pinHash):undefined,coins:meId===u.id?u.coins:undefined,emailVerified:meId===u.id?emailGateOpen(u):undefined,welcomeGiftPending:meId===u.id?emailGateOpen(u)&&!!u.welcomeGiftPending&&!u.welcomeGiftClaimedAt:undefined,assistantPending:meId===u.id?emailGateOpen(u)&&!!u.assistantPending&&!u.assistantSeenAt:undefined,interests:meId===u.id?(u.interests||[]):undefined,interestsPending:meId===u.id?emailGateOpen(u)&&!!u.interestsPending&&!u.interestsSeenAt:undefined,profileSetupPending:meId===u.id?emailGateOpen(u)&&!!u.profileSetupPending&&!((u.globalProfile&&u.globalProfile.avatar)||u.avatar):undefined,isDeveloper:meId===u.id&&isDeveloperAccount(u)?true:undefined,isSiteOwner:meId===u.id&&isCoinOwner(u)?true:undefined,seenAnnouncementId:meId===u.id?(+u.seenAnnouncementId||0):undefined,pendingLevelUps:meId===u.id?(u.pendingLevelUps||[]).map(x=>({communityId:x.communityId,level:x.level,communityName:(state.communities.find(c=>c.id===x.communityId)||{}).name||''})):undefined,pendingPeakParties:meId===u.id?peakPendingView(u):undefined,isTestBot:!!u.isTestBot,isAiBot:!!u.isAiBot,aiBotName:meId===u.id?(u.aiBotName||''):undefined,aiBotAvatar:meId===u.id?(u.aiBotAvatar||''):undefined,globalProfile:meId===u.id?globalProfileView(u,meId):undefined,owned:meId===u.id?u.owned:undefined,badges:u.badges,gallery:u.gallery,tint:u.tint,createdAt:u.createdAt,lastSeen:meId===u.id?u.lastSeen:undefined,online:presenceOnline(u,meId),
+    reputation:myMems.reduce((sum,m)=>sum+(m.rep||0),0),level:isRuckusOfficial(u)?null:Math.max(1,...myMems.map(m=>levelOf(m.rep||0))),followers:fc.followers,following:fc.following,
     isFollowing:meId&&!eitherBlocked(meId,u.id)?state.follows.some(f=>f.fromId===meId&&f.toId===u.id&&followInScope(f,cid)):false,isFollower:meId&&!eitherBlocked(meId,u.id)?state.follows.some(f=>f.fromId===u.id&&f.toId===meId&&followInScope(f,cid)):false,donationCoinVisible:donationCoinVisibleGlobal(u.id)};
 }
 function globalProfileView(u,meId=null){
@@ -5085,8 +5096,9 @@ const postOrderSort=(a,b)=>((b.pinned-a.pinned)||(isFeaturedPost(b)-isFeaturedPo
 function communityView(c,meId){
   const m=meId?memberOf(meId,c.id):null;
   const members=state.memberships.filter(x=>x.communityId===c.id);
+  const roomCommunity=new Map(state.rooms.map(r=>[r.id,r.communityId]));
   const recent=state.posts.filter(p=>p.communityId===c.id&&now()-p.createdAt<7*864e5).length
-    +state.messages.filter(msg=>{const r=state.rooms.find(r=>r.id===msg.roomId);return r&&r.communityId===c.id&&now()-msg.createdAt<7*864e5;}).length;
+    +state.messages.filter(msg=>roomCommunity.get(msg.roomId)===c.id&&now()-msg.createdAt<7*864e5).length;
   const act=communityActivity(c);
   // «نشط الآن» card strip: count of members shown online only
   // (10-minute grace; Invisible excluded for everyone but
@@ -7823,7 +7835,7 @@ function privateMediaAllowed(hash,req){
   if((state.revokedMedia||[]).includes(hash))return false;
   const users=idx.map.get(hash);
   try{
-    const active=savedSessions(req)[0];
+    const active=savedSessions(req).find(x=>x.token===cookieValue(req,'sid'));
     if(!active||active.user.banned||active.user.suspended||active.user.deletedAt)return false;
     if(users)return users.has(active.user.id);
     /* Just-uploaded clip preview before it is attached to a post/story. */
@@ -8173,7 +8185,26 @@ let indexCache=null;
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
 let appVersionCache=null,appVersionCheckedAt=0;
-const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
+const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','story-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
+/* Per-asset content hash: each asset URL is pinned to ITS OWN hash,
+   so a server-only (or CSS-only) deploy no longer busts the cache
+   of every other asset. appVersion() stays the deploy identity
+   for health/update checks. */
+const CHUNK_FILES={store:'store-chunk.js',games:'games-chunk.js',rcm:'rcm-chunk.js',dev:'dev-chunk.js',intro:'intro-chunk.js',intros:'intros-chunk.js',maint:'maint-chunk.js',maint2:'maint2-chunk.js',story:'story-chunk.js'};
+const assetVersionCache=new Map();
+function assetVersion(file){
+  try{
+    const full=path.join(__dirname,file);const st=fs.statSync(full);
+    const stamp=st.size+':'+Math.floor(st.mtimeMs);
+    const hit=assetVersionCache.get(file);
+    if(hit&&hit.stamp===stamp)return hit.hash;
+    const hash=crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex').slice(0,16);
+    assetVersionCache.set(file,{stamp,hash});return hash;
+  }catch(e){return '0';}
+}
+function i18nVersionExpr(){
+  return "'/i18n-'+code+'.js?v='+({es:'"+assetVersion('i18n-es.js')+"',pt:'"+assetVersion('i18n-pt.js')+"',ru:'"+assetVersion('i18n-ru.js')+"'}[code]||'')";
+}
 function appVersion(){
   /* Deployed files only change with a restart (which clears this
      cache); re-statting 15 files on every index/asset/health call
@@ -8224,10 +8255,10 @@ function indexHtml(version){
      + CDN cache); because the hash covers app.css/chunks/i18n contents,
      any asset change produces a new URL, so a stale copy can never
      stick. HTML itself and /api stay uncached as before. */
-  raw=raw.replace(/\/app\.css(\?v=[^"']*)?/g,'/app.css?v='+version)
-    .replace(/\/app\.js(\?v=[^"']*)?/g,'/app.js?v='+version+(appIdentity()==='legacy'?'&id=legacy':''))
-    .replace(/\/chunk\/([a-z]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+version)
-    .replace("'/i18n-'+code+'.js'","'/i18n-'+code+'.js?v="+version+"'");
+  raw=raw.replace(/\/app\.css(\?v=[^"']*)?/g,'/app.css?v='+assetVersion('app.css'))
+    .replace(/\/app\.js(\?v=[^"']*)?/g,'/app.js?v='+assetVersion('app.js')+(appIdentity()==='legacy'?'&id=legacy':''))
+    .replace(/\/chunk\/([a-z0-9]+)\.js(\?v=[^"']*)?/g,(m,name)=>'/chunk/'+name+'.js?v='+(CHUNK_FILES[name]?assetVersion(CHUNK_FILES[name]):version))
+    .replace("'/i18n-'+code+'.js'",i18nVersionExpr());
   return raw.replace('</head>','<meta name="app-version" content="'+version+'"></head>');
 }
 function ensureIndexCache(){
@@ -8280,6 +8311,7 @@ function recordLinkVisit(req){
     const today=dayStr();
     const day=lv.days[today]=lv.days[today]||{visits:0,uniques:[]};
     day.visits++;lv.total=(+lv.total||0)+1;
+    if(!(source in lv.sources)&&Object.keys(lv.sources).length>=50)source='أخرى';
     lv.sources[source]=(+lv.sources[source]||0)+1;
     const device=deviceLabelFromUa(ua)||'جهاز غير معروف';
     lv.devices=lv.devices||{};lv.devices[device]=(+lv.devices[device]||0)+1;
@@ -8312,7 +8344,7 @@ function serveIndex(req,res){
      references, so the browser/CDN can fetch them in parallel with
      parsing instead of discovering them down the document. */
   const cacheCtl='public, max-age=30, stale-while-revalidate=300, stale-if-error=86400';
-  const preload='</app.css?v='+version+'>; rel=preload; as=style, </app.js?v='+version
+  const preload='</app.css?v='+assetVersion('app.css')+'>; rel=preload; as=style, </app.js?v='+assetVersion('app.js')
     +(appIdentity()==='legacy'?'&id=legacy':'')+'>; rel=preload; as=script';
   if(etagMatches(req,etag)){
     res.writeHead(304,{ETag:etag,'Cache-Control':cacheCtl,'CDN-Cache-Control':cacheCtl,Vary:'Accept-Encoding',Link:preload});
@@ -9558,7 +9590,7 @@ async function redisCmd(cmd){
       const meta=(prop)=>pick(new RegExp('<meta[^>]+(?:property|name)=["\']'+prop+'["\'][^>]+content=["\']([^"\']+)["\']','i'))||pick(new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']'+prop+'["\']','i'));
       let title=meta('og:title')||pick(/<title[^>]*>([^<]+)<\/title>/i);
       let image=meta('og:image')||meta('twitter:image');
-      if(image){try{image=new URL(image,target.href).href;}catch(e){image='';}}
+      if(image){try{const iu=new URL(image,target.href);image=/^https?:$/.test(iu.protocol)&&!iu.username&&!iu.password?iu.href:'';}catch(e){image='';}}
       let danger=false;
       if(process.env.WEB_RISK_API_KEY){try{const wr=await fetch('https://webrisk.googleapis.com/v1/uris:search?key='+encodeURIComponent(process.env.WEB_RISK_API_KEY)+'&uri='+encodeURIComponent(target.href)+'&threatTypes=MALWARE&threatTypes=SOCIAL_ENGINEERING&threatTypes=UNWANTED_SOFTWARE');const wd=await wr.json();danger=!!(wd.threat&&wd.threat.threatTypes&&wd.threat.threatTypes.length);}catch(e){}}
       const data={url:target.href,host:host.replace(/^www\./,''),title:title.slice(0,140),image,danger};
@@ -9757,7 +9789,7 @@ async function redisCmd(cmd){
     if(message.length<2)
       return send(res,400,{error:'اكتب في المربع هل أنت مهتم أو لا',field:'message'});
     const ip=clientIp(req)||'unknown';
-    if(!supportRateOk('team:'+(me?'u'+me.id:'ip'+ip)+':'+email))
+    if(!supportRateOk('team-ip:'+ip)||!supportRateOk('team:'+(me?'u'+me.id:'ip'+ip)+':'+email))
       return send(res,429,{error:'أرسلت طلبات كثيرة — جرّب بعد ساعة'});
     state.teamApplications=state.teamApplications||[];
     let app=state.teamApplications.find(a=>a.email===email);
@@ -10771,6 +10803,7 @@ async function redisCmd(cmd){
     // it is temporarily off (see EMAIL_VERIFICATION_REQUIRED).
     if(emailVerificationRequired()&&!isGmailEmail(email)) return send(res,400,{error:'التسجيل بالإيميل متاح بـGmail فقط — استخدم إيميل ينتهي بـ @gmail.com',errorCode:'gmail_only',field:'email'});
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل',errorCode:'password_too_short',field:'password'});
+    if(pass.length>256) return send(res,400,{error:'كلمة المرور طويلة مرة — 256 حرفًا كحد أقصى',errorCode:'password_too_long',field:'password'});
     const ts=await verifyTurnstile(body.turnstileToken,req);
     if(!ts.ok)return send(res,ts.reason==='unavailable'?503:400,{
       error:ts.reason==='unavailable'
@@ -10830,7 +10863,7 @@ async function redisCmd(cmd){
     const lf=(global.__loginFails.get(lfKey)||[]).filter(t=>Date.now()-t<600000);
     if(lf.length>=10)return send(res,429,{error:'محاولات كثيرة — انتظر عشر دقائق وحاول مرة ثانية',errorCode:'login_rate_limited'});
     const user=findUserByEmail(email);
-    if(!user||!user.salt||!user.passHash||hashPass(pass,user.salt)!==user.passHash){
+    if(!user||!user.salt||!user.passHash||pass.length>256||hashPass(pass,user.salt)!==user.passHash){
       lf.push(Date.now());global.__loginFails.set(lfKey,lf);
       if(global.__loginFails.size>5000)global.__loginFails.clear();
       return send(res,401,{error:'الإيميل أو كلمة المرور غير صحيحة',errorCode:'invalid_credentials'});}
@@ -10913,6 +10946,7 @@ async function redisCmd(cmd){
   if(route==='auth/password/reset'&&method==='POST'){
     const email=canonicalEmail(clean(body.email,120)),pass=String(body.password||'');
     if(pass.length<6) return send(res,400,{error:'كلمة المرور 6 أحرف على الأقل',errorCode:'password_too_short',field:'password'});
+    if(pass.length>256) return send(res,400,{error:'كلمة المرور طويلة مرة — 256 حرفًا كحد أقصى',errorCode:'password_too_long',field:'password'});
     const user=findUserByEmail(email);
     const r=user&&user.salt&&user.passHash
       ?checkEmailCode(user,'reset',body.code):{ok:false};
@@ -11667,8 +11701,10 @@ async function redisCmd(cmd){
         me.passwordResetCode=null;me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
         return send(res,200,{ok:true,pinEnabled:false,user:publicUser(me,me.id)});
       }
-      if(hashPass(String(body.password||''),me.salt)!==me.passHash)
-        return send(res,401,{error:'كلمة المرور غير صحيحة'});
+      if((+me.pinLockedUntil||0)>now())
+        return send(res,429,{error:'محاولات كثيرة — انتظر قليلًا وحاول مجددًا'});
+      if(String(body.password||'').length>256||hashPass(String(body.password||''),me.salt)!==me.passHash){pinFail();
+        return send(res,401,{error:'كلمة المرور غير صحيحة'});}
       me.pinSalt='';me.pinHash='';me.pinAttempts=0;me.pinLockedUntil=0;save();
       return send(res,200,{ok:true,pinEnabled:false,user:publicUser(me,me.id)});
     }
@@ -15341,12 +15377,12 @@ async function redisCmd(cmd){
       live:state.live.filter(l=>!liveEndedView(l)&&mine.includes(l.communityId)&&(!l.roomId||!roomLiveError(me.id,state.rooms.find(r=>r.id===l.roomId)))).map(l=>liveView(l,me.id,{full:false})),
       favorites:state.favorites.filter(f=>f.userId===me.id&&state.follows.some(x=>x.fromId===me.id&&x.toId===f.favId)&&state.follows.some(x=>x.fromId===f.favId&&x.toId===me.id)).map(f=>publicUser(userById(f.favId),me.id)).filter(Boolean),
       membersCount:state.users.filter(u=>!u.isTestBot&&userSection(u)===userSection(me)).length,
-      members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me))
-        .map(u=>publicUser(u,me.id)).filter(u=>u&&!eitherBlocked(me.id,u.id))
-        .sort((a,b)=>(b.online-a.online)).slice(0,12),
+      members:state.users.filter(u=>u.id!==me.id&&!u.isTestBot&&userSection(u)===userSection(me)&&!eitherBlocked(me.id,u.id))
+        .sort((a,b)=>(presenceOnline(b,me.id)-presenceOnline(a,me.id))).slice(0,12)
+        .map(u=>publicUser(u,me.id)).filter(Boolean),
       online:state.users.filter(u=>u.id!==me.id&&mine.includes(+u.presenceCommunityId)
           &&presenceOnlineInCommunity(u,me.id,u.presenceCommunityId)&&!eitherBlocked(me.id,u.id))
-        .map(u=>publicUser(u,me.id)).filter(Boolean).slice(0,30)});
+        .slice(0,30).map(u=>publicUser(u,me.id)).filter(Boolean)});
   }
   if(route==='favorite'&&method==='POST'){
     if(needAuth())return;
@@ -16508,8 +16544,8 @@ async function algoliaReq(path,method='GET',body=null,key=ALGOLIA_ADMIN_KEY){
   if(!r.ok)throw new Error('algolia '+r.status);
   return r.json().catch(()=>({}));
 }
-function algoliaCommunityRecord(c){
-  const memberIds=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>m.userId);
+function algoliaCommunityRecord(c,memberIds){
+  if(!memberIds)memberIds=state.memberships.filter(m=>m.communityId===c.id&&isActiveMembership(m)).map(m=>m.userId);
   const visible=communityDiscoverable(c);
   return {objectID:String(c.id),id:c.id,name:c.name||'',tagline:c.tagline||'',slug:c.slug||'',topics:c.topics||[],category:c.category||'',section:communitySection(c),visibility:visible?'public':'members',memberIds,archived:!!c.archived};
 }
@@ -16522,7 +16558,11 @@ function scheduleAlgoliaSync(delay=1500){
 async function syncAlgolia(force=false){
   if(!algoliaEnabled()||!storeReady)return false;
   if(algoliaSyncing){algoliaAgain=true;return false;}
-  const communities=state.communities.map(algoliaCommunityRecord);
+  const memberIdsByCommunity=new Map();
+  for(const m of state.memberships){if(!isActiveMembership(m))continue;
+    if(!memberIdsByCommunity.has(m.communityId))memberIdsByCommunity.set(m.communityId,[]);
+    memberIdsByCommunity.get(m.communityId).push(m.userId);}
+  const communities=state.communities.map(c=>algoliaCommunityRecord(c,memberIdsByCommunity.get(c.id)||[]));
   const users=state.users.filter(u=>!u.isTestBot&&!u.deletedAt&&!u.banned&&!u.suspended).map(algoliaUserRecord);
   const hash=crypto.createHash('sha256').update(JSON.stringify([communities,users])).digest('hex');
   if(!force&&hash===algoliaLastHash)return true;
@@ -36415,12 +36455,13 @@ const STATIC_ROUTES={'/app.js':'app.js','/app.css':'app.css',
   '/chunk/store.js':'store-chunk.js','/chunk/games.js':'games-chunk.js',
   '/chunk/rcm.js':'rcm-chunk.js','/chunk/dev.js':'dev-chunk.js',
   '/chunk/intro.js':'intro-chunk.js','/chunk/intros.js':'intros-chunk.js',
-  '/chunk/maint.js':'maint-chunk.js','/chunk/maint2.js':'maint2-chunk.js'};
+  '/chunk/maint.js':'maint-chunk.js','/chunk/maint2.js':'maint2-chunk.js',
+  '/chunk/story.js':'story-chunk.js'};
 const staticAssetCache=new Map();
 function staticAssetEtag(route,file){
   const st=fs.statSync(file);
   return '"'+st.size+'-'+Math.floor(st.mtimeMs)
-    +(route==='/app.js'?'-'+appIdentity()+'-'+appVersion():'')+'"';
+    +(route==='/app.js'?'-'+appIdentity():'')+'"';
 }
 async function buildStaticAsset(route){
   const file=path.join(__dirname,STATIC_ROUTES[route]);
@@ -36431,9 +36472,8 @@ async function buildStaticAsset(route){
   let body=fs.readFileSync(file);
   if(route==='/app.js'){let t=body.toString('utf8');
     if(appIdentity()==='legacy')t=t.replace(/Ruckus \(راكوس\)/g,'Saudimino').replace(/Ruckus راكوس/g,'Saudimino').replace(/Ruckus — /g,'Saudimino — ');
-    const v=appVersion();
-    t=t.replace(/\/chunk\/([a-z0-9]+)\.js(\?v=[^"']*)?/g,'/chunk/$1.js?v='+v)
-       .replace(/'\/i18n-'\+code\+'\.js(\?v=[^']*)?'/g,"'/i18n-'+code+'.js?v="+v+"'");
+    t=t.replace(/\/chunk\/([a-z0-9]+)\.js(\?v=[^"']*)?/g,(m,name)=>'/chunk/'+name+'.js?v='+(CHUNK_FILES[name]?assetVersion(CHUNK_FILES[name]):'0'))
+       .replace(/'\/i18n-'\+code\+'\.js(\?v=[^']*)?'/g,i18nVersionExpr());
     body=Buffer.from(t);}
   c={etag,body,gz:null,br:null,brPromise:null};
   staticAssetCache.set(key,c);
@@ -36613,7 +36653,9 @@ async function serveStatic(req,res,url){
   }
   if(url.pathname==='/sw.js'){
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store, must-revalidate','Service-Worker-Allowed':'/'});
-    return res.end(PWA_SW.replace('saudimino-v1','saudimino-'+appVersion()));
+    /* Stable SW cache name: asset URLs carry their own content hash,
+     so a deploy must not delete every cached asset. */
+    return res.end(PWA_SW.replace('saudimino-v1','saudimino-v2'));
   }
   if(url.pathname==='/icon-192.png'||url.pathname==='/icon-512.png'){
     const sz=url.pathname.includes('512')?512:192;
@@ -36647,12 +36689,14 @@ async function serveStatic(req,res,url){
       h['Content-Length']=c.body.length;res.writeHead(200,h);
       return res.end(headOnly?undefined:c.body);}catch(e){res.writeHead(404);return res.end('');}
   }
+  const embeddedBuf=(key,b64)=>{let b=embeddedBufCache.get(key);
+    if(!b){b=Buffer.from(b64,'base64');embeddedBufCache.set(key,b);}return b;};
   const gm=publicRoute.match(/^\/game-(xo|memory|dice|connect|checkers|crazy|chess|rps)\.jpg$/);
-  if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(GAME_IMGS[gi],'base64'));}}
-  if(publicRoute==='/ai-robot.png'&&AI_ROBOT_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(AI_ROBOT_IMG,'base64'));}
-  if(publicRoute==='/ai-wordmark.png'&&AI_WORDMARK_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(AI_WORDMARK_IMG,'base64'));}
+  if(gm){const gi=['xo','memory','dice','connect','checkers','crazy','chess','rps'].indexOf(gm[1]);if(GAME_IMGS[gi]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('game'+gi,GAME_IMGS[gi]));}}
+  if(publicRoute==='/ai-robot.png'&&AI_ROBOT_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('ai-robot',AI_ROBOT_IMG));}
+  if(publicRoute==='/ai-wordmark.png'&&AI_WORDMARK_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('ai-wordmark',AI_WORDMARK_IMG));}
   const pm=publicRoute.match(/^\/preview-(\d)\.jpg$/);
-  if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(Buffer.from(PREVIEWS[+pm[1]-1],'base64'));}
+  if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('preview'+pm[1],PREVIEWS[+pm[1]-1]));}
   if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'||publicRoute==='/app/ios'||publicRoute==='/app/android'){
     const plang=['ar','en','es','pt','ru'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang')
       :((String(req.headers['accept-language']||'').match(/\b(ar|en|es|pt|ru)\b/)||[])[1]||'ar');
@@ -36776,6 +36820,7 @@ async function initStoreWithRetry(){
     }
   }
 }
+const embeddedBufCache=new Map();
 http.createServer(async(req,res)=>{
   /* Safe security headers on every response. CSP is deliberately not
      enforced yet: the app is one inline-script page talking to Google,
