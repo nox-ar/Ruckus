@@ -2305,6 +2305,21 @@ function applyUptodownAnnouncement20261228(){
   console.log('Uptodown official post + global announcement applied, post '+post.id);
 }
 
+function applyStopTestAnnouncement20261230(){
+  /* Owner 2026-12-30: stop the test global announcement
+     («مرحبا» / «لا بس جالس اجرب»). One-time, grant-flagged, and
+     exact-match only: a different announcement the owner set in
+     the meantime is left untouched. */
+  state.grants=(state.grants&&typeof state.grants==='object'&&!Array.isArray(state.grants))?state.grants:{};
+  if(state.grants.stopTestAnnouncement20261230At)return;
+  const ann=(state.site&&state.site.announcement)||{};
+  if(ann.enabled&&ann.title==='مرحبا'&&ann.text==='لا بس جالس اجرب'){
+    ann.enabled=false;ann.updatedAt=now();
+    console.log('Test global announcement stopped (owner 2026-12-30)');
+  }
+  state.grants.stopTestAnnouncement20261230At=now();
+}
+
 function applyOfficialArHome20261224(){
   // Owner-approved 2026-12-24: the official Arabic forum's الأساسية
   // page explains the app, the Arabic community, app news, and
@@ -2513,7 +2528,7 @@ function applyShowSaudiVideoGames20261228(){
   console.log('Saudi + video games communities hidden from guests/non-members:',targets.map(c=>c.name).join(', '));
   return 1;
 }
-storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applyVideoGamesBannerRestore20261230(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
+storeBootStage='normalize'; normalize(); seed(); applyOfficialArHome20261224(); applyOfficialArGuidelines20261224(); applyOfficialEnEsHome20261225(); applyOfficialPtRuHome20261226(); applyOfficialArBanner20261224(); applyOfficialArAnimatedBannerV420261224(); applyOfficialEnEsAnimatedBanners20261224(); applyOfficialArRoomCovers20261224(); applyOfficialArDescription20261224(); applyOfficialAccount(); applyUptodownAnnouncement20261228(); applyStopTestAnnouncement20261230(); applyAiBotAccount(); unifyAiBotDms(); applyOwnerNox20261221(); applyNoxNeonFramesCoordinator20261224(); applyOliCoordinatorAr20261224(); applyCoordinatorNoLeader20261224(); applyNoxAppBadge20261224(); applyCancelRuckusFrames20261224(); applySaudiVisibleJojoJoin20261222(); applyShowSaudiVideoGames20261228(); applyMooninoniBlueCheck20261222(); applyMooninoniRemoveCheck20261224(); applyDanaIpBan20261225(); applyOwnerCuratorOffer(); applyExistingMembersCoinGrant(); applyOwnerCheckinReset(); applyOwnerSaudiStreakGapTest(); applyOwnerSaudiStreakGap3d20261220(); applyMaintenanceOff20261220(); applyPlusStreakRepairFreeOnceMigration(); applyExistingUnverifiedAutoVerify(); applyExistingEmailAccountsUnverify(); ensureTestBots(); applyOwnerTestBotsPause(); applyOwnerTestBotsPurge(); applyVideoGamesDesign(); applyVideoGamesDesign20261226(); applyVideoGamesAnimatedBanner20261226(); applyRemoveVideoGamesBanner20261226(); applyVideoGamesBannerLight20261226(); applyVideoGamesBannerRestore20261230(); applySaudiCommunityTheme(); state.communities.forEach(syncOfficialChatCover); publishDuePosts();
   runDuePostBroadcasts().catch(e=>console.error('post broadcasts boot failed:',e.message));
   pruneEphemeral();
   /* One-time migration: images embedded as base64 in the state move to
@@ -4718,10 +4733,15 @@ function announcementView(ann){
     postId:resolved?resolved.postId:0,communityId:resolved?resolved.communityId:0,
     enabled:!!ann.enabled&&!!(text||resolved),updatedAt:+ann.updatedAt||0};
 }
-function siteStatusView(){
+function siteStatusView(user){
   const site=state.site||{};
   const ann=site.announcement||{};
-  return {announcement:announcementView(ann),emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:site.turnstileOn!==true,
+  /* Owner 2026-12-30: the global announcement is for signed-in
+     members only — a visitor opening a link / about to register
+     never receives it (not even its title/text) from the server. */
+  const announcement=user?announcementView(ann)
+    :{id:0,title:'',text:'',section:'all',link:'',postId:0,communityId:0,enabled:false,updatedAt:0};
+  return {announcement,emailVerificationRequired:emailVerificationRequired(),signupRiskCheck:signupRiskEnabled(),turnstileOff:site.turnstileOn!==true,
     appTheme:globalAppTheme(),identity:appIdentity(),
     maintenance:{enabled:!!(site.maintenance&&site.maintenance.enabled),
       message:(site.maintenance&&site.maintenance.message)||'',
@@ -4825,7 +4845,7 @@ function developerData(me){
       signupMethod:u.signupMethod||'',googleLinked:!!u.googleSub,
       googleLinkedAt:+u.googleLinkedAt||0,createdAt:+u.createdAt||0,lastLoginAt:+u.lastLoginAt||0,
       lastDevice:u.lastDevice||null,signupDevice:u.signupDevice||null}));
-  const out={contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
+  const out={contentModeration:contentModerationView(),gumroadLog:state.gumroadLog||[],coins:me.coins,site:siteStatusView(me),emailDiag:brevoDiagView(),accounts,siteBans:state.users.filter(u=>u.banned||u.suspended).map(u=>({id:u.id,username:u.username,bannedAt:+u.bannedAt||0,ipBanPending:!!u.ipBanPending,ipBans:(state.ipBans||[]).filter(b=>b.userId===u.id).length})),testBots:testBotsView(),stats:developerStats(),linkVisits:linkVisitsView(),wheel:wheelSettingsView(),
     trash:(()=>{trashPurgeExpired();
       (state.communities||[]).forEach(c=>{if(c.ownerId&&!(state.memberships||[]).some(m=>m.communityId===c.id))
         state.memberships.push({userId:c.ownerId,communityId:c.id,role:'agent',rep:0,checkins:[],status:'active',mutedUntil:0,warnings:0,notifyMuted:false,joinedAt:now()});});return (state.trash||[]).slice().sort((a,b)=>b.deletedAt-a.deletedAt).map(r=>({id:r.id,kind:r.kind,name:r.name,communityId:r.communityId,deletedBy:r.deletedBy,deletedAt:r.deletedAt,expiresAt:r.expiresAt}));})(),
@@ -10226,8 +10246,9 @@ async function redisCmd(cmd){
         indexNowPing(PUBLIC_PATHS.map(p=>'https://ruckusar.site'+p));}}catch(e){}
     return send(res,200,{ok:true,at:Date.now()},{'Cache-Control':'no-store'});
   }
-  if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView()});
+  if(route==='site-status'&&method==='GET') return send(res,200,{site:siteStatusView(me)});
   if(route==='announcement/post'&&method==='GET'){
+    if(needAuth())return;
     const ann=state.site.announcement||{};
     const resolved=ann.enabled&&ann.link?announcementPostTarget(ann.link):null;
     if(!resolved)return send(res,404,{error:'لا منشور مرتبط بالإعلان'});
@@ -11000,7 +11021,7 @@ async function redisCmd(cmd){
         }
       }
       logAudit(null,me.id,'developer-announcement','site',0,(enabled?'تشغيل':'إيقاف')+' الإعلان العام ('+(section==='all'?'الكل':section)+'): '+title);
-      save();return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      save();return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/email-test'&&method==='POST'){
       if(!brevoConfigured())
@@ -11232,29 +11253,29 @@ async function redisCmd(cmd){
         return send(res,400,{error:'هوية غير صالحة'});
       state.site.identity=body.identity;
       await persistNow();
-      return send(res,200,{ok:true,identity:appIdentity(),site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,identity:appIdentity(),site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/app-theme'&&method==='POST'){
       if(!['','pastel','jeddah','sadu','oasis','riyadh','paper','lemon','trustblue','desert','natgreen'].includes(body.appTheme))
         return send(res,400,{error:'ثيم غير صالح'});
       state.site.appTheme=''; /* fixed Current default; no site-wide theme */
       await persistNow();
-      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/email-verification'&&method==='POST'){
       state.site.emailVerificationRequired=!!body.enabled;
       await persistNow();
-      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/turnstile'&&method==='POST'){
       state.site.turnstileOn=!!body.enabled;state.site.turnstileOff=!body.enabled;
       await persistNow();
-      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/signup-risk'&&method==='POST'){
       state.site.signupRiskCheck=!!body.enabled;
       await persistNow();
-      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     if(route==='developer/ip-ban'&&method==='POST'){
       // Site + IP ban by username. Response carries counts only — never
@@ -11277,7 +11298,7 @@ async function redisCmd(cmd){
       // Persist immediately: a debounced save lost to a restart/deploy
       // would resurrect maintenance after the owner switched it off.
       await persistNow();
-      return send(res,200,{ok:true,site:siteStatusView(),developer:developerData(me)});
+      return send(res,200,{ok:true,site:siteStatusView(me),developer:developerData(me)});
     }
     return send(res,404,{error:'غير موجود'});
   }
@@ -11287,7 +11308,7 @@ async function redisCmd(cmd){
   // non-developers below).
   if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(me)
      &&!['login','logout','me','accounts','accounts/switch','auth/google','auth/password/forgot','auth/password/reset'].includes(route)){
-    return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+    return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView(me)});
   }
   if(route==='music/audius/search'&&method==='GET'){
     if(needAuth())return;
@@ -11449,7 +11470,7 @@ async function redisCmd(cmd){
     if(user.banned||user.suspended){captureIpBan(user,req,'banned-restore');state.sessions=state.sessions.filter(x=>x.userId!==user.id);save();return send(res,400,{error:'الرمز غير صحيح أو منتهي'});}
     if(ipBanned(req)&&!isDeveloperAccount(user))return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
-      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView(me)});
     if(accountLimitReached(req,user.id))return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     const r=checkEmailCode(user,'delete',body.code);save();
     if(!r.ok)return send(res,400,{error:'الرمز غير صحيح أو منتهي'});
@@ -11486,7 +11507,7 @@ async function redisCmd(cmd){
     if(ipBanned(req)&&!isDeveloperAccount(user))
       return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',errorCode:'login_blocked',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(user))
-      return send(res,503,{error:'الموقع في صيانة مؤقتة',errorCode:'maintenance',maintenance:true,site:siteStatusView()});
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',errorCode:'maintenance',maintenance:true,site:siteStatusView(me)});
     if(accountLimitReached(req,user.id)) return send(res,409,{error:ACCOUNT_LIMIT_ERROR,errorCode:'account_limit'});
     if(user.deletedAt){if(now()-user.deletedAt>7*864e5){state.users=state.users.filter(u=>u.id!==user.id);save();return send(res,401,{error:'انحذف الحساب نهائيًا',errorCode:'account_deleted_permanent'});}return send(res,403,{error:'حسابك محذوف',errorCode:'account_deleted',deleted:true,email:user.email});}
     if(['ar','en','es','pt','ru'].includes(body.language)){user.language=body.language;}
@@ -11510,7 +11531,7 @@ async function redisCmd(cmd){
       const r=googleSignIn(claims,{language:body.language,languageChosen:body.languageChosen===true,req});
       return send(res,r.created?201:200,{user:publicUser(r.user,r.user.id),created:r.created,linked:r.linked},await startSession(r.user.id,req,{durable:!!(r.created||r.linked)}));
     }catch(e){
-      return send(res,e.status||401,{error:e.message,errorCode:e.errorCode||'google_auth_failed',...(e.deleted?{deleted:true,email:e.email}:{}),...(e.maintenance?{maintenance:true,site:siteStatusView()}:{})});
+      return send(res,e.status||401,{error:e.message,errorCode:e.errorCode||'google_auth_failed',...(e.deleted?{deleted:true,email:e.email}:{}),...(e.maintenance?{maintenance:true,site:siteStatusView(me)}:{})});
     }
   }
   if(route==='auth/email/verify'&&method==='POST'){
@@ -11594,7 +11615,7 @@ async function redisCmd(cmd){
     if(ipBanned(req)&&!isDeveloperAccount(target.user))
       return send(res,403,{error:'الدخول غير متاح من هذا الاتصال',banned:true});
     if(state.site&&state.site.maintenance&&state.site.maintenance.enabled&&!isDeveloperAccount(target.user))
-      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView()});
+      return send(res,503,{error:'الموقع في صيانة مؤقتة',maintenance:true,site:siteStatusView(me)});
     target.sess.lastUsedAt=now();target.user.lastLoginAt=now();touch(target.user,null);save();
     const tokens=savedSessions(req).map(x=>x.token);
     return send(res,200,{ok:true,user:publicUser(target.user,target.user.id),accounts:savedAccountsView(req,target.token)},
@@ -11836,7 +11857,7 @@ async function redisCmd(cmd){
     // and the full catalog loads lazily via /api/catalog?part=… when a
     // surface that needs names/prices/rules opens.
     const counts=notifCountsFor(me);
-    return sendBootstrap(req,res,{geoLang,user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
+    return sendBootstrap(req,res,{geoLang,user:publicUser(me,me&&me.id),aiBot:aiBot?{id:aiBot.id,name:aiBotNameFor(me&&me.id),customName:(me&&me.aiBotName)||'',customAvatar:(me&&me.aiBotAvatar)||'',username:aiBot.username,avatar:aiBotAvatarFor(me&&me.id,aiBot.avatar)}:null,site:siteStatusView(me),communities:comms.map(slimComm),myCommunities:myCommunities.map(slimComm),featuredCommunities,globalFeatured,feed,featured:[],plusPlan:PLUS_PLAN,
       stickers:STICKERS.map(st=>({id:st.id,label:st.label,art:st.art,bg:st.bg,fg:st.fg,packId:st.packId,owned:st.price===0||!!(me&&me.owned&&me.owned.includes(st.packId))})),
       stickerPacks:[],repRules:[],repDailyCap:REP_DAILY_CAP,permissions:{},
       highlights:[],
@@ -12280,7 +12301,7 @@ async function redisCmd(cmd){
       ...(body.fakeAdsTest!==undefined?{fakeAdsTest:hasDevPanelAccess(me)&&!!body.fakeAdsTest}:{}),
       ...(body.iphoneFont!==undefined?{iphoneFont:!!body.iphoneFont}:{})});
     save();
-    return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(),user:publicUser(me,me.id)});
+    return send(res,200,{appSettings:sanitizeAppSettings(me.appSettings),site:siteStatusView(me),user:publicUser(me,me.id)});
   }
   if(route==='profile/pin'&&method==='POST'){
     if(needAuth())return;
