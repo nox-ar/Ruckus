@@ -11847,7 +11847,7 @@ async function redisCmd(cmd){
     // three times and unused by the client; they made every bootstrap
     // (each global tab switch) megabytes. Kept as empty arrays for shape.
     const feed=[],globalFeatured=[];
-    const featuredCommunities=comms.slice(0,8).map(c=>c.id);
+    const featuredCommunities=comms.filter(c=>!c.hiddenFromNonMembers&&c.searchable!==false&&(!c.listing||c.listing==='listed')).slice(0,8).map(c=>c.id);
     // Bootstrap communities are list/card data only: heavy config
     // (modules/pages/layout/nav/wiki folders) is fetched in full by
     // GET /api/communities/:id when the community actually opens.
