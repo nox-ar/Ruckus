@@ -145,8 +145,6 @@ if(_ic==='theme'&&_ti&&document.documentElement.classList.contains('ruckus-test'
 if(_ti==='night'&&Math.random()<.5)_ti='night-grad';
 document.documentElement.classList.add('intro-theme');
 document.documentElement.dataset.introTheme=_ti;
-var _pl=document.createElement('link');_pl.rel='preload';_pl.as='image';_pl.fetchPriority='high';
-_pl.href='/intro-theme-'+_ti+'.webp';document.head.appendChild(_pl);
 /* Three seconds, armed here in <head> so a slow app.js can never stretch
    it; a tap skips sooner. */
 var _themeKill=function(){var s=document.getElementById('splash');if(!s)return;
@@ -220,7 +218,7 @@ document.addEventListener('pointerdown',_themeKill,{once:true});
 .cw-stepper button{width:44px;height:44px;border-radius:8px;border:0;background:#4a4290;color:#fff;font-size:22px;cursor:pointer}
 .cw-stepper b{font-size:18px}
 .cw-input::placeholder,.cw-amt::placeholder{color:#c9c2f2;opacity:1}
-</style></head>
+</style><style>html.intro-theme #splash{position:fixed;inset:0;z-index:200;background-size:cover;background-position:center;padding:0;animation:none!important;transform:none;opacity:1;transition:opacity .35s ease}html.intro-theme #splash::before{display:none}html.intro-theme #splash>*{display:none!important}html.intro-theme #splash::after{content:"Ruckus";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-family:Outfit,Alexandria,Arial,sans-serif;font-size:clamp(44px,13vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1;white-space:nowrap}html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb}html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777}html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf}html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c}html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed}html.intro-theme[data-intro-theme="night-grad"] #splash{background:linear-gradient(180deg,#8b5cf6,#7c3aed 55%,#5b21b6)}html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f}</style></head>
 <body>
 <noscript><main style="max-width:720px;margin:auto;padding:24px;line-height:1.9"><h1>Ruckus راكوس | تطبيق منتديات ومجتمعات عربية ودردشة</h1><p>Ruckus (راكوس) تطبيق منتديات ومجتمعات عربية ودردشة مستقل (Arabic Community) لمن يبحث عن تجربة شبيهة بأمينو (Amino) وAnarchy وDucks وكيودو: أنشئ مجتمعك أو انضم لمجتمعات حول اهتماماتك، مع منشورات وويكي وغرف شات وصوت ومشاهدة وألعاب وشعبية ولفلات.</p><p>Ruckus تطبيق مستقل وليس تابعًا لأمينو أو Anarchy أو Ducks أو كيودو.</p><p><a href="/about">عن Ruckus</a> · <a href="/app">تثبيت التطبيق</a></p></main></noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>

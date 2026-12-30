@@ -84,13 +84,14 @@ html.intro-play #splash{display:none}
 html.intro-theme #splash{background-size:cover;background-position:center;padding:0;animation:none!important;transform:none;opacity:1;transition:opacity .35s ease}
 html.intro-theme #splash::before{display:none}
 html.intro-theme #splash>*{display:none!important}
-html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb;background-image:url(/intro-theme-blue.webp)}
-html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777;background-image:url(/intro-theme-hotpink.webp)}
-html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf;background-image:url(/intro-theme-magenta.webp)}
-html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c;background-image:url(/intro-theme-coral.webp)}
-html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed;background-image:url(/intro-theme-night.webp)}
-html.intro-theme[data-intro-theme="night-grad"] #splash{background-color:#7b39ec;background-image:url(/intro-theme-night-grad.webp)}
-html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f;background-image:url(/intro-theme-green.webp)}
+html.intro-theme #splash::after{content:"Ruckus";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-family:Outfit,Alexandria,Arial,sans-serif;font-size:clamp(44px,13vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;line-height:1;white-space:nowrap}
+html.intro-theme[data-intro-theme="blue"] #splash{background-color:#2563eb;}
+html.intro-theme[data-intro-theme="hotpink"] #splash{background-color:#db2777;}
+html.intro-theme[data-intro-theme="magenta"] #splash{background-color:#a21caf;}
+html.intro-theme[data-intro-theme="coral"] #splash{background-color:#c6281c;}
+html.intro-theme[data-intro-theme="night"] #splash{background-color:#7c3aed;}
+html.intro-theme[data-intro-theme="night-grad"] #splash{background:linear-gradient(180deg,#8b5cf6,#7c3aed 55%,#5b21b6);}
+html.intro-theme[data-intro-theme="green"] #splash{background-color:#0b8a5f;}
 html.deep-link #splash{display:none}
 #appUpdateVeil{position:fixed;inset:0;z-index:300;opacity:0;visibility:hidden;pointer-events:none;--uv-theme:#d93b87;--uv-dark:#b92a70;--uv-light:#ff5cae;--uv-glow:#ff3d9a;--uv-core:#fff0f8;--uv-dim:#3a1b30}
 html[data-app-theme="rk-blue"] #appUpdateVeil{--uv-theme:#2563eb;--uv-dark:#1e40af;--uv-light:#5caeff;--uv-glow:#3d9aff;--uv-core:#f0f8ff;--uv-dim:#1b2a3a}
