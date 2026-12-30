@@ -1096,7 +1096,7 @@ function renderDeveloperSettings(){
          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${(a.categories||[]).map(c=>`<span class="chip" style="background:#fee2e2;color:#991b1b">${esc(c.label)} ${Math.round((c.score||0)*100)}٪</span>`).join('')}</div>
          <p style="white-space:pre-wrap;margin:8px 0 0;overflow-wrap:anywhere">${esc(a.excerpt||'')}</p>
          <div class="dev-row" style="margin-top:10px">
-           ${a.link?`<button class="dev-btn ghost" onclick="devOpenContentModTarget('${esc(a.link)}',${a.communityId||0})">${L('فتح المحتوى','Open content','Abrir contenido')}</button>`:''}
+           ${a.link?`<button type="button" class="dev-btn ghost" onclick="devOpenContentModTarget(${jsArg(a.link)},${a.communityId||0},this)">${L('فتح المحتوى','Open content','Abrir contenido','Abrir conteúdo','Открыть контент')}</button>`:''}
            ${a.status==='pending'
              ?`<button class="dev-btn green" onclick="devReviewContentMod(${a.id},'reviewed')">${L('تمت المراجعة','Mark reviewed','Marcar revisado')}</button>`
              :`<button class="dev-btn ghost" onclick="devReviewContentMod(${a.id},'pending')">${L('إعادة فتح','Reopen','Reabrir')}</button>`}
@@ -1140,9 +1140,52 @@ async function devReviewContentMod(id,status){
     devData=d.developer;renderDeveloperSettings();devOpenSection('contentmod');
   }catch(e){toast(e.message);}
 }
-async function devOpenContentModTarget(link,cid){
-  try{await openNotifLink(link,cid||null,'content-moderation-target',null);}
-  catch(e){toast(e.message);}
+/* «فتح المحتوى» on a moderation alert must land on the flagged
+   content itself. It used to go through openNotifLink, whose room
+   path first renders the community, then My Chats (awaiting
+   my-chats + stories), and only then the room — a slow or failed
+   step left the tap looking dead on this page, and an unrecognised
+   link format fell through silently. Go straight to the target,
+   accept every link shape the server has stored (room:/post:/user:
+   and the older /#chat// #post/ hashes), derive the community when
+   the alert has none, and always say so when it cannot open. */
+async function devOpenContentModTarget(link,cid,btn){
+  link=String(link||'').trim();cid=+cid||0;
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ الفتح…','Opening…','Abriendo…','Abrindo…','Открываем…');}
+  try{
+    let m;
+    if((m=link.match(/^room:(\d+)(?::(\d+))?$/))||(m=link.match(/(?:^|\/)#chat\/(\d+)\/(\d+)$/))){
+      const legacy=link.includes('#chat/');
+      let roomId=legacy?+m[2]:+m[1],msgId=legacy?0:(+m[2]||0);
+      if(!cid&&legacy)cid=+m[1];
+      if(!cid){const d=await api('/api/rooms/'+roomId);cid=d.community&&d.community.id;}
+      if(!cid)throw new Error(L('المحتوى غير موجود','Content not found','Contenido no encontrado','Conteúdo não encontrado','Контент не найден'));
+      await openCommunity(cid,'chats',true);
+      await openRoom(roomId,cid,msgId||undefined);
+      return;
+    }
+    if((m=link.match(/^post:(\d+)$/))||(m=link.match(/(?:^|\/)#post\/(\d+)\/(\d+)$/))){
+      const legacy=link.includes('#post/');
+      const pid=legacy?+m[2]:+m[1];
+      if(!cid&&legacy)cid=+m[1];
+      if(!cid){const d=await api('/api/posts/'+pid);cid=d.post&&d.post.communityId;}
+      if(!cid)throw new Error(L('المحتوى غير موجود','Content not found','Contenido no encontrado','Conteúdo não encontrado','Контент не найден'));
+      await openCommunity(cid,'trend',true);
+      await openPostPage(pid,cid);
+      return;
+    }
+    if((m=link.match(/^user:(\d+)$/))){
+      if(cid)await openMemberProfile(cid,+m[1]);
+      else await openGlobalProfile(+m[1]);
+      return;
+    }
+    if(cid){await openCommunity(cid,'trend',true);return;}
+    throw new Error(L('هذا البلاغ ما له محتوى ينفتح','This report has no content to open','Este reporte no tiene contenido para abrir','Esta denúncia não tem conteúdo para abrir','У этой жалобы нет контента для открытия'));
+  }catch(e){
+    toast((e&&e.message)||L('تعذر فتح المحتوى','Could not open the content','No se pudo abrir el contenido','Não foi possível abrir o conteúdo','Не удалось открыть контент'));
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=label;}
+  }
 }
 function devOpenGroup(gi){devGroupPage=gi;devSection=null;devApplySection();window.scrollTo(0,0);}
 function devFilterTiles(q){

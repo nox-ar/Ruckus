@@ -2201,12 +2201,45 @@ function setStudioContentFilter(f,btn){
   const none=document.getElementById('studioContentNone');
   if(none)none.classList.toggle('hidden',any);
 }
+/* Report «فتح المحتوى»: the stored preview link is a /#post/ or
+   /#chat/ hash. As a plain anchor it reloads the app (or does
+   nothing when the hash is already set), so the tap looked dead.
+   Open the target directly instead, with feedback on failure. */
+async function openReportTarget(link,cid,btn){
+  link=String(link||'').trim();cid=+cid||0;
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent=L('جارٍ الفتح…','Opening…','Abriendo…','Abrindo…','Открываем…');}
+  try{
+    let m;
+    if((m=link.match(/(?:^|\/)#post\/(\d+)\/(\d+)$/))||(m=link.match(/^post:(\d+)$/))){
+      const legacy=link.includes('#post/');
+      const pid=legacy?+m[2]:+m[1];if(!cid&&legacy)cid=+m[1];
+      if(!cid)throw new Error(L('المحتوى غير موجود','Content not found','Contenido no encontrado','Conteúdo não encontrado','Контент не найден'));
+      await openCommunity(cid,'trend',true);
+      await openPostPage(pid,cid);
+      return;
+    }
+    if((m=link.match(/(?:^|\/)#chat\/(\d+)\/(\d+)$/))||(m=link.match(/^room:(\d+)(?::(\d+))?$/))){
+      const legacy=link.includes('#chat/');
+      const roomId=legacy?+m[2]:+m[1],msgId=legacy?0:(+m[2]||0);
+      if(!cid&&legacy)cid=+m[1];
+      if(!cid)throw new Error(L('المحتوى غير موجود','Content not found','Contenido no encontrado','Conteúdo não encontrado','Контент не найден'));
+      await openCommunity(cid,'chats',true);
+      await openRoom(roomId,cid,msgId||undefined);
+      return;
+    }
+    throw new Error(L('هذا البلاغ ما له محتوى ينفتح','This report has no content to open','Este reporte no tiene contenido para abrir','Esta denúncia não tem conteúdo para abrir','У этой жалобы нет контента для открытия'));
+  }catch(e){
+    toast((e&&e.message)||L('تعذر فتح المحتوى','Could not open the content','No se pudo abrir el contenido','Não foi possível abrir o conteúdo','Не удалось открыть контент'));
+    if(btn&&document.contains(btn)){btn.disabled=false;btn.textContent=label;}
+  }
+}
 function reportsHtml(reports,cid,inStudio=false){
   return (reports||[]).map(r=>`<div class="card" style="margin:0 0 9px">
     <div class="row"><b class="grow">${r.status==='open'?icon('flag',16)+' '+L('بلاغ مفتوح','Open report','Reporte abierto','Denúncia aberta','Открытая жалоба'):icon('check',16)+' '+esc(r.status)}</b><span class="muted">${new Date(r.createdAt).toLocaleString(locale())}</span></div>
     <p style="line-height:1.8;margin:7px 0">${L('النوع:','Type:','Tipo:','Tipo:','Тип:')} ${esc(r.targetType)} #${r.targetId}<br>
     ${L('المُبلّغ:','Reporter:','Reportado por:','Denunciante:','Автор жалобы:')} ${esc(r.reporter?r.reporter.name:L('عضو','Member','Miembro','Membro','Участник'))} • ${L('المستهدف:','Target:','Objetivo:','Alvo:','Цель:')} ${esc(r.targetUser?r.targetUser.name:'—')}<br>${L('السبب:','Reason:','Motivo:','Motivo:','Причина:')} ${esc(r.reason)}</p>
-    ${r.targetPreview?`<div class="muted" style="line-height:1.7;margin:6px 0">${r.targetPreview.title?'<b>'+esc(r.targetPreview.title)+'</b><br>':''}${esc(r.targetPreview.text||'')}${r.targetDeleted?' <span>('+L('انحذف المحتوى','Content deleted','Contenido eliminado','Conteúdo excluído','Контент удалён')+')</span>':''}${r.targetPreview.link&&!r.targetDeleted?` <a href="${esc(r.targetPreview.link)}">${L('فتح','Open','Abrir','Abrir','Открыть')}</a>`:''}</div>`:''}
+    ${r.targetPreview?`<div class="muted" style="line-height:1.7;margin:6px 0">${r.targetPreview.title?'<b>'+esc(r.targetPreview.title)+'</b><br>':''}${esc(r.targetPreview.text||'')}${r.targetDeleted?' <span>('+L('انحذف المحتوى','Content deleted','Contenido eliminado','Conteúdo excluído','Контент удалён')+')</span>':''}${r.targetPreview.link&&!r.targetDeleted?` <button type="button" class="btn" style="padding:4px 14px;margin-inline-start:6px" onclick="openReportTarget(${jsArg(r.targetPreview.link)},${cid},this)">${L('فتح المحتوى','Open content','Abrir contenido','Abrir conteúdo','Открыть контент')}</button>`:''}</div>`:''}
     ${r.status==='open'?`<div class="row"><button class="btn green" onclick="resolveReport(${cid},${r.id},'resolved',${inStudio})">${L('حل البلاغ','Resolve report','Resolver reporte','Resolver denúncia','Решить жалобу')}</button>
     <button class="btn" onclick="resolveReport(${cid},${r.id},'dismissed',${inStudio})">${L('رفض/إغلاق','Dismiss / close','Rechazar / cerrar','Recusar / fechar','Отклонить / закрыть')}</button></div>`:''}
   </div>`).join('')||'<p class="muted">'+L('لا بلاغات','No reports','Sin reportes','Sem denúncias','Жалоб нет')+'</p>';
