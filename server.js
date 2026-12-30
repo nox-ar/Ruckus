@@ -8762,12 +8762,12 @@ let indexCache=null;
    page it is running; a mismatch means a newer deploy exists, so the
    client clears caches and reloads into the new build in place. */
 let appVersionCache=null,appVersionCheckedAt=0;
-const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','story-chunk.js','editors-chunk.js','chat-chunk.js','notif-chunk.js','support-chunk.js','profile-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
+const STATIC_ASSET_FILES=['app.js','app.css','store-chunk.js','games-chunk.js','rcm-chunk.js','dev-chunk.js','intro-chunk.js','intros-chunk.js','maint-chunk.js','maint2-chunk.js','story-chunk.js','editors-chunk.js','chat-chunk.js','notif-chunk.js','support-chunk.js','profile-chunk.js','onboarding-chunk.js','search-chunk.js','createcomm-chunk.js','quiz-chunk.js','wiki-chunk.js','comminfo-chunk.js','members-chunk.js','roominfo-chunk.js','live-chunk.js','profiletools-chunk.js','profilecard-chunk.js','wallet-chunk.js','i18n-pt.js','i18n-ru.js','i18n-es.js'];
 /* Per-asset content hash: each asset URL is pinned to ITS OWN hash,
    so a server-only (or CSS-only) deploy no longer busts the cache
    of every other asset. appVersion() stays the deploy identity
    for health/update checks. */
-const CHUNK_FILES={store:'store-chunk.js',games:'games-chunk.js',rcm:'rcm-chunk.js',dev:'dev-chunk.js',intro:'intro-chunk.js',intros:'intros-chunk.js',maint:'maint-chunk.js',maint2:'maint2-chunk.js',story:'story-chunk.js',editors:'editors-chunk.js',chat:'chat-chunk.js',notif:'notif-chunk.js',support:'support-chunk.js',profile:'profile-chunk.js'};
+const CHUNK_FILES={store:'store-chunk.js',games:'games-chunk.js',rcm:'rcm-chunk.js',dev:'dev-chunk.js',intro:'intro-chunk.js',intros:'intros-chunk.js',maint:'maint-chunk.js',maint2:'maint2-chunk.js',story:'story-chunk.js',editors:'editors-chunk.js',chat:'chat-chunk.js',notif:'notif-chunk.js',support:'support-chunk.js',profile:'profile-chunk.js',onboarding:'onboarding-chunk.js',search:'search-chunk.js',createcomm:'createcomm-chunk.js',quiz:'quiz-chunk.js',wiki:'wiki-chunk.js',comminfo:'comminfo-chunk.js',members:'members-chunk.js',roominfo:'roominfo-chunk.js',live:'live-chunk.js',profiletools:'profiletools-chunk.js',profilecard:'profilecard-chunk.js',wallet:'wallet-chunk.js'};
 const assetVersionCache=new Map();
 function assetVersion(file){
   try{
@@ -37205,7 +37205,7 @@ const STATIC_ROUTES={'/app.js':'app.js','/app.css':'app.css',
   '/chunk/intro.js':'intro-chunk.js','/chunk/intros.js':'intros-chunk.js',
   '/chunk/maint.js':'maint-chunk.js','/chunk/maint2.js':'maint2-chunk.js',
   '/chunk/story.js':'story-chunk.js','/chunk/editors.js':'editors-chunk.js','/chunk/chat.js':'chat-chunk.js',
-  '/chunk/notif.js':'notif-chunk.js','/chunk/support.js':'support-chunk.js','/chunk/profile.js':'profile-chunk.js'};
+  '/chunk/notif.js':'notif-chunk.js','/chunk/support.js':'support-chunk.js','/chunk/profile.js':'profile-chunk.js','/chunk/onboarding.js':'onboarding-chunk.js','/chunk/search.js':'search-chunk.js','/chunk/createcomm.js':'createcomm-chunk.js','/chunk/quiz.js':'quiz-chunk.js','/chunk/wiki.js':'wiki-chunk.js','/chunk/comminfo.js':'comminfo-chunk.js','/chunk/members.js':'members-chunk.js','/chunk/roominfo.js':'roominfo-chunk.js','/chunk/live.js':'live-chunk.js','/chunk/profiletools.js':'profiletools-chunk.js','/chunk/profilecard.js':'profilecard-chunk.js','/chunk/wallet.js':'wallet-chunk.js'};
 const staticAssetCache=new Map();
 function staticAssetEtag(route,file){
   const st=fs.statSync(file);
