@@ -1619,7 +1619,7 @@ function studioGenBodyHtml(c){
     <textarea class="studio-gen-input" id="genDesc" rows="7" maxlength="2000" oninput="genMarkDirty()">${esc(c.description||'')}</textarea>
     <label class="btn block" style="text-align:center;margin-top:12px;background:#fff;border:1px solid #e2e4f0;color:#7c3aed;font-weight:800">${icon('image',17)} ${L('إدراج صورة','Insert image','Insertar imagen')}
       <input type="file" accept="image/*" class="hidden" onchange="genDescImage(this)"></label>
-    <img id="genDescImg" class="studio-gen-img ${c.descriptionImage?'':'hidden'}" src="${esc(c.descriptionImage||'')}" alt="">
+    <img decoding="async" id="genDescImg" class="studio-gen-img ${c.descriptionImage?'':'hidden'}" src="${esc(c.descriptionImage||'')}" alt="">
     <button id="genDescImgDel" class="btn danger block ${c.descriptionImage?'':'hidden'}" style="margin-top:10px" onclick="genDescImageDelete()">${L('حذف صورة الوصف','Delete description image','Eliminar imagen de descripción')}</button>
     <p class="studio-gen-note">${L('الوصف وصورته يظهران في صفحة معلومات المجتمع وصفحة الدستور.','The description and its image show on the community info and constitution pages.','La descripción y su imagen aparecen en la info de la comunidad y en la Constitución.')}</p>`;
   }
@@ -1770,7 +1770,7 @@ async function openLeaderStudio(cid,tabName,nav){
       </div>
       <div class="studio-black-main">
         <div class="${isIcon?'studio-black-icon':'studio-black-cover'}" ${isIcon&&!img?`style="background:${esc(c.color||'#5b3df0')};color:#fff;font-size:calc(84px*var(--fs,1));font-weight:900"`:''}>
-          ${img?`<img src="${esc(img)}" alt="">`
+          ${img?`<img decoding="async" src="${esc(img)}" alt="">`
             :isIcon?esc((c.name||'S').trim().charAt(0))
             :`<span style="color:#fff">${icon('image',54)}</span>`}
         </div>
@@ -1810,7 +1810,7 @@ async function openLeaderStudio(cid,tabName,nav){
   else if(studioTab==='theme'){
     const t=studioThemeDraft(c);
     const panel=(bg,cap,ratio)=>`<div><div class="studio-theme-panel" style="background:${bg};aspect-ratio:${ratio}">
-        <span class="tp-logo">${c.logo?`<img src="${esc(c.logo)}" alt="">`:commIcon(c,52)}</span>
+        <span class="tp-logo">${c.logo?`<img decoding="async" src="${esc(c.logo)}" alt="">`:commIcon(c,52)}</span>
         <span class="tp-name">${esc(c.name)}</span>
         <span class="tp-bars"><span class="tp-bar" data-theme-accent style="background:${esc(t.color)}"></span>
         <span class="tp-bar"></span><span class="tp-bar" style="margin-bottom:2px"></span></span>
@@ -1819,7 +1819,7 @@ async function openLeaderStudio(cid,tabName,nav){
     const imgRow=(which,ic,color,label,sub,size)=>`<div class="studio-row" style="cursor:default">
       <span class="theme-ic" style="background:${color}">${icon(ic,20)}</span>
       <span class="grow" style="min-width:0">${label}<span class="sub">${sub}</span></span>
-      <span class="theme-thumb">${t[which]?`<img src="${esc(t[which])}" alt="">`:icon('image',18)}</span>
+      <span class="theme-thumb">${t[which]?`<img decoding="async" src="${esc(t[which])}" alt="">`:icon('image',18)}</span>
       <span class="studio-size-pill" style="color:${color};border-color:${color};background:${color}22">${size}</span>
       <label class="btn" style="flex:none;padding:8px 11px">${t[which]?L('تغيير','Change','Cambiar'):L('اختيار','Choose','Elegir')}
         <input type="file" accept="image/*" class="hidden" onchange="studioThemePick(${c.id},'${which}',this)"></label>
@@ -1842,10 +1842,10 @@ async function openLeaderStudio(cid,tabName,nav){
     </div>
     <div class="theme-mini-grid">
       <button class="theme-mini" onclick="openLeaderStudio(${c.id},'commCover')">
-        <span class="theme-thumb" style="width:30px;height:44px">${c.cover?`<img src="${esc(c.cover)}" alt="">`:icon('image',16)}</span>
+        <span class="theme-thumb" style="width:30px;height:44px">${c.cover?`<img decoding="async" src="${esc(c.cover)}" alt="">`:icon('image',16)}</span>
         <span><b>${L('صورة الغلاف','Cover image','Imagen de portada')}</b><span class="sz" style="color:#ec4899">900×1600</span></span></button>
       <button class="theme-mini" onclick="openLeaderStudio(${c.id},'commIcon')">
-        <span class="theme-thumb">${c.logo?`<img src="${esc(c.logo)}" alt="">`:icon('image',16)}</span>
+        <span class="theme-thumb">${c.logo?`<img decoding="async" src="${esc(c.logo)}" alt="">`:icon('image',16)}</span>
         <span><b>${L('أيقونة المجتمع','Community icon','Icono de la comunidad')}</b><span class="sz" style="color:#2ea6ff">1024×1024</span></span></button>
     </div>
     <div class="studio-sec" style="margin-top:14px;background:transparent;border-color:transparent;color:inherit"><h3>${icon('eye',17)} ${L('معاينة حية','Live preview','Vista previa en vivo')}</h3>

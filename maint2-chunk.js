@@ -78,7 +78,7 @@ function render(wrap,msg,test){
   }).join('');
   const slides=SLIDES.map((s,i)=>`<div class="mnt2-slide${i===0?' on':''}">
     <div class="mnt2-unit" style="--tilt:${(i%5-2)*1.1}deg">
-     <div class="mnt2-media ${s.kind}"><img src="${s.src}" alt=""></div>
+     <div class="mnt2-media ${s.kind}"><img decoding="async" src="${s.src}" alt=""></div>
      <p class="mnt2-cap${/^[\x00-\x7F ]+$/.test(T(...s.caption))?' ltr':''}">${esc(T(...s.caption))}</p>
     </div></div>`).join('');
   wrap.innerHTML=`<main class="mnt2-stage" aria-label="${T('شاشة الصيانة لتطبيق Ruckus','Ruckus maintenance screen','Pantalla de mantenimiento de Ruckus','Tela de manutenção do Ruckus','Экран обслуживания Ruckus')}">

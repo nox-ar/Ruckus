@@ -149,7 +149,7 @@ function devListingHtml(d){
   const reqs=d.listingRequests||[];
   if(!reqs.length)return `<p style="text-align:center;padding:14px">${L('لا طلبات إدراج حاليًا','No listing requests right now','Sin solicitudes de aparición ahora')}</p>`;
   return reqs.map(r=>`<div class="dev-acct" style="align-items:flex-start">
-    ${r.logo?`<img src="${esc(r.logo)}" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none">`
+    ${r.logo?`<img decoding="async" src="${esc(r.logo)}" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none">`
       :`<span style="width:52px;height:52px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:calc(20px*var(--fs,1));background:${esc(r.color||'#5b3df0')}">${esc((r.name||'S').trim().charAt(0))}</span>`}
     <div class="dev-acct-main">
       <div class="dev-acct-name"><span data-no-i18n>${esc(r.name)}</span>
@@ -315,7 +315,7 @@ function devSupportHtml(d,mode){
         <span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-no-i18n>${esc(t.imageName||(t.code+'-banner'))}</b>
         <span class="muted">${L('ملف البانر الأصلي 1600×900','Original banner file 1600×900','Archivo original del banner 1600×900','Arquivo original do banner 1600×900','Оригинальный файл баннера 1600×900')}</span></span>
         <button type="button" class="btn" style="flex:none" onclick="devSupportDownloadBanner(${t.id})">${L('تنزيل الملف','Download file','Descargar archivo','Baixar arquivo','Скачать файл')}</button></div>`
-      :t.image?`<img src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
+      :t.image?`<img decoding="async" src="${esc(t.image)}" alt="" style="max-width:100%;border-radius:8px;margin-top:10px;display:block">`:''}
     </div>
     ${t.type==='banner'?`<div class="rk-dev-ticket">
       ${!['accepted','approved','stopped','expired','rejected'].includes(t.bannerDecision)?`
@@ -370,7 +370,7 @@ function devSupportHtml(d,mode){
     if(!displayedBanners.length)return grid+head+`<div class="rk-reports-empty">${L('ما فيه بانرات معروضة الحين','No banners displayed right now','No hay banners en exhibición ahora','Nenhum banner exibido agora','Сейчас баннеры не показываются')}</div>`;
     return grid+head+displayedBanners.map(b=>{const tk=list.find(t=>t.id===b.ticketId);const src=(tk&&tk.image)||b.banner||'';
       return `<div class="rk-dev-ticket" style="margin:0 0 12px">
-      ${src?`<img src="${esc(src)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin:0 0 10px">`:''}
+      ${src?`<img decoding="async" src="${esc(src)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin:0 0 10px">`:''}
       <div class="rk-dev-meta-rows">
         <div><span>${L('المجتمع','Community','Comunidad','Comunidade','Сообщество')}</span><b data-no-i18n>${esc(b.communityName||'')} <span dir="ltr">${esc(b.communitySlug||('#'+(+b.communityId||0)))}</span></b></div>
         <div><span>${L('ينتهي العرض','Display ends','Termina la exhibición','Exibição termina','Показ заканчивается')}</span><b>${devAccountDate(b.until)}</b></div>
@@ -531,7 +531,7 @@ function devOfficialPreview(){
       <b style="flex:1;min-width:0;overflow-wrap:anywhere" data-no-i18n>${esc(s.subject||tpl.typeLabel)}</b>
       <span style="background:#eff6ff;color:#2563eb;border-radius:8px;padding:4px 12px;font-weight:900;flex:none">${L('رسمي','Official','Oficial')}</span></div>
     <div class="rk-off-mail">
-      <div class="rk-off-mail-head" style="background:${(DEV_EMAIL_THEMES.find(x=>x[0]===s.theme)||DEV_EMAIL_THEMES[0])[2]}"><div class="row"><img src="/icon-192.png?v=ruckus1" alt="">
+      <div class="rk-off-mail-head" style="background:${(DEV_EMAIL_THEMES.find(x=>x[0]===s.theme)||DEV_EMAIL_THEMES[0])[2]}"><div class="row"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
         <span class="brand" dir="ltr">Ruckus</span></div>
         <div class="sub">${L('إيميل رسمي من فريق التطبيق','Official email from the app team','Correo oficial del equipo')}</div></div>
       <div class="rk-off-mail-body">
@@ -898,7 +898,7 @@ function renderDeveloperSettings(){
 
 
    <div class="dev-card rk-dev-support rk-dev-danger" data-dev-section="deleterequests">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('طلبات حذف المجتمعات','Community deletion requests','Solicitudes de eliminación de comunidades','Pedidos de exclusão de comunidades','Заявки на удаление сообществ')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
      <div class="rk-dev-support-body">
@@ -969,7 +969,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="support">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('البلاغات','Reports','Reportes')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
      <div class="rk-dev-support-body">
@@ -980,7 +980,7 @@ function renderDeveloperSettings(){
 
 
    <div class="dev-card rk-dev-support rk-dev-danger" data-dev-section="trash">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('سلة المحذوفات','Trash bin','Papelera','Lixeira','Корзина')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
      <div class="rk-dev-support-body">
@@ -998,7 +998,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="boostcomm">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('تعزيز المجتمعات','Boost communities','Potenciar comunidades','Impulsionar comunidades','Продвижение сообществ')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador','Configurações do desenvolvedor','Настройки разработчика')}</div></div></div>
      <div class="rk-dev-support-body">
@@ -1007,7 +1007,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="officialemail">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('إيميلات رسمية','Official emails','Correos oficiales')}</h2>
        <div class="rk-sub">${L('إعدادات المطور','Developer settings','Ajustes de desarrollador')}</div></div></div>
      <div class="rk-dev-support-body">
@@ -1016,7 +1016,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="teamar">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('تقديمات الفريق العربي','Arabic team applications','Solicitudes del equipo árabe')}</h2>
        <div class="rk-sub">ruckusar.site/team-ar</div></div></div>
      <div class="rk-dev-support-body">
@@ -1031,7 +1031,7 @@ function renderDeveloperSettings(){
 
 
    <div class="dev-card rk-dev-support" data-dev-section="betafeedback">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('آراء النسخة التجريبية','Beta feedback','Opiniones beta')}</h2>
        <div class="rk-sub">ruckusar.site/beta</div></div></div>
      <div class="rk-dev-support-body">
@@ -1057,7 +1057,7 @@ function renderDeveloperSettings(){
    </div>
 
    <div class="dev-card rk-dev-support" data-dev-section="contentmod">
-     <div class="rk-dev-support-head"><img src="/icon-192.png?v=ruckus1" alt="">
+     <div class="rk-dev-support-head"><img decoding="async" src="/icon-192.png?v=ruckus1" alt="">
        <div class="rk-titles"><h2>${L('المخالفات','Violations','Infracciones','Violações','Нарушения')}</h2>
        <div class="rk-sub">OpenAI Moderation</div></div>
        <span class="grow"></span><span class="dev-status ${(d.contentModeration&&d.contentModeration.enabled)?'live':''}">${(d.contentModeration&&d.contentModeration.enabled)?L('شغال','On','Activado'):L('مطفي — ما فيه مفتاح','Off — no key','Apagado — sin clave')}</span></div>
@@ -1618,7 +1618,7 @@ function devTryStreakRepair(){
         <span>${L('مجاني مرة واحدة لأعضاء Ruckus+','Free once for Ruckus+ members','Gratis una vez para Ruckus+')}</span></label>
       ${plus?'':`<button type="button" class="streak-fix-learn" onclick="openPlusSheet()">${L('اعرف أكثر','Learn more','Más información')}</button>`}
       <label class="streak-fix-opt"><input type="radio" name="streakFixPayTrial" value="coins" ${plusFree?'':'checked'}>
-        <span style="display:inline-flex;align-items:center;gap:7px"><img src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins','riales')}</span>
+        <span style="display:inline-flex;align-items:center;gap:7px"><img decoding="async" src="${RIYAL_COIN}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover">${info.cost} ${L('ريال','coins','riales')}</span>
         <span style="font-size:calc(12px*var(--fs,1));color:#999;font-weight:700">${L('ويتضاعف مع كل إصلاح: '+nextCost+' ثم '+(nextCost*2),'Doubles with each repair: '+nextCost+' then '+(nextCost*2),'Se duplica con cada reparación: '+nextCost+' y luego '+(nextCost*2),'Dobra a cada reparo: '+nextCost+' e depois '+(nextCost*2),'Удваивается с каждым ремонтом: '+nextCost+', затем '+(nextCost*2))}</span></label>
       <button type="button" class="streak-fix-go" onclick="devConfirmStreakRepairTrial()">${L('أصلح هذا اليوم (تجربة)','Go Ahead, Fix This Day (trial)','Reparar este día (prueba)')}</button>
       <div class="streak-fix-bal">${L('رصيدك '+(me.coins||0)+' ريال — بالتجربة ما ينخصم شيء.','You have '+(me.coins||0)+' coins — nothing is deducted in the trial.','Tienes '+(me.coins||0)+' riales — en la prueba no se descuenta nada.','Você tem '+(me.coins||0)+' riais — no teste nada é descontado.','У вас '+(me.coins||0)+' риялов — в тесте ничего не списывается.')}</div>
