@@ -192,7 +192,7 @@ const SENTRY_ROUTE_WORDS=new Set(('api health app-version client-error auth conf
   'communities community chats chat dms private-groups rooms room messages message posts post blogs blog wiki '+
   'profile profiles users user members member games game matches match store wallet notifications notification '+
   'search discover settings developer support tickets ticket beta app ios android about terms rules contact '+
-  'team-ar privacy live screening voice join leave invite invites follow followers following blocks block reports '+
+  'team-ar privacy child-safety live screening voice join leave invite invites follow followers following blocks block reports '+
   'report translate upload media image images img lv preview previews official admin moderation members-list '+
   'login logout register signup verify verification password reset account delete restore google gumroad ping '+
   'webhook webhooks push subscribe unsubscribe vapid keys key public private group groups dm thread threads '+
@@ -4336,7 +4336,7 @@ function isBannedMember(uid,cid){const m=uid?memberOf(uid,cid):null;return !!m&&
    discoverable as cards when listed, but their inside is members-only. */
 function communityDiscoverable(c){return !!c&&!c.archived&&!isHiddenFromNonMembers(c)&&c.searchable!==false&&(c.listing||'listed')==='listed';}
 function communityGuestVisible(c){return communityDiscoverable(c)&&c.privacy==='public';}
-const EXTRA_RESERVED_SLUGS=new Set(['admin','api','app','about','terms','rules','contact','beta','privacy','team-ar','wheel','ruckus','ruckusar','support','official','saudimino','login','signup','search','explore','communities','community','user','users','member','members','post','chat','live','store','wallet','developer','moderation','report','reports','help','home','index','sitemap','robots']);
+const EXTRA_RESERVED_SLUGS=new Set(['admin','api','app','about','terms','rules','contact','beta','privacy','team-ar','child-safety','wheel','ruckus','ruckusar','support','official','saudimino','login','signup','search','explore','communities','community','user','users','member','members','post','chat','live','store','wallet','developer','moderation','report','reports','help','home','index','sitemap','robots']);
 function communitySlugTaken(slug,exceptId=0){
   const k=String(slug||'').trim().toLowerCase();
   if(!k||RESERVED_COMMUNITY_SLUGS.has(k)||EXTRA_RESERVED_SLUGS.has(k))return true;
@@ -7842,7 +7842,7 @@ function notificationSection(n,u){
 function validShortLinkTarget(target){
   if(typeof target!=='string'||target.length>240||target.includes('\\'))return false;
   if(target==='/#wheel')return true;
-  if(target==='/'||/^\/(app|about|terms|rules|contact|beta|privacy|team-ar)(\?lang=(ar|en|es|pt|ru))?$/.test(target))return true;
+  if(target==='/'||/^\/(app|about|terms|rules|contact|beta|privacy|team-ar|child-safety)(\?lang=(ar|en|es|pt|ru))?$/.test(target))return true;
   if(/^\/c\/[A-Za-z0-9_-]{3,25}(\?by=[A-Za-z0-9_.-]{1,40})?$/.test(target))return true;
   if(/^\/#(post|chat|member)\/\d{1,12}\/\d{1,12}$/.test(target))return true;
   if(/^\/#user\/\d{1,12}$/.test(target))return true;
@@ -17554,7 +17554,7 @@ const CF_BEACON="<!-- Cloudflare Web Analytics --><script defer src='https://sta
 // name stays "Saudimino" in the source strings and brandText() maps
 // it to Ruckus (or keeps the legacy identity) at serve time, exactly
 // like /privacy. No member content is exposed here.
-const PUBLIC_PATHS=['/','/about','/app','/app/ios','/app/android','/terms','/rules','/privacy','/contact','/team-ar','/beta'];
+const PUBLIC_PATHS=['/','/about','/app','/app/ios','/app/android','/terms','/rules','/privacy','/contact','/team-ar','/beta','/child-safety'];
 const PUBLIC_UI={
  ar:{nav:['عن التطبيق','الشروط','قواعد المحتوى','الخصوصية','تواصل معنا'],tag:'تطبيق مجتمعات يصنعها الأعضاء بأنفسهم',cta:'افتح التطبيق وسجّل دخولك',footer:'Saudimino — مجتمعات عربية وإنجليزية وإسبانية وبرتغالية وروسية'},
  en:{nav:['About','Terms','Content rules','Privacy','Contact us'],tag:'A communities app made by its members',cta:'Open the app and sign in',footer:'Saudimino — Arabic, English, Spanish, Portuguese and Russian communities'},
@@ -17660,11 +17660,11 @@ function aboutPage(lang){const tr=STATIC_I18N.about&&STATIC_I18N.about[lang];if(
 }
 function termsPage(lang){
   const extra={
-   ar:'<h2>العمر والدفع والإعلانات</h2><p>الخدمة لمن عمره 13 سنة فأكثر أو الحد الأدنى في بلده إن كان أعلى. شراء العملات وعضوية Ruckus+ يتم عبر Gumroad، واكتب اسم مستخدمك في Ruckus عند الدفع عشان توصلك؛ عند الاسترداد أو الاعتراض على الدفع قد تُسحب العملات أو مدة العضوية الممنوحة. قد تظهر إعلانات Google AdSense في الأجزاء العامة وAdMob داخل التطبيق، ومنها إعلان مكافأة اختياري في المحفظة يمنح عملات بعد مشاهدته كاملًا؛ الضغط المتعمد أو المتكرر على الإعلانات ممنوع. آخر تحديث: 30 ديسمبر 2026.</p>',
-   en:'<h2>Age, payments and ads</h2><p>The service is for people aged 13 or older, or the minimum age in your country if higher. Coin packs and Ruckus+ are sold through Gumroad; enter your Ruckus username at checkout so they reach you. On a refund or chargeback, granted coins or membership time may be removed. Google AdSense ads may appear on public parts and AdMob ads in the app, including an optional rewarded wallet ad that grants coins after a full view; deliberate or repeated ad clicking is prohibited. Last updated: 30 December 2026.</p>',
-   es:'<h2>Edad, pagos y anuncios</h2><p>El servicio es para personas de 13 años o más, o la edad mínima de tu país si es mayor. Las monedas y Ruckus+ se venden mediante Gumroad; escribe tu usuario de Ruckus al pagar para recibirlos. Si hay reembolso o contracargo, las monedas o el tiempo de membresía concedidos pueden retirarse. Pueden aparecer anuncios de Google AdSense en las partes públicas y de AdMob en la app, incluido un anuncio con recompensa opcional en la billetera que da monedas tras verlo completo; hacer clic en anuncios de forma deliberada o repetida está prohibido. Última actualización: 30 de diciembre de 2026.</p>',
-   pt:'<h2>Idade, pagamentos e anúncios</h2><p>O serviço é para pessoas com 13 anos ou mais, ou a idade mínima do seu país, se for maior. Moedas e Ruckus+ são vendidos pelo Gumroad; escreva seu usuário do Ruckus na compra para recebê-los. Em reembolso ou chargeback, moedas ou tempo de assinatura concedidos podem ser removidos. Anúncios do Google AdSense podem aparecer nas partes públicas e do AdMob no app, incluindo um anúncio premiado opcional na carteira que dá moedas após a visualização completa; clicar em anúncios de forma deliberada ou repetida é proibido. Última atualização: 30 de dezembro de 2026.</p>',
-   ru:'<h2>Возраст, оплата и реклама</h2><p>Сервис предназначен для лиц от 13 лет или минимального возраста в вашей стране, если он выше. Монеты и Ruckus+ продаются через Gumroad; укажите имя пользователя Ruckus при оплате, чтобы получить их. При возврате или чарджбэке начисленные монеты или время подписки могут быть отозваны. На публичных частях может показываться реклама Google AdSense, а в приложении — AdMob, включая необязательную рекламу с наградой в кошельке, дающую монеты после полного просмотра; намеренные или повторные клики по рекламе запрещены. Последнее обновление: 30 декабря 2026.</p>'
+   ar:'<h2>العمر والدفع والإعلانات</h2><p>الخدمة لمن عمره 13 سنة فأكثر أو الحد الأدنى في بلده إن كان أعلى. شراء العملات وعضوية Ruckus+ يتم عبر Gumroad على الموقع فقط، والمشتريات داخل تطبيق Android غير متاحة حاليًا، واكتب اسم مستخدمك في Ruckus عند الدفع عشان توصلك؛ عند الاسترداد أو الاعتراض على الدفع قد تُسحب العملات أو مدة العضوية الممنوحة. قد تظهر إعلانات Google AdSense في الأجزاء العامة وAdMob داخل التطبيق، ومنها إعلان مكافأة اختياري في المحفظة يمنح عملات بعد مشاهدته كاملًا؛ الضغط المتعمد أو المتكرر على الإعلانات ممنوع. آخر تحديث: 30 ديسمبر 2026.</p>',
+   en:'<h2>Age, payments and ads</h2><p>The service is for people aged 13 or older, or the minimum age in your country if higher. Coin packs and Ruckus+ are sold through Gumroad on the website only, and purchases inside the Android app are not currently available; enter your Ruckus username at checkout so they reach you. On a refund or chargeback, granted coins or membership time may be removed. Google AdSense ads may appear on public parts and AdMob ads in the app, including an optional rewarded wallet ad that grants coins after a full view; deliberate or repeated ad clicking is prohibited. Last updated: 30 December 2026.</p>',
+   es:'<h2>Edad, pagos y anuncios</h2><p>El servicio es para personas de 13 años o más, o la edad mínima de tu país si es mayor. Las monedas y Ruckus+ se venden mediante Gumroad solo en el sitio, y las compras dentro de la app de Android no están disponibles actualmente; escribe tu usuario de Ruckus al pagar para recibirlos. Si hay reembolso o contracargo, las monedas o el tiempo de membresía concedidos pueden retirarse. Pueden aparecer anuncios de Google AdSense en las partes públicas y de AdMob en la app, incluido un anuncio con recompensa opcional en la billetera que da monedas tras verlo completo; hacer clic en anuncios de forma deliberada o repetida está prohibido. Última actualización: 30 de diciembre de 2026.</p>',
+   pt:'<h2>Idade, pagamentos e anúncios</h2><p>O serviço é para pessoas com 13 anos ou mais, ou a idade mínima do seu país, se for maior. Moedas e Ruckus+ são vendidos pelo Gumroad apenas no site, e as compras dentro do app Android não estão disponíveis atualmente; escreva seu usuário do Ruckus na compra para recebê-los. Em reembolso ou chargeback, moedas ou tempo de assinatura concedidos podem ser removidos. Anúncios do Google AdSense podem aparecer nas partes públicas e do AdMob no app, incluindo um anúncio premiado opcional na carteira que dá moedas após a visualização completa; clicar em anúncios de forma deliberada ou repetida é proibido. Última atualização: 30 de dezembro de 2026.</p>',
+   ru:'<h2>Возраст, оплата и реклама</h2><p>Сервис предназначен для лиц от 13 лет или минимального возраста в вашей стране, если он выше. Монеты и Ruckus+ продаются через Gumroad только на сайте, а покупки внутри приложения Android сейчас недоступны; укажите имя пользователя Ruckus при оплате, чтобы получить их. При возврате или чарджбэке начисленные монеты или время подписки могут быть отозваны. На публичных частях может показываться реклама Google AdSense, а в приложении — AdMob, включая необязательную рекламу с наградой в кошельке, дающую монеты после полного просмотра; намеренные или повторные клики по рекламе запрещены. Последнее обновление: 30 декабря 2026.</p>'
   }[lang]||'';
   const tr=STATIC_I18N.terms&&STATIC_I18N.terms[lang];
   if(tr)return publicPage('/terms',tr.title+' — Ruckus',tr.desc,tr.body.replace(/<h2>Ads<\/h2><p>.*?<\/p>|<h2>Anuncios<\/h2><p>.*?<\/p>|<h2>Anúncios<\/h2><p>.*?<\/p>|<h2>Реклама<\/h2><p>.*?<\/p>/,'')+extra,lang);
@@ -17732,6 +17732,64 @@ function rulesPage(lang){const tr=STATIC_I18N.rules&&STATIC_I18N.rules[lang];if(
   +'<h2>حقوق النشر</h2>'
   +'<p>إذا رأيت محتواك منشورًا دون إذنك، راسلنا من <a href="/contact">صفحة التواصل</a> مع رابط '
   +'المحتوى وإثبات الملكية، وسنراجع ونزيل المخالف. تكرار انتهاك حقوق النشر يعرض الحساب للحظر.</p>');
+}
+/* Child safety standards (/child-safety): publicly accessible page
+   required for social apps on Google Play. States Ruckus's standards
+   against child sexual abuse and exploitation (CSAE), the in-app
+   reporting mechanism, and a point of contact. Arabic + English;
+   other languages fall back to the English body. */
+function childSafetyPage(lang){
+  const mail='<!--email_off--><a href="mailto:ruckus&#64;ruckusar.site">ruckus&#64;ruckusar.site</a><!--/email_off-->';
+  if(lang!=='ar')return publicPage('/child-safety','Child Safety Standards — Ruckus',
+  'Ruckus child safety standards: zero tolerance for child sexual abuse and exploitation (CSAE), how to report in the app, and our point of contact.',
+  '<h1>Child Safety Standards</h1><p>Last updated: 31 December 2026. Ruckus is a communities app for people aged 13 and older. '
+  +'Protecting children is a condition of using Ruckus, and these standards apply to every community, chat, post, live room and profile on the service, alongside our <a href="/rules?lang=en">content rules</a> and <a href="/terms?lang=en">terms</a>.</p>'
+  +'<h2>Zero tolerance for child sexual abuse and exploitation</h2>'
+  +'<p>Ruckus strictly prohibits child sexual abuse and exploitation (CSAE) in any form, including:</p><ul>'
+  +'<li>Child sexual abuse material (CSAM) — creating, uploading, sharing, requesting or linking to it, in posts, chats, stories, profiles or anywhere else.</li>'
+  +'<li>Grooming, sexual solicitation, sextortion, or any sexual communication with or about a minor.</li>'
+  +'<li>Sexualised content involving minors, including illustrated or AI-generated content.</li>'
+  +'<li>Trafficking, exploitation, or arranging offline meetings with a minor for sexual purposes.</li>'
+  +'<li>Sharing a minor\'s personal information, location or private images without a lawful basis.</li></ul>'
+  +'<p>Accounts that violate these standards are removed and permanently banned, and the content is taken down. Where the law requires it, we report apparent CSAM and child exploitation to the competent authorities and cooperate with law enforcement.</p>'
+  +'<h2>How to report</h2><ul>'
+  +'<li><b>In the app:</b> use the report option on any post, message, comment, wall post, live or watch room, or member profile. Reports are confidential and are reviewed by community leaders and the Ruckus team; you can also block the account immediately.</li>'
+  +'<li><b>Without an account:</b> use our <a href="/contact?lang=en">contact and reports page</a>, or email our child-safety point of contact at <bdi>'+mail+'</bdi> with the community name, username and a description of what you saw.</li>'
+  +'<li><b>Do not download, copy or forward</b> suspected CSAM to us or anyone else — just report where you saw it in the app so we can remove it and handle it lawfully.</li>'
+  +'<li>If a child is in immediate danger, contact your local emergency services first.</li></ul>'
+  +'<h2>How we enforce these standards</h2><ul>'
+  +'<li>Moderation tools and automated content screening flag sexual and abusive content for review.</li>'
+  +'<li>Community agents, leaders and curators can hide content and warn, mute or ban members; the Ruckus team can intervene in any community.</li>'
+  +'<li>Confirmed violations lead to content removal and permanent account bans, and repeat or severe offences are escalated to the competent authorities where required by law.</li>'
+  +'<li>We keep moderation records needed for safety and legal compliance, as described in our <a href="/privacy?lang=en">privacy policy</a>.</li></ul>'
+  +'<h2>Point of contact</h2>'
+  +'<p>For child-safety questions, reports and law-enforcement enquiries, contact <bdi>'+mail+'</bdi>. '
+  +'This inbox is monitored by the Ruckus team and can discuss our CSAE prevention practices and compliance.</p>',lang);
+  return publicPage('/child-safety','معايير سلامة الأطفال — Ruckus',
+  'معايير سلامة الأطفال في Ruckus: صفر تسامح مع الاعتداء الجنسي على الأطفال واستغلالهم، وطريقة البلاغ داخل التطبيق، وجهة التواصل.',
+  '<h1>معايير سلامة الأطفال</h1><p>آخر تحديث: 31 ديسمبر 2026. Ruckus تطبيق مجتمعات لمن عمره 13 سنة فأكثر، '
+  +'وحماية الأطفال شرط لاستخدام التطبيق. تسري هذه المعايير على كل مجتمع ودردشة ومنشور وغرفة لايف وبروفايل في الخدمة، إلى جانب <a href="/rules">قواعد المحتوى</a> و<a href="/terms">شروط الاستخدام</a>.</p>'
+  +'<h2>صفر تسامح مع الاعتداء الجنسي على الأطفال واستغلالهم</h2>'
+  +'<p>يمنع Ruckus منعًا باتًا الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) بأي شكل، ويشمل ذلك:</p><ul>'
+  +'<li>مواد الاعتداء الجنسي على الأطفال (CSAM): إنشاءها أو رفعها أو مشاركتها أو طلبها أو وضع روابط لها، في المنشورات والدردشات والستوريات والبروفايلات أو أي مكان آخر.</li>'
+  +'<li>الاستدراج أو طلب الجنس أو الابتزاز الجنسي أو أي تواصل جنسي مع قاصر أو عنه.</li>'
+  +'<li>المحتوى الجنسي المتعلق بقاصرين، بما فيه المرسوم أو المولّد بالذكاء الاصطناعي.</li>'
+  +'<li>الاتجار بالأطفال أو استغلالهم أو ترتيب لقاءات مع قاصر لأغراض جنسية.</li>'
+  +'<li>نشر بيانات قاصر الشخصية أو موقعه أو صوره الخاصة دون أساس نظامي.</li></ul>'
+  +'<p>الحسابات المخالفة تُحذف وتُحظر نهائيًا ويُزال المحتوى، وحيثما يوجب النظام نبلّغ الجهات المختصة عن مواد الاعتداء والاستغلال الظاهرة ونتعاون مع جهات إنفاذ القانون.</p>'
+  +'<h2>كيف تبلّغ؟</h2><ul>'
+  +'<li><b>داخل التطبيق:</b> استخدم خيار البلاغ على أي منشور أو رسالة أو تعليق أو تعليق حائط أو غرفة لايف ومشاهدة أو بروفايل عضو. البلاغات سرية ويراجعها قادة المجتمع وفريق Ruckus، وتقدر تحظر الحساب فورًا.</li>'
+  +'<li><b>بدون حساب:</b> استخدم <a href="/contact">صفحة التواصل والبلاغات</a>، أو راسل جهة التواصل لسلامة الأطفال على <bdi>'+mail+'</bdi> مع اسم المجتمع واسم المستخدم ووصف ما شفته.</li>'
+  +'<li><b>لا تنزّل ولا تنسخ ولا ترسل</b> أي محتوى مشتبه به لنا أو لغيرنا — بلّغ فقط عن مكانه داخل التطبيق عشان نزيله ونتعامل معه نظاميًا.</li>'
+  +'<li>إذا كان طفل في خطر فوري، تواصل مع خدمات الطوارئ المحلية أولًا.</li></ul>'
+  +'<h2>كيف نطبّق هذه المعايير؟</h2><ul>'
+  +'<li>أدوات الإشراف وفحص المحتوى الآلي يعلّمان المحتوى الجنسي والمسيء للمراجعة.</li>'
+  +'<li>وكلاء المجتمعات وقادتها ومنسقوها يقدرون يخفون المحتوى ويحذّرون ويكتمون ويحظرون، وفريق Ruckus يقدر يتدخل في أي مجتمع.</li>'
+  +'<li>المخالفات المؤكدة تؤدي لإزالة المحتوى وحظر الحساب نهائيًا، والمخالفات الجسيمة أو المتكررة تُصعّد للجهات المختصة حيثما يوجب النظام.</li>'
+  +'<li>نحتفظ بسجلات الإشراف اللازمة للسلامة والامتثال كما في <a href="/privacy">سياسة الخصوصية</a>.</li></ul>'
+  +'<h2>جهة التواصل</h2>'
+  +'<p>لأسئلة سلامة الأطفال والبلاغات واستفسارات جهات إنفاذ القانون، راسل <bdi>'+mail+'</bdi>. '
+  +'هذا البريد يتابعه فريق Ruckus ويقدر يناقش ممارساتنا لمنع الاعتداء على الأطفال واستغلالهم وامتثالنا لها.</p>');
 }
 function contactPage(lang){const tr=STATIC_I18N.contact&&STATIC_I18N.contact[lang];if(tr)return publicPage('/contact',tr.title+' — Ruckus',tr.desc,tr.body,lang);
   return publicPage('/contact','تواصل معنا — Ruckus',
@@ -18305,6 +18363,7 @@ dialog.lb::backdrop{background:rgba(6,4,18,.86);backdrop-filter:blur(8px)}
         <li><a href="/privacy">الخصوصية</a></li>
         <li><a href="/terms">الشروط</a></li>
         <li><a href="/rules">قواعد المحتوى</a></li>
+        <li><a href="/child-safety">سلامة الأطفال</a></li>
         <li><a href="/contact">تواصل معنا</a></li>
       </ul>
     </nav>
@@ -18379,7 +18438,7 @@ function publicOrigin(req){
 function robotsTxt(req){
   const o=publicOrigin(req);
   return 'User-agent: *\n'
-    +'Allow: /$\nAllow: /about\nAllow: /app\nAllow: /app/ios\nAllow: /app/android\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\nAllow: /beta\n'
+    +'Allow: /$\nAllow: /about\nAllow: /app\nAllow: /app/ios\nAllow: /app/android\nAllow: /terms\nAllow: /rules\nAllow: /privacy\nAllow: /contact\nAllow: /team-ar\nAllow: /beta\nAllow: /child-safety\n'
     +'Disallow: /api/\nDisallow: /c/\n'
     +(o?'\nSitemap: '+o+'/sitemap.xml\n':'');
 }
@@ -24812,7 +24871,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>new Response(JSON.stringify({version:''}),{status:503,headers:{'Content-Type':'application/json'}})));
     return;
   }
-  if(e.request.mode==='navigate'&&!/^\\/(s\\/|privacy|about|terms|rules|contact|team-ar|beta|app|preview-|sw\\.js|manifest\\.webmanifest|icon-|frame-|bubble-|img\\/|donation-67\\.mp4|coin\\.webp|flag-[a-z]+\\.webp)/.test(u.pathname)){
+  if(e.request.mode==='navigate'&&!/^\\/(s\\/|privacy|about|terms|rules|contact|team-ar|beta|child-safety|app|preview-|sw\\.js|manifest\\.webmanifest|icon-|frame-|bubble-|img\\/|donation-67\\.mp4|coin\\.webp|flag-[a-z]+\\.webp)/.test(u.pathname)){
     /* App shell, stale-while-revalidate: answer with the cached page
        when there is one and revalidate '/' in the background (ETag:
        unchanged = 304, new deploy = fresh page stored for the update
@@ -37509,11 +37568,11 @@ async function serveStatic(req,res,url){
   if(publicRoute==='/ai-wordmark.png'&&AI_WORDMARK_IMG){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('ai-wordmark',AI_WORDMARK_IMG));}
   const pm=publicRoute.match(/^\/preview-(\d)\.jpg$/);
   if(pm&&PREVIEWS[+pm[1]-1]){res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=2592000,immutable'});return res.end(embeddedBuf('preview'+pm[1],PREVIEWS[+pm[1]-1]));}
-  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/app'||publicRoute==='/app/ios'||publicRoute==='/app/android'){
+  if(publicRoute==='/about'||publicRoute==='/terms'||publicRoute==='/rules'||publicRoute==='/contact'||publicRoute==='/team-ar'||publicRoute==='/beta'||publicRoute==='/child-safety'||publicRoute==='/app'||publicRoute==='/app/ios'||publicRoute==='/app/android'){
     const plang=['ar','en','es','pt','ru'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang')
       :((String(req.headers['accept-language']||'').match(/\b(ar|en|es|pt|ru)\b/)||[])[1]||'ar');
     const page=publicRoute==='/about'?aboutPage(plang):publicRoute==='/terms'?termsPage(plang)
-      :publicRoute==='/rules'?rulesPage(plang):publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage(plang):publicRoute==='/app'?appPage(plang):publicRoute==='/app/ios'?appGuidePage('ios',plang):publicRoute==='/app/android'?appGuidePage('android',plang):contactPage(plang);
+      :publicRoute==='/rules'?rulesPage(plang):publicRoute==='/child-safety'?childSafetyPage(plang):publicRoute==='/team-ar'?teamArPage():publicRoute==='/beta'?betaPage(plang):publicRoute==='/app'?appPage(plang):publicRoute==='/app/ios'?appGuidePage('ios',plang):publicRoute==='/app/android'?appGuidePage('android',plang):contactPage(plang);
     return servePublicHtml(req,res,brandText(page));
   }
   if(url.pathname==='/llms.txt'){
@@ -37529,6 +37588,7 @@ async function serveStatic(req,res,url){
 - [Community rules](https://ruckusar.site/rules)
 - [Privacy](https://ruckusar.site/privacy)
 - [Contact and reports](https://ruckusar.site/contact)
+- [Child safety standards](https://ruckusar.site/child-safety)
 - [Join the Arabic team](https://ruckusar.site/team-ar)
 
 ## Notes for agents
