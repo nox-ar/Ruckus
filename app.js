@@ -16772,7 +16772,7 @@ async function scrDockRefresh(force){
     const hostPart=l.participants.find(x=>x.userId===l.hostId);
     const sig=[l.id,l.currentIndex,l.videoState&&l.videoState.playing,l.videoState&&l.videoState.updatedAt,
       l.participants.map(x=>x.userId+(x.muted?'m':'')+(x.hand?'h':'')).join(','),
-      queue.map(q=>q.id+q.title).join(',')].join('|');
+      queue.map(q=>q.id+q.title).join(','),rtc.muted?'rm':'ru',l.myCanTalk===false?'nc':'ct'].join('|');
     if(!scrTimerInt)scrTimerInt=setInterval(scrTickTimer,1000);
     if(sig===scrRoomSig&&panel.innerHTML){scrDockPlace();return;}
     scrRoomSig=sig;
@@ -16912,6 +16912,31 @@ function scrSyncComposer(l,cid){
   document.body.classList.remove('scr-live-on');
   const slot=document.querySelector('.chat-screen .composer #scrLiveBtns');
   if(slot)slot.remove();
+  syncLiveMicBtn(l);
+}
+/* During a screening/voice-live session you cannot record a voice
+   message anyway, so the composer's voice-record button becomes the
+   session mic mute/unmute button; it reverts when the session ends. */
+function syncLiveMicBtn(l){
+  const btn=document.querySelector('.chat-screen .composer #micBtn')||$('#micBtn');
+  if(!btn)return;
+  const mp=l&&l.participants?l.participants.find(x=>x.userId===me.id):null;
+  if(!l||l.ended||!mp){
+    if(btn.dataset.liveMic){btn.innerHTML=btn.dataset.voiceHtml||btn.innerHTML;
+      btn.setAttribute('onclick',btn.dataset.voiceOnclick||'');
+      btn.title=L('رسالة صوتية','Voice message');btn.setAttribute('aria-label',btn.title);
+      btn.style.color='';btn.style.opacity='';delete btn.dataset.liveMic;}
+    return;
+  }
+  if(!btn.dataset.liveMic){btn.dataset.voiceHtml=btn.innerHTML;btn.dataset.voiceOnclick=btn.getAttribute('onclick')||'';}
+  const ct=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||mp.role==='speaker');
+  btn.dataset.liveMic=String(l.id);
+  btn.innerHTML=icon(rtc.muted?'mic-off':'mic',27);
+  btn.setAttribute('onclick',`toggleMute(${l.id},${ct?1:0})`);
+  btn.title=rtc.muted?L('افتح الميكروفون','Unmute'):L('اكتم الميكروفون','Mute');
+  btn.setAttribute('aria-label',btn.title);
+  btn.style.color=rtc.muted?'#e5484d':'#22c55e';
+  btn.style.opacity=ct?'':'0.45';
 }
 function scrRejoin(id){scrLeftLiveIds.delete(id);scrJoinErrorShownId=0;scrRoomJoinedId=0;
   if(chatState&&chatState.target==='room'&&chatState.room)scrRoomPanel(chatState.room,chatState.cid,true);}
@@ -17141,7 +17166,7 @@ function renderVoicePanel(l,cid,room){
    </div>
    <div class="voice-slots"><div class="voice-slots-grid">${slots}</div><div class="voice-grip"></div></div>
   </div>`;
-  syncChatHeadSpace();
+  syncChatHeadSpace();syncLiveMicBtn(l);
 }
 async function voiceJoin(id,cid){
   try{
@@ -17171,6 +17196,7 @@ async function voiceLeave(cid){
   await post('/api/live/'+l.id+'/leave').catch(()=>{});
   voiceLiveCache=null;voiceRoomSig='';
   const bar=$('#roomVoiceBar');if(bar){bar.innerHTML='';syncChatHeadSpace();}
+  syncLiveMicBtn(null);
   if(chatState&&chatState.target==='room'&&chatState.room&&chatState.room.live)chatState.room.live.voice=null;
   toast(l.hostId===me.id?L('انتهت الدردشة الصوتية','Voice chat ended'):L('غادرت الدردشة الصوتية','Left voice chat'));
 }
