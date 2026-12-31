@@ -1,0 +1,22 @@
+[Unit]
+Description=Anta Youtuber game
+After=network.target
+
+[Service]
+Type=simple
+User=ruckus
+WorkingDirectory=/opt/youtuber/app
+Environment=NODE_ENV=production
+Environment=PORT=3100
+Environment=DATA_DIR=/opt/youtuber/data
+ExecStart=/usr/bin/node server/server.mjs
+Restart=always
+RestartSec=3
+MemoryMax=400M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/youtuber/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

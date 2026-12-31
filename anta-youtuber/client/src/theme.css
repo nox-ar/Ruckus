@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+/* «انت يوتيوبر» — a night-studio game, dark in both system modes. */
+:root {
+  color-scheme: dark;
+  --bg: #0f0f0f;
+  --surface: #212121;
+  --surface-2: #2a2a2a;
+  --text: #f1f1f1;
+  --dim: #aaaaaa;
+  --border: #303030;
+  --accent: #ff2e3f;
+  --on-accent: #ffffff;
+  --gold: #ffc531;
+  --green: #2ee6a8;
+  --radius: 18px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI", Tahoma,
+    "Noto Kufi Arabic", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes filming-bounce {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-12px) rotate(1.5deg); }
+}
+
+@keyframes rec-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.92) translateY(10px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+
+@keyframes particle-fly {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.2); opacity: 0; }
+}
+
+@keyframes name-reveal {
+  0% { transform: scale(0.4) translateY(14px); opacity: 0; }
+  60% { transform: scale(1.12) translateY(0); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes char-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18) rotate(-3deg); }
+  100% { transform: scale(1.08); }
+}
+
+.anim-particle { animation: particle-fly 0.85s cubic-bezier(0.17, 0.67, 0.35, 1) forwards; }
+.anim-name-reveal { animation: name-reveal 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.anim-char-pop { animation: char-pop 0.5s ease-out both; }
+.anim-pulse-soft { animation: pulse-soft 1.4s ease-in-out infinite; }
+.anim-bob { animation: bob 2.6s ease-in-out infinite; }
+.anim-filming { animation: filming-bounce 0.45s ease-in-out infinite; }
+.anim-rec { animation: rec-blink 1s steps(1) infinite; }
+.anim-pop { animation: pop-in 0.25s ease-out; }
+.anim-sheet { animation: sheet-up 0.28s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-bob, .anim-filming, .anim-rec, .anim-pop, .anim-sheet, .anim-pulse-soft,
+  .anim-particle, .anim-name-reveal, .anim-char-pop {
+    animation: none;
+  }
+}
