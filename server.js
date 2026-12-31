@@ -5488,6 +5488,15 @@ const roomOrderSort=(a,b)=>((a.sortOrder||0)-(b.sortOrder||0))||((a.createdAt||0
 const postOrderSort=(a,b)=>((b.pinned-a.pinned)||(isFeaturedPost(b)-isFeaturedPost(a))
   ||(((a.pinned||isFeaturedPost(a))&&(b.pinned||isFeaturedPost(b)))?((a.studioOrder||0)-(b.studioOrder||0)):0)
   ||(b.createdAt-a.createdAt));
+/* Community image URLs leave the server absolute: inside the native
+   Android app a root-relative path in a CSS background (Explore
+   banner, covers, theme backgrounds) resolves against the bundled
+   local origin, where the file does not exist, and the native bridge
+   only rewrites img/video src — never CSS backgrounds. Stored data
+   is untouched; data:/https values pass through unchanged, and an
+   absolute ruckusar.site URL still passes isImg if a client sends
+   it back on edit. */
+const absCommunityImg=v=>(typeof v==='string'&&v[0]==='/'&&v[1]!=='/')?'https://ruckusar.site'+v:v;
 function communityView(c,meId){
   const m=meId?memberOf(meId,c.id):null;
   const stats=commStats();
@@ -5505,6 +5514,8 @@ function communityView(c,meId){
   const pub={};
   for(const k of ['id','name','slug','tagline','description','descriptionImage','rules','color','icon','logo','cover','banner','bannerPromoUntil','themePrimaryBg','themeSecondaryBg','headerLogo','cardBanner','infoBanner','sideBanner','leaderboardBg','themeGradient','themePreset','category','topics','language','privacy','searchable','listing','invitePermission','hiddenFromNonMembers','archived','official','saudi','ownerId','createdAt','boosts','roleBadgeColors','wikiBackground','aliases','modules','customPages','urlPages','pageAliases','homeLayout','sideNav','wikiFolders','events','welcomeMessage','welcomeEnabled','hiddenTabs','tabOrder','startTab','defaultTab'])
     if(c[k]!==undefined)pub[k]=c[k];
+  for(const k of ['descriptionImage','logo','cover','banner','themePrimaryBg','themeSecondaryBg','headerLogo','cardBanner','infoBanner','sideBanner','leaderboardBg','wikiBackground'])
+    if(typeof pub[k]==='string')pub[k]=absCommunityImg(pub[k]);
   if(meId&&(isLeader(meId,c.id)||isDeveloperAccount(userById(meId)))){
     pub.listingSubmittedAt=+c.listingSubmittedAt||0;
     pub.listingRejectReason=c.listingRejectReason||'';
