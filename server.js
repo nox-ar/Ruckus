@@ -6532,12 +6532,23 @@ function wallCanComment(meId,cid,ownerId){
   if(policy==='following')return state.follows.some(f=>f.fromId===ownerId&&f.toId===meId);
   return true;
 }
+function wallReplyView(r,w,meId){
+  const am=memberOf(r.fromId,w.communityId);
+  const author=am?memberView(am,meId):publicUser(userById(r.fromId),meId);
+  return {id:r.id,fromId:r.fromId,body:r.body,createdAt:r.createdAt,
+    likes:(r.likes||[]).length,liked:!!(meId&&(r.likes||[]).includes(meId)),
+    author:slimUserView(author),canDelete:!!meId&&meId===r.fromId};
+}
 function wallCommentView(w,meId){
   const am=memberOf(w.fromId,w.communityId);
   const author=am?memberView(am,meId):publicUser(userById(w.fromId),meId);
+  const replies=(Array.isArray(w.replies)?w.replies:[])
+    .filter(r=>!(meId&&meId!==r.fromId&&eitherBlocked(meId,r.fromId)))
+    .sort((a,b)=>a.createdAt-b.createdAt).map(r=>wallReplyView(r,w,meId));
   return {id:w.id,fromId:w.fromId,toId:w.toId,communityId:w.communityId,body:w.body,createdAt:w.createdAt,
     likes:(w.likes||[]).length,liked:!!(meId&&(w.likes||[]).includes(meId)),
-    author:slimUserView(author),canDelete:!!meId&&(meId===w.fromId||meId===w.toId)};
+    author:slimUserView(author),canDelete:!!meId&&(meId===w.fromId||meId===w.toId),
+    canReply:!!meId&&meId===w.toId,replies};
 }
 function roomPref(uid,roomId,create=false){
   if(!uid)return {notify:'mentions',pinned:false,joined:false,joinedAt:0,bubble:'',clearedAt:0,clearedBeforeId:0,lastReadId:0};
@@ -7243,7 +7254,7 @@ function roomView(r,meId){
     background:absSiteImg(r.background||''),...(r.icon!==undefined?{icon:absSiteImg(r.icon||'')}:{}),
     communityName:(state.communities.find(c=>c.id===r.communityId)||{}).name||'',
     host,hostLevel:(host&&host.noLevel)?null:(hostM?levelOf(hostM.rep):1),hostRep:hostM?hostM.rep:0,
-    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canStartLive:!!meId&&(canManageRoom(meId,r)||isLeader(meId,r.communityId)),canModerate:canModRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:canManageRoom(meId,r)?(r.mutedUsers||[]).slice():[],hostTransferRequest:hostTransferView(r,meId),
+    canEdit:canManageRoom(meId,r),canManageRoom:canManageRoom(meId,r),canStartLive:!!meId&&(canManageRoom(meId,r)||isLeader(meId,r.communityId)),canModerate:canModRoom(meId,r),isCommunityMod:!!meId&&isMod(meId,r.communityId),canPushBroadcast:!!meId&&(r.hostId===meId||isMod(meId,r.communityId)),canMuteRoom:!!meId&&(r.hostId===meId||isCoHost(meId,r)||isLeader(meId,r.communityId)),canKickRoom:canManageRoom(meId,r),blocked:!!r.blocked,canBlockRoom:!!meId&&(isLeader(meId,r.communityId)||isDeveloperAccount(userById(meId))),isHost:!!meId&&r.hostId===meId,isCoHost:isCoHost(meId,r),coHosts:(r.coHosts||[]).slice(),viewOnly:!!r.viewOnly,membersCanInvite:r.membersCanInvite!==false,slowMode:+r.slowMode||0,fullScreenEffects:r.fullScreenEffects||'all',propsEnabled:r.propsEnabled!==false,mutedUsers:canManageRoom(meId,r)?(r.mutedUsers||[]).slice():[],hostTransferRequest:hostTransferView(r,meId),
     kickBanned:roomKickBan(r,meId),kickBannedUsers:canManageRoom(meId,r)&&Array.isArray(r.kickBannedUsers)?r.kickBannedUsers.slice():[],
     pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,notify:pref.notify,myBubble:pref.bubble||'',myPrefs:{notify:pref.notify,pinned:!!pref.pinned,joined:isRoomJoined(meId,r),joinedAt:+pref.joinedAt||0,bubble:pref.bubble||'',bubbleColor:pref.bubbleColor||'',muteUntil:+pref.muteUntil||0},
     canPost:!!meId&&isRoomJoined(meId,r)&&!!activeMember(meId,r.communityId,true)&&!r.archived&&!r.blocked&&(r.kind!=='admin'||canModRoom(meId,r))&&(!r.viewOnly||canModRoom(meId,r))&&!(r.mutedUsers||[]).includes(meId)&&(!isSupportRoom(r)||isSupportStaff(meId,r)||!!activeSupportSession(r.id,meId)),
@@ -8096,7 +8107,7 @@ const notificationListVisible=n=>!!n&&!NEVER_NOTIFY_TYPES.has(n.type)
   &&!CHAT_ONLY_NOTIFY_TYPES.has(n.type)&&!PUSH_ONLY_NOTIFY_TYPES.has(n.type);
 function notifyGroupOf(type){
   if(type==='community-notify'||type==='announcement')return 'leaderBroadcasts';
-  if(['post','comment','like','repost','wall','wiki','follow'].includes(type))return 'memberActivity';
+  if(['post','comment','like','repost','wall','wall-reply','wiki','follow'].includes(type))return 'memberActivity';
   return null;
 }
 const PUSH_HOSTS=[/(^|\.)fcm\.googleapis\.com$/i,/(^|\.)push\.apple\.com$/i,/^updates\.push\.services\.mozilla\.com$/i,/(^|\.)notify\.windows\.com$/i,/^android\.googleapis\.com$/i];
@@ -8270,7 +8281,7 @@ function pushCategoryOf(type){
   if(type==='mention')return 'mentions';
   if(['dm','room-message','group-message','reply'].includes(type))return 'messages';
   if(['like','repost'].includes(type))return 'likes';
-  if(['comment','wall'].includes(type))return 'comments';
+  if(['comment','wall','wall-reply'].includes(type))return 'comments';
   if(type==='follow')return 'follows';
   if(['game-invite','game-table','room-invite','join-request','dm-invite','dm-invite-accepted',
     'group-invite','group-invite-accepted','group-invite-declined','live-invite','live-invite-declined'].includes(type))return 'invites';
@@ -14311,7 +14322,7 @@ async function redisCmd(cmd){
     if(!c||!canSeeCommunity(c,me&&me.id))return send(res,404,{error:'المجتمع غير موجود'});
     return send(res,200,{community:communityView(c,me&&me.id)});
   }
-  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|trash-restore|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|shared-album|external-feed|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|follow-suggest-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wallet|wallet-add|wallet-give|wallet-limits|banner-request))?$/);
+  const cm=route.match(/^communities\/(\d+)(\/(join|leave|posts|rooms|checkin|streak-repair|boost|update|role|online|recent-members|leaderboard|achievements|member-profile|wiki-order|wiki-submissions|wiki-folders|wiki-background|studio|trash-restore|layout|modules|broadcasts|events|appeal|appeals-decide|welcome-toggle|shared-upload|shared-delete|shared-album|external-feed|pages|pages-delete|tabs-delete|tabs-restore|role-badge-colors|moderation|moderation-member|moderate|member-titles|feature-member|mod-notice-ack|welcome-ack|follow-suggest-ack|role-offer|transfer|join-request|notify-mute|notify-prefs|announcement|notify-members|delete-code|delete|submit-listing|profile-tabs|wall|wall-settings|wall-delete|wall-like|wall-reply|wall-reply-delete|wall-reply-like|wallet|wallet-add|wallet-give|wallet-limits|banner-request))?$/);
   if(cm){
     const c=state.communities.find(x=>x.id===+cm[1]); if(!c) return send(res,404,{error:'المجتمع غير موجود'});
     const sub=cm[3], myM=me?memberOf(me.id,c.id):null;
@@ -14607,6 +14618,44 @@ async function redisCmd(cmd){
       if(me.id!==w.fromId&&me.id!==w.toId)return send(res,403,{error:'حذف تعليق الحائط لكاتبه وصاحب البروفايل فقط'});
       state.wall=state.wall.filter(x=>x.id!==w.id);save();
       return send(res,200,{ok:true});
+    }
+    if(sub==='wall-reply'&&method==='POST'){
+      if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      if(isMuted(myM))return send(res,403,{error:'أنت مكتوم في هذا المجتمع'});
+      const w=state.wall.find(x=>x.id===+body.id&&x.communityId===c.id);
+      if(!w)return send(res,404,{error:'التعليق غير موجود'});
+      if(me.id!==w.toId)return send(res,403,{error:'الرد على تعليقات الحائط لصاحب الحائط فقط'});
+      if(eitherBlocked(me.id,w.fromId))return send(res,403,{error:'الحظر يمنع الرد على هذا التعليق'});
+      const text=clean(body.body,500);if(!text)return send(res,400,{error:'اكتب ردك'});
+      w.replies=Array.isArray(w.replies)?w.replies:[];
+      const r={id:nextId('wall'),fromId:me.id,body:text,createdAt:now(),likes:[]};
+      w.replies.push(r);
+      queueContentModeration({kind:'wall',targetId:w.id,authorId:me.id,communityId:c.id,
+        link:'user:'+me.id,context:'رد على حائط في '+c.name,text});
+      if(w.fromId!==me.id)notify(w.fromId,'wall-reply',me.name+' رد على تعليقك على حائطه','wall:'+me.id,c.id,{fromId:me.id});
+      save();return send(res,201,{ok:true,reply:wallReplyView(r,w,me.id),comment:wallCommentView(w,me.id)});
+    }
+    if(sub==='wall-reply-delete'&&method==='POST'){
+      const w=state.wall.find(x=>x.id===+body.id&&x.communityId===c.id);
+      if(!w)return send(res,404,{error:'التعليق غير موجود'});
+      const replies=Array.isArray(w.replies)?w.replies:[];
+      const r=replies.find(x=>x.id===+body.replyId);
+      if(!r)return send(res,404,{error:'الرد غير موجود'});
+      if(me.id!==r.fromId)return send(res,403,{error:'حذف الرد لصاحبه فقط'});
+      w.replies=replies.filter(x=>x.id!==r.id);save();
+      return send(res,200,{ok:true,comment:wallCommentView(w,me.id)});
+    }
+    if(sub==='wall-reply-like'&&method==='POST'){
+      if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
+      const w=state.wall.find(x=>x.id===+body.id&&x.communityId===c.id);
+      if(!w)return send(res,404,{error:'التعليق غير موجود'});
+      const r=(Array.isArray(w.replies)?w.replies:[]).find(x=>x.id===+body.replyId);
+      if(!r)return send(res,404,{error:'الرد غير موجود'});
+      if(eitherBlocked(me.id,r.fromId)||eitherBlocked(me.id,w.toId))return send(res,403,{error:'الحظر يمنع التفاعل مع هذا الرد'});
+      r.likes=Array.isArray(r.likes)?r.likes:[];
+      const i=r.likes.indexOf(me.id);
+      if(i>=0)r.likes.splice(i,1);else r.likes.push(me.id);
+      save();return send(res,200,{ok:true,likes:r.likes.length,liked:i<0});
     }
     if(sub==='wall-like'&&method==='POST'){
       if(!activeMember(me.id,c.id))return send(res,403,{error:'لازم تنضم للمجتمع أول!'});
@@ -16480,7 +16529,7 @@ async function redisCmd(cmd){
     if(room&&!mine)logAudit(room.communityId,me.id,'message-delete','message',msg.id,clean(body.reason,300));
     save();return send(res,200,{ok:true,deletedId:msg.id});
   }
-  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|kick|join|leave|typing|read|support-start|support-resolve|support-escalate))?$/);
+  const rm=route.match(/^rooms\/(\d+)(\/(messages|update|delete|info|settings|search|favorites|clear|transfer-host|transfer-host-respond|co-hosts|invite|mute|kick|join|leave|typing|read|support-start|support-resolve|support-escalate|push-broadcast))?$/);
   if(rm){
     const room=state.rooms.find(x=>x.id===+rm[1]); if(!room) return send(res,404,{error:'الغرفة غير موجودة'});
     const sub=rm[3];
@@ -16632,6 +16681,40 @@ async function redisCmd(cmd){
       if(i>=0&&!want)state.favMessages.splice(i,1);
       else if(i<0&&want)state.favMessages.push({userId:me.id,messageId:msg.id,roomId:room.id,createdAt:now()});
       save();return send(res,200,{favorite,message:msgView(msg,me.id)});
+    }
+    if(sub==='push-broadcast'&&method==='POST'){
+      /* Chat Push broadcast: same bell as post broadcasts. Host or
+         community moderation (agent/leaders/curators, the post-broadcast
+         permission); shares the 5/day/community broadcast cap. */
+      if(!(room.hostId===me.id||isMod(me.id,room.communityId)))
+        return send(res,403,{error:'بث الدردشة للهوست ووكيل المجتمع والقادة والمنسقين فقط'});
+      if(room.archived||room.blocked)return send(res,400,{error:'هذه الغرفة موقوفة — ما ينبث منها'});
+      const comm=state.communities.find(x=>x.id===room.communityId);
+      const title=clean(body.title,60)||('تعالوا الدردشة: '+room.name).slice(0,60);
+      if(comm&&!leaderNotifyConsume(comm,'broadcast',leaderNotifyBroadcastSeed(comm)))
+        return send(res,400,{error:'وصلت حد البثوث اليوم (5 لكل مجتمع)'});
+      const recipientIds=[...new Set(state.memberships
+        .filter(x=>x.communityId===room.communityId&&x.userId!==me.id&&isActiveMembership(x)&&!hasBlocked(x.userId,me.id))
+        .map(x=>x.userId))];
+      let received=0,pushAccepted=0;
+      const tag='room-broadcast:'+room.id+':'+now();
+      for(let i=0;i<recipientIds.length;i+=20){
+        const outcomes=await Promise.all(recipientIds.slice(i,i+20).map(async uid=>{
+          const mm=state.memberships.find(x=>x.userId===uid&&x.communityId===room.communityId&&isActiveMembership(x));
+          if(mm&&sanitizeNotifyPrefs(mm).all===false)return null;
+          return sendPushNotification(uid,'community-notify','', 'room:'+room.id,room.communityId,
+            {pushTitle:title,pushBody:'',urgency:'high',pushTag:tag});
+        }));
+        for(const o of outcomes)if(o){pushAccepted+=o.accepted||0;if(o.accepted>0)received++;}
+      }
+      if(comm){comm.broadcasts=sanitizeBroadcasts(comm.broadcasts);
+        comm.broadcasts.push({id:Math.max(0,...comm.broadcasts.map(x=>x.id))+1,message:title,
+          deeplink:{kind:'chat',id:room.id,tab:'',label:'دردشة'},deliverAt:now(),status:'completed',
+          createdBy:me.id,createdAt:now(),sentAt:now(),received,kind:'',postId:0,postBroadcastId:0});}
+      logAudit(room.communityId,me.id,'room-broadcast','room',room.id,title,{received,pushAccepted});
+      try{await persistNow();}catch(e){save();}
+      return send(res,200,{ok:true,title,recipients:recipientIds.length,received,pushAccepted,
+        broadcastsLeft:comm?leaderNotifyLeft(comm,'broadcast',leaderNotifyBroadcastSeed(comm)):null});
     }
     if(sub==='clear'&&method==='POST'){
       if(!activeMember(me.id,room.communityId))return send(res,403,{error:'انضم للمجتمع أولًا'});
