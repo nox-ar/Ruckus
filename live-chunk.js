@@ -719,7 +719,7 @@ async function scrDockRefresh(force){
     const hostPart=l.participants.find(x=>x.userId===l.hostId);
     const sig=[l.id,l.currentIndex,l.videoState&&l.videoState.playing,l.videoState&&l.videoState.updatedAt,
       l.participants.map(x=>x.userId+(x.muted?'m':'')+(x.hand?'h':'')).join(','),
-      queue.map(q=>q.id+q.title).join(','),rtc.muted?'rm':'ru',l.myCanTalk===false?'nc':'ct'].join('|');
+      queue.map(q=>q.id+q.title).join(','),rtc.muted?'rm':'ru',l.myCanTalk===false?'nc':'ct',l.screenShare?l.screenShare.userId:0,rtc.screenSharing?'ss':''].join('|');
     if(!scrTimerInt)scrTimerInt=setInterval(scrTickTimer,1000);
     if(sig===scrRoomSig&&panel.innerHTML){scrDockPlace();return;}
     scrRoomSig=sig;
@@ -753,7 +753,7 @@ async function scrDockRefresh(force){
             scrYtCmd('seekTo',[scrSyncPosition(l),true]);
           }
         }
-        scrBindMedia(l);
+        scrBindMedia(l);syncScreenShareEls();
         scrDockPlace();return;
       }
     }
@@ -768,12 +768,14 @@ async function scrDockRefresh(force){
         <div class="scr-vid-pill">
           <button class="scr-count" onclick="scrMembers()" aria-label="${L('الأعضاء','Members')}"><i></i>${l.participants.length}</button>
           <button class="scr-plus" onclick="scrOpenQueue()" aria-label="${isHost?L('إضافة فيديوهات','Add Videos'):L('قائمة التشغيل','Playlist')}">+</button>
+          ${screenShareBtnHtml(l)}
           <span class="scr-timer" id="scrTimer">⏱ ${scrFmtElapsed(Date.now()-(l._clockOffset||0)-(l.startedAt||l.createdAt||Date.now()))}</span>
         </div>
       </div>
+      ${screenShareSlotHtml(l)}
       <div id="scrPlayerSlot">${scrPlayerHtml(l)}</div>
     </div>`;
-    scrSyncComposer(l,cid);
+    scrSyncComposer(l,cid);syncScreenShareEls();
     scrSetMutedUI();scrSetCenterIcon();
     scrBindMedia(l);
     const curItem=queue[l.currentIndex||0];
@@ -1016,6 +1018,7 @@ function scrLiveMenu(){
    ${l.hostId===me.id&&(l.queue||[]).length?`<button class="sheet-item" onclick="closeSheet();scrHostControl('toggle')">${icon(l.videoState.playing?'pause':'play',18)} ${l.videoState.playing?L('إيقاف للكل','Pause for everyone'):L('تشغيل للكل','Play for everyone')}</button>
    <button class="sheet-item" onclick="closeSheet();scrHostControl('prev')"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.6v14H6zM19 5.5v13L9.5 12z"/></svg> ${L('السابق','Previous')}</button>
    <button class="sheet-item" onclick="closeSheet();scrHostControl('next')"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.4 5H18v14h-2.6zM5 5.5v13L14.5 12z"/></svg> ${L('التالي','Next')}</button>`:''}
+   ${l.hostId===me.id&&(rtc.screenSharing||screenShareSupported())?`<button class="sheet-item" onclick="closeSheet();toggleScreenShare(${l.id})">${icon('cast',18)} ${rtc.screenSharing?L('إيقاف مشاركة الشاشة','Stop screen sharing'):L('مشاركة الشاشة','Share screen')}</button>`:''}
    <button class="sheet-item" onclick="scrOpenQueue()">${icon('film',18)} ${l.hostId===me.id?L('إضافة فيديوهات / تعديل القائمة','Add Videos / edit list'):L('قائمة التشغيل','Playlist')}</button>
    <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
    <button class="sheet-item" onclick="closeSheet();startVoice(${l.id},${canTalk?1:0})">${icon('headphones',18)} ${L('تفعيل الصوت','Enable sound')}</button>
@@ -1092,7 +1095,7 @@ async function voiceRoomPanel(r,cid,force){
   }
   if(l.participants.some(p=>p.userId===me.id)){connectVoicePeers(l);rtc.liveId=l.id;if(typeof rtcStartPoll==='function')rtcStartPoll();}
   const sig=JSON.stringify([l.participants.map(p=>[p.userId,p.role,p.muted,p.hand]),
-    (l.invites||[]).map(x=>x.userId),l.myInvite?l.myInvite.fromId:0,rtc.muted]);
+    (l.invites||[]).map(x=>x.userId),l.myInvite?l.myInvite.fromId:0,rtc.muted,l.screenShare?l.screenShare.userId:0,!!rtc.screenSharing]);
   if(sig!==voiceRoomSig||force||!bar.innerHTML){voiceRoomSig=sig;renderVoicePanel(l,cid,r);}
   if(l.myInvite&&voicePromptShownId!==l.id)showVoiceInvitePrompt(l,cid);
 }
@@ -1127,13 +1130,15 @@ function renderVoicePanel(l,cid,room){
        <button class="scr-count" onclick="voiceMembers(${cid})" aria-label="${L('الحاضرون','Participants')}"><i></i>${l.participants.length}</button>
        ${canInvite?`<button class="scr-plus" onclick="voiceInvite(${cid})" aria-label="${L('دعوة أعضاء','Invite members')}">+</button>`:''}
        <span style="flex:1"></span>
+       ${screenShareBtnHtml(l)}
        ${mePart?`<button class="voice-pill-btn" onclick="rtcEnableSound()" aria-label="${L('تفعيل الصوت','Enable sound')}">${icon('headphones',22)}</button>`
        :`<button class="voice-join-btn" onclick="voiceJoin(${l.id},${cid})">${L('انضم للصوتية','Join voice')}</button>`}
      </div>
    </div>
+   ${screenShareSlotHtml(l)}
    <div class="voice-slots"><div class="voice-slots-grid">${slots}</div><div class="voice-grip"></div></div>
   </div>`;
-  syncChatHeadSpace();syncLiveMicBtn(l);voiceDockSync(l);
+  syncChatHeadSpace();syncLiveMicBtn(l);voiceDockSync(l);syncScreenShareEls();
 }
 /* Floating voice mini window: leaving the chat keeps the session (and
    its audio/presence poll) running; the dock carries mic, end/leave
@@ -1218,6 +1223,7 @@ async function voiceLiveMenu(id,roomId,cid){
   openSheet(`<h3>${L('الدردشة الصوتية','Voice chat')}</h3>
    <button class="sheet-item" onclick="closeSheet();toggleMute(${l.id},${canTalk?1:0})">${icon(rtc.muted?'mic':'mic-off',18)} ${rtc.muted?L('افتح الميكروفون','Unmute'):L('كتم الميكروفون','Mute')}</button>
    <button class="sheet-item" onclick="closeSheet();toggleHand(${l.id})">${icon('hand',18)} ${L('رفع يد','Raise hand')}</button>
+   ${l.hostId===me.id&&(rtc.screenSharing||screenShareSupported())?`<button class="sheet-item" onclick="closeSheet();toggleScreenShare(${l.id})">${icon('cast',18)} ${rtc.screenSharing?L('إيقاف مشاركة الشاشة','Stop screen sharing'):L('مشاركة الشاشة','Share screen')}</button>`:''}
    <button class="sheet-item" onclick="voiceInvite(${cid})">${icon('user-plus',18)} ${L('دعوة أعضاء القروب','Invite group members')}</button>
    <button class="sheet-item" onclick="voiceMembers(${cid})">${icon('users',18)} ${L('الحاضرون','Participants')}</button>
    ${l.hostId!==me.id?`<button class="sheet-item" onclick="closeSheet();reportTarget('live',${l.id},${l.communityId||cid||'null'})">${icon('flag',18)} ${L('إبلاغ عن اللايف','Report live','Denunciar directo','Denunciar live','Жалоба на эфир')}</button>`:''}
@@ -1365,7 +1371,7 @@ async function openLive(id){
        ${l.hostId===me.id?`<video id="localVideo" class="screen" autoplay muted playsinline style="max-height:190px"></video>
        <div class="row" style="flex-wrap:wrap;margin-top:9px">
          <button class="btn primary" onclick="startHostVideo(${l.id},'camera')">${icon('video',18)} ${L('تشغيل الكاميرا','Start camera','Activar cámara','Ligar câmera','Включить камеру')}</button>
-         <button class="btn" style="background:#7c3aed" onclick="startHostVideo(${l.id},'screen')">${icon('screen',18)} ${L('مشاركة الشاشة','Share screen','Compartir pantalla','Compartilhar tela','Поделиться экраном')}</button>
+         ${(rtc.screenSharing||screenShareSupported())?`<button class="btn" style="background:${rtc.screenSharing?'#e5484d':'#7c3aed'}" onclick="toggleScreenShare(${l.id})">${icon('cast',18)} ${rtc.screenSharing?L('إيقاف مشاركة الشاشة','Stop screen sharing'):L('مشاركة الشاشة','Share screen','Compartir pantalla','Compartilhar tela','Поделиться экраном')}</button>`:''}
          <button class="btn red" onclick="stopHostVideo(${l.id})">${L('إيقاف الفيديو','Stop video','Detener video','Parar vídeo','Остановить видео')}</button>
        </div>`:`<p class="muted">${L('المضيف فقط يقدر يشغّل الكاميرا أو يشارك الشاشة.','Only the host can start the camera or share the screen.','Solo el anfitrión puede activar la cámara o compartir pantalla.','Só o anfitrião pode ligar a câmera ou compartilhar a tela.','Только ведущий может включить камеру или поделиться экраном.')}</p>`}
      </div>`:''}
@@ -1387,6 +1393,7 @@ async function openLive(id){
     if(!first)window.scrollTo(0,scrollY);
     const lv=$('#localVideo');if(lv&&rtc.videoStream)lv.srcObject=rtc.videoStream;
     const rv=$('#remoteVideo');if(rv&&rtc.remoteVideoStream)rv.srcObject=rtc.remoteVideoStream;
+    syncScreenShareEls();
     const sendMsg=async()=>{const v=$('#lbody').value.trim();if(!v)return;await post(`/api/live/${l.id}/message`,{body:v});load(false);};
     const sendBtn=$('#lsend');if(sendBtn)sendBtn.onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
     if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand});
@@ -1454,9 +1461,11 @@ function rtcSyncPeerPermissions(l){
     el.muted=!audible;
     if(audible)el.play().catch(()=>{});
   }
-  if(rtc.remoteVideoStream&&rtc.remoteVideoPeerId&&rtc.remoteVideoPeerId!==l.hostId){
+  if(rtc.remoteVideoStream&&rtc.remoteVideoPeerId&&(rtc.remoteVideoPeerId!==l.hostId
+      ||(l.type!=='video'&&!(l.screenShare&&l.screenShare.userId===rtc.remoteVideoPeerId)))){
     rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;
     const rv=$('#remoteVideo');if(rv)rv.srcObject=null;
+    syncScreenShareEls();
   }
 }
 function rtcStartPoll(){
@@ -1481,19 +1490,175 @@ function rtcStartPoll(){
     }catch(e){if(/403|410|انتهت/.test(e.message||''))stopVoice();}
   },2500);
 }
-function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null;}const vd=$('#voiceDock');if(vd){vd.classList.remove('on');vd.innerHTML='';vd._sig='';}
+function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;rtc.screenSharing=false;
+  {const plugin=screenSharePlugin();if(plugin)plugin.stop().catch(()=>{});}
+  if(rtc.screenFrameHandle){try{rtc.screenFrameHandle.remove();}catch(e){}rtc.screenFrameHandle=null;}
+  if(rtc.screenStopHandle){try{rtc.screenStopHandle.remove();}catch(e){}rtc.screenStopHandle=null;}if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null;}const vd=$('#voiceDock');if(vd){vd.classList.remove('on');vd.innerHTML='';vd._sig='';}
   Object.values(rtc.pcs).forEach(pc=>{try{pc.close()}catch(e){}});rtc.pcs={};rtc.pcPromises={};rtc.makingOffer={};rtc.iceQueue={};
   Object.values(rtc.audioEls).forEach(a=>{try{a.pause();a.srcObject=null;a.remove();}catch(e){}});rtc.audioEls={};
   if(rtc.stream){rtc.stream.getTracks().forEach(t=>t.stop());rtc.stream=null;}
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;rtc.liveId=null;rtc.muted=true;rtc.hand=false;rtc.iceServers=null;rtc.icePromise=null;rtc.seenSignals=new Set();}
+
+/* ---------- Screen sharing (web getDisplayMedia / Android MediaProjection) ----------
+   One sharer per session: the live host, claimed server-side so two
+   shares can never run at once. The video track rides the existing
+   mesh peer connections next to the mic audio. iPhone (Safari and the
+   iOS app) can watch but not share — no button is offered there. */
+function screenSharePlugin(){return window.__RUCKUS_SCREEN_SHARE__||null;}
+function screenShareSupported(){
+  if(screenSharePlugin())return true;
+  return !isNativeApp()&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+}
+function screenShareBtnHtml(l){
+  if(!l||l.hostId!==me.id)return '';
+  const on=!!rtc.screenSharing;
+  if(!on&&!screenShareSupported())return '';
+  const label=on?L('إيقاف مشاركة الشاشة','Stop screen sharing'):L('مشاركة الشاشة','Share screen');
+  return `<button class="voice-pill-btn ${on?'end':''}" data-screen-share-btn onclick="toggleScreenShare(${l.id})" aria-label="${label}" title="${label}">${icon('cast',22)}</button>`;
+}
+function screenShareSlotHtml(l){
+  const sharing=!!rtc.screenSharing||!!(l&&l.screenShare);
+  return `<div class="screen-share-slot" data-screen-share-slot ${sharing?'':'hidden'}></div>`;
+}
+function screenShareVideoEl(){
+  if(!rtc.screenVideoEl){
+    const v=document.createElement('video');
+    v.className='screen-share-video';v.autoplay=true;v.muted=true;v.playsInline=true;
+    v.setAttribute('playsinline','');
+    v.title=L('اضغط للتكبير','Tap to enlarge');
+    v.onclick=()=>{try{if(v.requestFullscreen)v.requestFullscreen();}catch(e){}};
+    rtc.screenVideoEl=v;
+  }
+  return rtc.screenVideoEl;
+}
+function syncScreenShareEls(){
+  document.querySelectorAll('[data-screen-share-btn]').forEach(b=>{
+    b.classList.toggle('end',!!rtc.screenSharing);
+    const label=rtc.screenSharing?L('إيقاف مشاركة الشاشة','Stop screen sharing'):L('مشاركة الشاشة','Share screen');
+    b.setAttribute('aria-label',label);b.title=label;
+  });
+  const slots=[...document.querySelectorAll('[data-screen-share-slot]')];
+  if(!slots.length)return;
+  const l=voiceLiveCache||scrLiveCache;
+  const sharing=!!rtc.screenSharing||!!(l&&l.screenShare)||!!rtc.remoteVideoStream;
+  const stream=rtc.screenSharing?rtc.videoStream:rtc.remoteVideoStream;
+  slots.forEach(slot=>{slot.hidden=!sharing;});
+  if(!sharing||!stream)return;
+  const visible=slots.filter(x=>x.offsetParent!==null);
+  const slot=visible[visible.length-1]||slots[slots.length-1];
+  const v=screenShareVideoEl();
+  if(v.srcObject!==stream)v.srcObject=stream;
+  if(v.parentNode!==slot)slot.appendChild(v);
+  let tag=slot.querySelector('.screen-share-tag');
+  if(!tag){tag=document.createElement('span');tag.className='screen-share-tag';slot.appendChild(tag);}
+  tag.textContent=rtc.screenSharing?L('أنت تشارك شاشتك','You are sharing your screen'):L('مشاركة شاشة المضيف','Host screen share');
+  v.play().catch(()=>{});
+}
+function refreshLivePanels(id){
+  voiceRoomSig='';scrRoomSig='';
+  if(chatState&&chatState.target==='room'&&chatState.room){
+    if(voiceLiveCache&&voiceLiveCache.id===id)voiceRoomPanel(chatState.room,chatState.cid,true);
+    if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen')scrRoomPanel(chatState.room,chatState.cid,true);
+  }
+  syncScreenShareEls();
+}
+async function attachVideoToPeers(liveId,stream){
+  const d=await api('/api/live/'+liveId);
+  if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
+  for(const part of d.live.participants){if(part.userId===me.id)continue;
+    const pc=rtc.pcs[part.userId]||await newPC(liveId,part.userId);
+    for(const track of stream.getTracks()){
+      const sender=pc.getSenders().find(x=>x.track&&x.track.kind===track.kind)
+        ||pc.getTransceivers().map(t=>t.sender).find(x=>x.track&&x.track.kind===track.kind);
+      if(sender&&sender.track!==track)await sender.replaceTrack(track).catch(()=>{});
+      else if(!sender)pc.addTrack(track,stream);
+      const snd=pc.getSenders().find(x=>x.track===track);
+      if(snd&&snd.setParameters){try{const prm=snd.getParameters();prm.encodings=[{maxBitrate:1800000,maxFramerate:20}];prm.degradationPreference='maintain-resolution';await snd.setParameters(prm);}catch(e){}}
+    }
+    await makeOffer(liveId,part.userId);
+  }
+}
+/* Android: the native plugin captures via MediaProjection (system
+   consent + foreground service) and streams JPEG frames over the
+   Capacitor bridge; they are drawn to a canvas whose captureStream
+   feeds the same WebRTC mesh as the web display track. */
+async function androidScreenStream(plugin,liveId){
+  const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+  let drawing=false,pending=null;
+  const draw=async(frame)=>{
+    if(drawing){pending=frame;return;}
+    drawing=true;
+    try{
+      const bytes=Uint8Array.from(atob(frame.data),c=>c.charCodeAt(0));
+      const bmp=await createImageBitmap(new Blob([bytes],{type:'image/jpeg'}));
+      if(canvas.width!==bmp.width||canvas.height!==bmp.height){canvas.width=bmp.width;canvas.height=bmp.height;}
+      ctx.drawImage(bmp,0,0);bmp.close();
+    }catch(e){}
+    drawing=false;
+    if(pending){const f=pending;pending=null;draw(f);}
+  };
+  rtc.screenFrameHandle=await plugin.addListener('frame',draw);
+  rtc.screenStopHandle=await plugin.addListener('stopped',()=>{
+    if(rtc.screenSharing)stopScreenShare(liveId,true);
+  });
+  try{await plugin.start();}
+  catch(e){
+    if(rtc.screenFrameHandle){try{rtc.screenFrameHandle.remove();}catch(err){}rtc.screenFrameHandle=null;}
+    if(rtc.screenStopHandle){try{rtc.screenStopHandle.remove();}catch(err){}rtc.screenStopHandle=null;}
+    throw e;
+  }
+  return canvas.captureStream(15);
+}
+async function toggleScreenShare(liveId){
+  if(rtc.screenSharing)return stopScreenShare(liveId,false);
+  return startScreenShare(liveId);
+}
+async function startScreenShare(liveId){
+  if(rtc.screenStarting||rtc.screenSharing)return;
+  rtc.screenStarting=true;
+  const plugin=screenSharePlugin();
+  try{
+    let stream;
+    if(plugin)stream=await androidScreenStream(plugin,liveId);
+    else if(screenShareSupported())
+      stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false});
+    else throw new Error(L('مشاركة الشاشة غير مدعومة في هذا المتصفح — تقدر تشاهد بس','Screen sharing is not supported in this browser — you can watch only'));
+    try{await post('/api/live/'+liveId+'/screen-share',{sharing:true});}
+    catch(e){stream.getTracks().forEach(t=>t.stop());if(plugin)plugin.stop().catch(()=>{});throw e;}
+    if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
+    rtc.videoStream=stream;rtc.screenSharing=true;rtc.liveId=liveId;
+    stream.getVideoTracks().forEach(t=>{t.onended=()=>{if(rtc.screenSharing)stopScreenShare(liveId,true);};});
+    const lv=$('#localVideo');if(lv)lv.srcObject=stream;
+    await attachVideoToPeers(liveId,stream);
+    toast(L('بدأت مشاركة الشاشة','Screen sharing started'));
+    refreshLivePanels(liveId);
+    if(scrLiveCache&&scrLiveCache.id===liveId&&scrLiveCache.type==='video')openLive(liveId);
+  }catch(e){
+    if(e&&e.name==='NotAllowedError')toast(L('أُلغيت مشاركة الشاشة','Screen sharing cancelled'));
+    else toast((e&&e.message)||L('ما قدرنا نبدأ مشاركة الشاشة','Could not start screen sharing'));
+  }finally{rtc.screenStarting=false;}
+}
+async function stopScreenShare(liveId,fromSystem){
+  if(!rtc.screenSharing&&!rtc.videoStream)return;
+  rtc.screenSharing=false;
+  if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
+  const plugin=screenSharePlugin();if(plugin)plugin.stop().catch(()=>{});
+  if(rtc.screenFrameHandle){try{rtc.screenFrameHandle.remove();}catch(e){}rtc.screenFrameHandle=null;}
+  if(rtc.screenStopHandle){try{rtc.screenStopHandle.remove();}catch(e){}rtc.screenStopHandle=null;}
+  Object.values(rtc.pcs).forEach(pc=>pc.getSenders().filter(x=>x.track&&x.track.kind==='video')
+    .forEach(x=>x.replaceTrack(null).catch(()=>{})));
+  if(liveId)post('/api/live/'+liveId+'/screen-share',{sharing:false}).catch(()=>{});
+  toast(L('توقفت مشاركة الشاشة','Screen sharing stopped'));
+  refreshLivePanels(liveId);
+  if(scrLiveCache&&scrLiveCache.id===liveId&&scrLiveCache.type==='video')openLive(liveId);
+}
 async function startHostVideo(liveId,mode){
+  if(mode==='screen')return startScreenShare(liveId);
   const gen=rtc.gen||0;
   try{
-    if(mode==='screen'){
-      if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw new Error('مشاركة الشاشة غير مدعومة في هذا المتصفح');
-      var stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
-    }else{
+    {
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('الكاميرا غير مدعومة في هذا المتصفح');
       var stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
     }
@@ -1515,6 +1680,7 @@ async function startHostVideo(liveId,mode){
  }catch(e){toast('ما قدرنا نشغّل الفيديو: '+e.message);}
 }
 async function stopHostVideo(liveId){
+  if(rtc.screenSharing)return stopScreenShare(liveId,false);
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   Object.values(rtc.pcs).forEach(pc=>pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(x=>x.replaceTrack(null).catch(()=>{})));
  toast(L('توقف الفيديو','Video stopped','Video detenido','Vídeo parado','Видео остановлено'));
@@ -1616,6 +1782,8 @@ async function newPC(liveId,peerId){
       rtc.remoteVideoPeerId=peerId;
       rtc.remoteVideoStream=e.streams[0]||new MediaStream([e.track]);
       const rv=$('#remoteVideo');if(rv)rv.srcObject=rtc.remoteVideoStream;
+      e.track.onended=()=>{if(rtc.remoteVideoPeerId===peerId){rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;syncScreenShareEls();}};
+      syncScreenShareEls();
     }else rtcRemoteAudio(peerId,e.streams[0]||new MediaStream([e.track]));
   };
   pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}}).catch(()=>{});};
