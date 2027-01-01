@@ -11281,6 +11281,37 @@ function pinnedPollBarHtml(r){
   const pp=r&&r.pinnedPoll;if(!pp||!pp.id)return '';
   return `<button type="button" class="pinned-poll-bar" onclick="jumpToPinnedPoll(${pp.id})" aria-label="${L('تصويت مثبّت','Pinned poll','Encuesta fijada','Enquete fixada','Закреплённый опрос')}"><span class="pinned-poll-ico">${icon('chart',14)}</span><span class="pinned-poll-label">${L('تصويت :','Poll:','Encuesta:','Enquete:','Опрос:')}</span><span class="pinned-poll-title" dir="auto">${esc(pp.question||'')}</span></button>`;
 }
+/* Chat Push broadcast: same bell/sheet shape as post broadcasts.
+   Host or community moderation only (server enforces), shared
+   5/day/community broadcast cap, tap opens this room. */
+let roomPushState=null;
+function openRoomPushSheet(roomId,cid){
+  const st=chatState;
+  const room=(st&&st.target==='room'&&st.id===roomId&&st.room)?st.room:(roomInfoData&&roomInfoData.room&&roomInfoData.room.id===roomId?roomInfoData.room:null);
+  const def=(L('تعالوا الدردشة: ','Come to the chat: ')+(room?room.name:'')).slice(0,60);
+  roomPushState={roomId,cid};
+  openSheet(`<div class="post-menu-grab"></div>
+  <div class="post-mod-head"><div class="pm-shield" style="border-color:#22c55e;background:#e7f8ec;color:#16a34a">${icon('bell',28)}</div>
+    <h3>${L('بث الدردشة','Broadcast chat')}</h3><span>${L('إشعار Push لكل أعضاء المجتمع يدعوهم لهذه الدردشة','Push notification inviting all community members to this chat')}</span></div>
+  <div class="bc-title-row"><b>${L('عنوان الإشعار','Notification title')}</b><span class="req">${L('إجباري','Required')}</span><span class="cnt" id="rpCnt">0/60</span></div>
+  <input class="bc-input" id="rpTitle" maxlength="60" value="${esc(def)}" oninput="document.getElementById('rpCnt').textContent=this.value.length+'/60';document.getElementById('rpSubmit').disabled=!this.value.trim()">
+  <div class="bc-note now">${icon('bell',15)} ${L('يوصل فورًا لكل الأعضاء، والضغط عليه يفتح هذه الدردشة. الحد 5 بثوث باليوم للمجتمع كله','Delivered immediately to all members; tapping opens this chat. Limit: 5 broadcasts a day per community')}</div>
+  <button class="bc-submit" id="rpSubmit" onclick="submitRoomPush()">${L('بث الآن','Broadcast now')}</button>
+  <button class="post-menu-close" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,'post-menu-sheet');
+  const inp=$('#rpTitle');if(inp)$('#rpCnt').textContent=inp.value.length+'/60';
+}
+async function submitRoomPush(){
+  if(!roomPushState)return;
+  const {roomId}=roomPushState;
+  const title=($('#rpTitle')||{}).value?$('#rpTitle').value.trim():'';
+  if(!title){toast(L('اكتب عنوان الإشعار أولًا','Write the notification title first'));return;}
+  const btn=$('#rpSubmit');if(btn)btn.disabled=true;
+  try{
+    const d=await post(`/api/rooms/${roomId}/push-broadcast`,{title});
+    roomPushState=null;closeSheet();
+    toast(L(`انبثت الدردشة — وصل Push لـ ${d.pushAccepted||0} جهاز`,'Chat broadcast sent — Push reached '+(d.pushAccepted||0)+' devices'));
+  }catch(e){toast(e.message);if(btn)btn.disabled=false;}
+}
 async function togglePinPoll(mId){
   try{
     const d=await post('/api/messages/'+mId+'/pin',{});

@@ -46,8 +46,10 @@ async function openRoomInfo(roomId,cid){
   const chev='<span class="chev">›</span>';
   const row=(ic,label,sub,onclick,extra='')=>`<button class="set-row" onclick="${onclick}"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span>${extra}${chev}</button>`;
   const switchRow=(ic,label,sub,field,on)=>`<div class="set-row"><span class="set-ic">${icon(ic,21)}</span><span class="grow">${label}${sub?`<small>${sub}</small>`:''}</span><button class="switch ${on?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'${field}',this)" aria-label="${label}"></button></div>`;
+  /* Chat-info surface only (owner screenshot 2026-12-31): no green
+     online dot and no host crown here; other surfaces keep both. */
   const memberChip=m=>`<button class="room-member-chip" onclick="openMemberProfile(${cid},${m.id})">
-    ${hostAvatar(m,52,m.id===r.hostId)}
+    ${avatar(m,52,'',{noDot:true})}
     <span class="nm">${nameTextHtml(m)}</span></button>`;
   view.innerHTML=`
   <div class="room-info">
@@ -59,10 +61,10 @@ async function openRoomInfo(roomId,cid){
       </div>
     </div>
     <div class="host-wrap" style="background:#fff;padding-bottom:18px">
-      ${host?hostAvatar(host,92,true):avatar(null,92)}
+      ${host?avatar(host,92,'',{noDot:true}):avatar(null,92)}
       <div style="margin-top:9px;font-size:calc(17px*var(--fs,1));font-weight:800;color:#14161c">${host?nameTextHtml(host):L('بدون هوست','No host')}</div>
       <div style="color:#8a8f9c;font-weight:700;margin-top:2px;font-size:calc(13.5px*var(--fs,1))">${L('الهوست','Host')}</div>
-      <p class="room-host-note">${L('الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Saudimino.','The host manages this room and makes sure everyone follows the community rules and Saudimino chat etiquette.')}</p>
+      <p class="room-host-note">${L('الهوست مسؤول عن إدارة هذه الغرفة ومتابعة التزام الجميع بقوانين المجتمع وآداب الحوار في Ruckus.','The host manages this room and makes sure everyone follows the community rules and Ruckus chat etiquette.')}</p>
     </div>
     <div class="room-members-row">
       ${canInvite?`<button class="room-member-chip" onclick="inviteToRoom(${roomId},${cid})"><span class="room-invite-dot">${icon('plus',22)}</span><span class="nm">${L('دعوة','Invite')}</span></button>`:''}
@@ -189,9 +191,99 @@ function roomInfoMenu(roomId,cid){
     <button class="sheet-item" onclick="closeSheet();inviteToRoom(${roomId},${cid})">${icon('share',18)} ${L('مشاركة ودعوة','Share & invite')}</button>
     <button class="sheet-item" onclick="closeSheet();openRoomRules(${roomId},${cid})">${icon('scales',18)} ${L('الوصف والقوانين','Description & rules')}</button>
     ${r&&r.hostId!==me.id?`<button class="sheet-item" onclick="reportTarget('room',${roomId},${cid})">${icon('flag',18)} ${L('إبلاغ عن الغرفة','Report room')}</button>`:''}
+    ${r&&(r.canModerate||r.canBlockRoom)?`<button class="sheet-item" onclick="openRoomModeration(${roomId},${cid})">${icon('shield',18)} ${L('إشراف','Moderation')}<span class="chev" style="margin-inline-start:auto">›</span></button>`:''}
     <button class="sheet-item" onclick="closeSheet()">${L('إلغاء','Cancel')}</button>`,null,true);
 }
-function chatLink(roomId,cid){return location.origin+'/#chat/'+cid+'/'+roomId;}
+/* Moderation list inside the room three-dots menu: gathers the tools
+   that already exist, each row gated by its current permission (the
+   server enforces the same powers; hiding a row is never the guard). */
+function openRoomModeration(roomId,cid){
+  const r=roomInfoData&&roomInfoData.room;if(!r)return;
+  const row=(ic,label,sub,onclick,danger)=>`<button class="sheet-item" ${danger?'style="color:#e5484d"':''} onclick="${onclick}">${icon(ic,18)} ${label}${sub?`<br><span class="muted" style="font-size:12.5px">${sub}</span>`:''}<span class="chev" style="margin-inline-start:auto">›</span></button>`;
+  openSheet(`<h3>${icon('shield',18)} ${L('إشراف','Moderation')}</h3>
+    ${r.canPushBroadcast?row('bell',L('بث الدردشة Push','Broadcast chat Push'),L('إشعار لكل أعضاء المجتمع يدعوهم هنا','Push inviting all community members here'),`openRoomPushSheet(${roomId},${cid})`):''}
+    ${row('users',L('أعضاء الغرفة','Room members'),'',`openRoomModMembers(${roomId},${cid})`)}
+    ${r.canMuteRoom?row('mute',L('كتم عضو','Mute a member'),L('داخل هذه الغرفة فقط','In this room only'),`openRoomModMembers(${roomId},${cid},'mute')`):''}
+    ${r.canKickRoom?row('ban',L('طرد عضو من الغرفة','Kick a member'),L('مؤقت أو مؤبد، مو حظر مجتمع','Temporary or permanent, not a community ban'),`openRoomModKick(${roomId},${cid})`,true):''}
+    ${r.canModerate?row('trash',L('حذف رسائل','Delete messages'),L('آخر رسائل الغرفة','Latest room messages'),`openRoomModMessages(${roomId},${cid},'delete')`,true):''}
+    ${r.canModerate?row('pin',L('تثبيت تصويت','Pin a poll'),r.pinnedPoll?esc(r.pinnedPoll.question||''):L('يثبّت أعلى الشات','Pinned at the top of chat'),`openRoomModMessages(${roomId},${cid},'pin')`):''}
+    ${r.canModerate?row('trash',L('مسح الشات','Clear chat'),L('للكل أو من عندك فقط','For everyone or just for you'),`openClearChat(${roomId},${cid})`,true):''}
+    ${r.isCommunityMod?row('flag',L('البلاغات وأدوات الإشراف','Reports & moderation tools'),L('مركز بلاغات المجتمع','Community flag center'),`closeSheet();openModerationTools(${cid})`):''}
+    ${(r.canManageRoom||r.isHost||r.isCoHost)?row('settings',L('إعدادات الغرفة الإشرافية','Room moderation settings'),L('عرض فقط، وضع بطيء، إعلان وقوانين','View only, slow mode, announcement & rules'),`openRoomModSettings(${roomId},${cid})`):''}
+    ${r.canBlockRoom?row('ban',r.blocked?L('فك حجب القروب','Unblock group'):L('حجب القروب','Block group'),r.blocked?L('يرجع القروب يشتغل للجميع','The group works for everyone again'):L('قروب مخالف — ينحظر عن الجميع','Violating group — blocked for everyone'),`closeSheet();toggleRoomBlock(${roomId},${cid},${r.blocked?'false':'true'})`,true):''}
+    <button class="sheet-item" onclick="roomInfoMenu(${roomId},${cid})">${L('رجوع','Back')}</button>`,null,true);
+}
+function openRoomModMembers(roomId,cid,mode){
+  const d=roomInfoData;if(!d)return;const r=d.room;
+  const co=new Set(r.coHosts||[]),muted=new Set(r.mutedUsers||[]);
+  const rows=d.members.map(m=>`<div class="mrow">${avatar(m,38)}
+    <span class="grow"><b>${nameTextHtml(m)}</b><br><span class="muted">${m.id===r.hostId?L('الهوست','Host'):co.has(m.id)?L('مساعد هوست','Co-host'):muted.has(m.id)?L('مكتوم في الغرفة','Muted in room'):esc(m.username||'')}</span></span>
+    ${r.canMuteRoom&&m.id!==me.id&&m.id!==r.hostId&&!co.has(m.id)?`<button class="btn" onclick="toggleRoomMuteFromMod(${roomId},${cid},${m.id},${muted.has(m.id)?'false':'true'},'${mode||''}')">${muted.has(m.id)?L('فك كتم','Unmute'):L('كتم','Mute')}</button>`:''}
+    ${r.canKickRoom&&m.id!==me.id&&m.id!==r.hostId&&!(!r.isHost&&co.has(m.id))?`<button class="btn red" onclick="openRoomModKickOne(${roomId},${cid},${m.id},${jsArg(memberDisplayName(m))})">${L('طرد','Kick')}</button>`:''}
+    <button class="btn" onclick="closeSheet();openMemberProfile(${cid},${m.id})">${L('البروفايل','Profile')}</button>
+  </div>`).join('');
+  openSheet(`<h3>${icon(mode==='mute'?'mute':'users',18)} ${mode==='mute'?L('كتم عضو','Mute a member'):L('أعضاء الغرفة','Room members')}</h3>
+    ${rows||'<p class="muted" style="text-align:center;padding:14px">'+L('لا أعضاء بعد','No members yet')+'</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="openRoomModeration(${roomId},${cid})">${L('رجوع','Back')}</button>`);
+}
+async function toggleRoomMuteFromMod(roomId,cid,userId,muted,mode){
+  try{const d=await post('/api/rooms/'+roomId+'/mute',{userId,muted});
+    if(roomInfoData&&d.room)roomInfoData.room.mutedUsers=d.room.mutedUsers;
+    toast(muted?L('انكتم في الغرفة','Muted in room'):L('انفك كتمه','Unmuted'));
+    openRoomModMembers(roomId,cid,mode||undefined);
+  }catch(e){toast(e.message);}
+}
+async function openRoomModKick(roomId,cid){
+  try{await loadChatChunk();}catch(e){}
+  openRoomKickList(roomId,cid);
+}
+async function openRoomModKickOne(roomId,cid,userId,name){
+  try{await loadChatChunk();}catch(e){}
+  kickFromRoom(roomId,cid,userId,name);
+}
+async function openRoomModMessages(roomId,cid,mode){
+  const r=roomInfoData&&roomInfoData.room;
+  let msgs=[];
+  try{const d=await api('/api/rooms/'+roomId+'?limit=50');msgs=(d.messages||[]).filter(m=>mode==='pin'?m.type==='poll':m.type!=='system');}
+  catch(e){toast(e.message);return;}
+  const rows=msgs.slice(-30).reverse().map(m=>`<div class="mrow">${avatar(m.author,34)}
+    <span class="grow" style="min-width:0"><b>${esc(m.author?memberDisplayName(m.author):L('عضو','Member'))}</b><br>
+    <span class="muted ell" style="display:block">${esc(m.type==='poll'?((m.poll&&m.poll.question)||m.body||''):m.body||('['+m.type+']'))}</span></span>
+    ${mode==='pin'
+      ?`<button class="btn ${r&&+r.pinnedMessageId===m.id?'red':'primary'}" onclick="toggleRoomModPin(${roomId},${cid},${m.id})">${r&&+r.pinnedMessageId===m.id?L('إلغاء التثبيت','Unpin'):L('تثبيت','Pin')}</button>`
+      :`<button class="btn red" onclick="deleteRoomModMessage(${roomId},${cid},${m.id})">${L('حذف','Delete')}</button>`}
+  </div>`).join('');
+  openSheet(`<h3>${icon(mode==='pin'?'pin':'trash',18)} ${mode==='pin'?L('تثبيت تصويت','Pin a poll'):L('حذف رسائل','Delete messages')}</h3>
+    ${rows||'<p class="muted" style="text-align:center;padding:14px">'+(mode==='pin'?L('لا تصويتات في آخر الرسائل','No polls in recent messages'):L('لا رسائل بعد','No messages yet'))+'</p>'}
+    <button class="btn block" style="margin-top:12px" onclick="openRoomModeration(${roomId},${cid})">${L('رجوع','Back')}</button>`);
+}
+async function deleteRoomModMessage(roomId,cid,mId){
+  if(!confirm(L('حذف هذه الرسالة لدى الجميع؟','Delete this message for everyone?')))return;
+  try{await post('/api/messages/'+mId+'/delete',{});
+    toast(L('انحذفت الرسالة لدى الجميع','Message deleted for everyone'));
+    openRoomModMessages(roomId,cid,'delete');
+  }catch(e){toast(e.message);}
+}
+async function toggleRoomModPin(roomId,cid,mId){
+  try{const d=await post('/api/messages/'+mId+'/pin',{});
+    if(roomInfoData){roomInfoData.room.pinnedMessageId=d.pinnedMessageId;roomInfoData.room.pinnedPoll=d.pinnedPoll;}
+    toast(d.pinned?L('تثبّت التصويت أعلى الشات','Poll pinned to top of chat'):L('انشال تثبيت التصويت','Poll unpinned'));
+    openRoomModMessages(roomId,cid,'pin');
+  }catch(e){toast(e.message);}
+}
+function openRoomModSettings(roomId,cid){
+  const r=roomInfoData&&roomInfoData.room;if(!r)return;
+  const row=(ic,label,sub,onclick)=>`<button class="sheet-item" onclick="${onclick}">${icon(ic,18)} ${label}${sub?`<br><span class="muted" style="font-size:12.5px">${sub}</span>`:''}<span class="chev" style="margin-inline-start:auto">›</span></button>`;
+  openSheet(`<h3>${icon('settings',18)} ${L('إعدادات الغرفة الإشرافية','Room moderation settings')}</h3>
+    <div class="set-row"><span class="set-ic">${icon('eye',21)}</span><span class="grow">${L('عرض فقط','View Only')}</span><button class="switch ${r.viewOnly?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'viewOnly',this)" aria-label="${L('عرض فقط','View Only')}"></button></div>
+    <div class="set-row"><span class="set-ic">${icon('users',21)}</span><span class="grow">${L('الأعضاء يقدرون يدعون','Members Can Invite')}</span><button class="switch ${r.membersCanInvite!==false?'on':''}" onclick="toggleRoomSetting(${roomId},${cid},'membersCanInvite',this)" aria-label="${L('الأعضاء يقدرون يدعون','Members Can Invite')}"></button></div>
+    ${row('clock',L('الوضع البطيء','Slow mode'),slowLabel(r.slowMode||0),`openSlowMode(${roomId},${cid})`)}
+    ${row('announce',L('الإعلان','Announcement'),'',`openRoomAnnouncement(${roomId},${cid})`)}
+    ${row('scroll',L('قوانين الشات','Chat rules'),'',`openRoomRules(${roomId},${cid})`)}
+    ${r.isHost?row('shield',L('مساعدو الهوست','Co-hosts'),((r.coHosts||[]).length)+'/50',`openCoHosts(${roomId},${cid})`):''}
+    <button class="sheet-item" onclick="openRoomModeration(${roomId},${cid})">${L('رجوع','Back')}</button>`,null,true);
+}
+function chatLink(roomId,cid){return publicShareUrl('/#chat/'+cid+'/'+roomId);}
 async function copyChatLink(roomId,cid){
   await copyShortLink('/#chat/'+cid+'/'+roomId,L('تم نسخ رابط الشات المختصر','Short chat link copied'));
 }
