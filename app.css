@@ -2695,24 +2695,24 @@ html[dir="rtl"] .profile-wiki-reorder .pw-chev{transform:none}
 .wall-note{background:#f6f5fb;border:1px dashed #d8d3ee;color:#6b6884;border-radius:8px;padding:14px;margin-top:14px;text-align:center;font-size:calc(13.5px*var(--fs,1));line-height:1.8}
 .wall-tools{display:flex;gap:9px;margin-top:12px}
 .wall-tool{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#f3f2fa;color:#3c3860;font-weight:900;font-size:calc(13px*var(--fs,1));border-radius:8px;padding:12px}
-.wall-comment{direction:ltr;text-align:left;background:linear-gradient(180deg,#f4f5fd,#eef0fb);border:1px solid #e3e6f7;border-radius:18px;padding:16px 18px 14px;margin-top:14px;box-shadow:0 6px 20px #2a1e6312;color:#23233a}
-.wall-comment-head{display:flex;align-items:center;gap:11px}
+.wall-comment{direction:ltr;text-align:left;background:linear-gradient(180deg,#f4f5fd,#eef0fb);border:1px solid #e3e6f7;border-radius:12px;padding:8px 10px 7px;margin-top:7px;box-shadow:0 6px 20px #2a1e6312;color:#23233a}
+.wall-comment-head{display:flex;align-items:center;gap:8px}
 .wall-ava{background:none;border:0;padding:0;cursor:pointer;flex:none;line-height:0}
 .wall-ava img,.wall-ava .avatar{border-radius:50%}
 .wall-name{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.wall-name b{font-size:calc(15.5px*var(--fs,1));font-weight:800;color:#23233a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall-name b{font-size:calc(12.5px*var(--fs,1));font-weight:800;color:#23233a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wall-heart{margin-left:auto;flex:none;display:flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;color:#9aa3c7;padding:4px;font-weight:800;font-size:calc(12.5px*var(--fs,1))}
 .wall-heart.liked{color:#f43f5e}
-.wall-comment-body{margin-top:10px;font-size:calc(15px*var(--fs,1));line-height:1.75;color:#33354d;overflow-wrap:anywhere;white-space:pre-wrap}
-.wall-comment-foot{display:flex;align-items:center;gap:10px;margin-top:12px}
-.wall-time{color:#9aa3c7;font-size:calc(12px*var(--fs,1));font-weight:700;flex:none}
-.wall-reply-btn{flex:1;max-width:190px;background:#e2e6f8;color:#4c5aa8;border:0;border-radius:999px;padding:9px 18px;font-weight:900;font-size:calc(13px*var(--fs,1));cursor:pointer}
+.wall-comment-body{margin-top:4px;font-size:calc(12.5px*var(--fs,1));line-height:1.45;color:#33354d;overflow-wrap:anywhere;white-space:pre-wrap}
+.wall-comment-foot{display:flex;align-items:center;gap:7px;margin-top:5px}
+.wall-time{color:#9aa3c7;font-size:calc(11.5px*var(--fs,1));font-weight:700;flex:none}
+.wall-reply-btn{flex:none;background:#e2e6f8;color:#4c5aa8;border:0;border-radius:999px;padding:5px 14px;font-weight:900;font-size:calc(12.5px*var(--fs,1));cursor:pointer}
 .wall-reply-btn:active{background:#d3daf5}
 .wall-mini{display:flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;color:#b0554d;font-weight:800;font-size:calc(12px*var(--fs,1));padding:6px 4px}
-.wall-reply{margin-top:14px;margin-left:20px;padding-left:16px;border-left:2px solid #d8def4}
-.wall-reply .wall-name b{font-size:calc(14px*var(--fs,1))}
-.wall-reply .wall-comment-body{font-size:calc(14px*var(--fs,1));margin-top:7px}
-.wall-reply .wall-comment-foot{margin-top:9px}
+.wall-reply{margin-top:7px;margin-left:11px;padding-left:9px;border-left:2px solid #d8def4}
+.wall-reply .wall-name b{font-size:calc(12px*var(--fs,1))}
+.wall-reply .wall-comment-body{font-size:calc(12px*var(--fs,1));margin-top:3px}
+.wall-reply .wall-comment-foot{margin-top:5px}
 .wall-reply-bar{position:fixed;left:0;right:0;bottom:0;z-index:90;display:none;align-items:center;gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3e6f7;box-shadow:0 -8px 28px #2a1e6322}
 .wall-reply-bar.open{display:flex}
 .wall-reply-input{flex:1;min-width:0;border:1.5px solid #dfe3f5;border-radius:999px;background:#f6f7fd;color:#23233a;padding:12px 16px;font-size:calc(15px*var(--fs,1));outline:0;margin:0}
@@ -9760,3 +9760,14 @@ html :is(.lang-dd-menu) :is(.muted,.hint){color:#cfc9f5!important}
 /* Server-catalog name effect animations (data-driven, safe set) */
 @keyframes rk-name-pulse{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes rk-name-shine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+/* Wall comments blend into the profile lower background */
+html .profile2-lower .wall-comment,html[data-app-theme] .profile2-lower .wall-comment,html[data-appearance="dark"] .profile2-lower .wall-comment{background:color-mix(in srgb,currentColor 6%,transparent);border-color:color-mix(in srgb,currentColor 10%,transparent);box-shadow:none;color:inherit}
+html .profile2-lower .wall-name b,html .profile2-lower .wall-comment-body{color:inherit}
+html .profile2-lower .wall-heart,html .profile2-lower .wall-time{color:inherit;opacity:.55}
+html .profile2-lower .wall-heart.liked{color:#f43f5e;opacity:1}
+html .profile2-lower .wall-reply-btn,html[data-app-theme] .profile2-lower .wall-reply-btn{background:transparent;color:inherit;opacity:.85;padding-inline:2px}
+html .profile2-lower .wall-reply{border-left-color:color-mix(in srgb,currentColor 18%,transparent)}
+
+/* Post writing sits directly on the post background: no panel layer behind the text */
+.card.post .blog-panel,.post-page .blog-panel{background:transparent!important;padding:0;border-radius:0;box-shadow:none}

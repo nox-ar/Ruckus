@@ -13824,10 +13824,10 @@ function wallTabHtml(cid,uid,isMe,extra){
   const tools=`<div class="wall-tools">
     ${isMe?`<button class="wall-tool" onclick="openWallSettings(${cid},${uid})">${icon('settings',19)}${L('إعدادات الحائط','Wall settings')}</button>`:''}
     <button class="wall-tool" onclick="openWallSort(${cid},${uid})">${icon('menu',19)}${L('ترتيب التعليقات','Sort comments')}</button></div>`;
-  const heartBtn=(liked,count,onclick)=>`<button class="wall-heart ${liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="${onclick}">${liked?icon('heart',19):icon('heart-o',19)}${count?`<span>${count}</span>`:''}</button>`;
+  const heartBtn=(liked,count,onclick)=>`<button class="wall-heart ${liked?'liked':''}" title="${L('إعجاب','Like')}" aria-label="${L('إعجاب','Like')}" onclick="${onclick}">${liked?icon('heart',17):icon('heart-o',17)}${count?`<span>${count}</span>`:''}</button>`;
   const comments=wallSorted(wall).map(w=>`<div class="wall-comment">
     <div class="wall-comment-head">
-      <button class="wall-ava" onclick="openMemberProfile(${cid},${w.fromId})" aria-label="${esc(w.author?memberDisplayName(w.author):'')}">${avatar(w.author,44)}</button>
+      <button class="wall-ava" onclick="openMemberProfile(${cid},${w.fromId})" aria-label="${esc(w.author?memberDisplayName(w.author):'')}">${avatar(w.author,30)}</button>
       <div class="wall-name"><b>${esc(w.author?memberDisplayName(w.author):L('عضو','Member'))}</b>${nameBadge(w.author)}</div>
       ${heartBtn(w.liked,w.likes,`likeWallComment(${cid},${uid},${w.id},this)`)}
     </div>
@@ -13840,7 +13840,7 @@ function wallTabHtml(cid,uid,isMe,extra){
     </div>
     ${(w.replies||[]).map(r=>`<div class="wall-reply">
       <div class="wall-comment-head">
-        <button class="wall-ava" onclick="openMemberProfile(${cid},${r.fromId})" aria-label="${esc(r.author?memberDisplayName(r.author):'')}">${avatar(r.author,34)}</button>
+        <button class="wall-ava" onclick="openMemberProfile(${cid},${r.fromId})" aria-label="${esc(r.author?memberDisplayName(r.author):'')}">${avatar(r.author,26)}</button>
         <div class="wall-name"><b>${esc(r.author?memberDisplayName(r.author):L('عضو','Member'))}</b>${nameBadge(r.author)}</div>
         ${heartBtn(r.liked,r.likes,`likeWallReply(${cid},${uid},${w.id},${r.id},this)`)}
       </div>
