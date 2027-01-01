@@ -9,8 +9,20 @@ function openGoLive(cid,dmUserId){
   if(isCommunityLocked())cid=lockedCommunityId;
   openStartLiveSheet({cid:cid||null,roomId:null});
 }
+const LIVE_FEATURE_KEYS_CLIENT={voice:'liveVoice',screen:'liveScreening',video:'liveVideo'};
+function liveTypeOnClient(type){
+  if(me&&me.isDeveloper)return true;
+  return featureOnClient('live')&&featureOnClient(LIVE_FEATURE_KEYS_CLIENT[type]||'live');
+}
+function liveTypeOffMessage(type){
+  return {voice:L('اللايف الصوتي متوقف مؤقتًا من إدارة التطبيق','Voice live is paused by the app admin'),
+    screen:L('غرفة المشاهدة متوقفة مؤقتًا من إدارة التطبيق','Screening room is paused by the app admin'),
+    video:L('البث المباشر متوقف مؤقتًا من إدارة التطبيق','Live stream is paused by the app admin')}[type]
+    ||L('اللايف متوقف مؤقتًا','Live is paused for now');
+}
 function openStartLiveSheet(ctx){
-  liveSheetState={cid:ctx.cid||null,roomId:ctx.roomId||null,type:'voice',askToTalk:true};
+  const first=['voice','screen','video'].find(liveTypeOnClient)||'voice';
+  liveSheetState={cid:ctx.cid||null,roomId:ctx.roomId||null,type:first,askToTalk:true};
   renderLiveSheet();
 }
 const LIVE_TYPES=[
@@ -20,28 +32,33 @@ const LIVE_TYPES=[
 ];
 function renderLiveSheet(){
   const st=liveSheetState;if(!st)return;
+  const availableTypes=LIVE_TYPES.filter(([type])=>liveTypeOnClient(type))
+    .filter(([type])=>{const cm=curComm&&typeof modulesOf==='function'?modulesOf(curComm).chat:null;
+      return !cm||(type==='screen'?cm.screening:cm.live);});
+  if(!availableTypes.some(x=>x[0]===st.type)&&availableTypes.length)st.type=availableTypes[0][0];
   const cur=LIVE_TYPES.find(x=>x[0]===st.type)||LIVE_TYPES[0];
   openSheet(`<div class="ls-handle"></div>
    <div class="ls-head"><h3>${L('بدء لايف','Start a live')}</h3>
      <button class="ls-close" onclick="closeSheet()" title="${L('إغلاق','Close')}" aria-label="${L('إغلاق','Close')}">${icon('x',20)}</button></div>
    <div class="ls-sub">${L('ما نوع اللايف؟','What kind of live?')}</div>
-   ${LIVE_TYPES.filter(([type])=>{const cm=curComm&&typeof modulesOf==='function'?modulesOf(curComm).chat:null;
-     return !cm||(type==='screen'?cm.screening:cm.live);}).map(([type,ic,ar,en,arSub,enSub])=>`<button class="live-opt ${st.type===type?'on':''}" role="radio" aria-checked="${st.type===type}" onclick="selectLiveType('${type}')">
+   ${availableTypes.length?availableTypes.map(([type,ic,ar,en,arSub,enSub])=>`<button class="live-opt ${st.type===type?'on':''}" role="radio" aria-checked="${st.type===type}" onclick="selectLiveType('${type}')">
      <span class="lo-ic">${icon(ic,24)}</span>
      <span><b>${L(ar,en)}</b><small>${L(arSub,enSub)}</small></span>
-     <span class="lo-radio"></span></button>`).join('')}
-   <div class="live-ask">
+     <span class="lo-radio"></span></button>`).join('')
+     :`<p class="muted" style="text-align:center;padding:18px">${L('كل أنواع اللايف متوقفة مؤقتًا من إدارة التطبيق','All live types are paused by the app admin')}</p>`}
+   ${availableTypes.length?`<div class="live-ask">
      <span class="lo-ic">${icon('hand',24)}</span>
      <span><b>${L('طلب التحدث','Ask to talk')}</b>
      <small>${L('الأعضاء يحتاجون موافقة المضيف ليصبحوا متحدثين صوتيين','Members require approval to be a Voice Participant')}</small></span>
      <button class="live-switch ${st.askToTalk?'on':''}" role="switch" aria-checked="${st.askToTalk}" aria-label="${L('طلب التحدث','Ask to talk')}" onclick="toggleAskToTalk()"></button>
    </div>
-   <button class="live-start-btn" onclick="startLiveFromSheet()">${icon('broadcast',20)} ${L(cur[6],cur[7])}</button>`,'live-sheet');
+   <button class="live-start-btn" onclick="startLiveFromSheet()">${icon('broadcast',20)} ${L(cur[6],cur[7])}</button>`:''}`,'live-sheet');
 }
-function selectLiveType(type){if(liveSheetState){liveSheetState.type=type;renderLiveSheet();}}
+function selectLiveType(type){if(!liveTypeOnClient(type)){toast(liveTypeOffMessage(type));return;}if(liveSheetState){liveSheetState.type=type;renderLiveSheet();}}
 function toggleAskToTalk(){if(liveSheetState){liveSheetState.askToTalk=!liveSheetState.askToTalk;renderLiveSheet();}}
 async function startLiveFromSheet(){
   const st=liveSheetState;if(!st)return;
+  if(!liveTypeOnClient(st.type)){toast(liveTypeOffMessage(st.type));return;}
   if(st.type==='screen'){
     if(st.roomId){openScreenQueueCreate({cid:st.cid,roomId:st.roomId,askToTalk:st.askToTalk});return;}
     await pickScreenChat(st);return;
@@ -84,6 +101,7 @@ function chooseScreenChat(roomId,cid){
   openScreenQueueCreate({cid,roomId,askToTalk:st.askToTalk!==false});
 }
 async function startLive(type,cid){
+  if(!liveTypeOnClient(type)){toast(liveTypeOffMessage(type));return;}
   liveSheetState={cid:cid||null,roomId:null,type,askToTalk:true};
   await pickScreenChat(liveSheetState);
 }
@@ -1506,7 +1524,11 @@ function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;rtc.screenSharin
    mesh peer connections next to the mic audio. iPhone (Safari and the
    iOS app) can watch but not share — no button is offered there. */
 function screenSharePlugin(){return window.__RUCKUS_SCREEN_SHARE__||null;}
+function screenShareFeatureOn(){
+  return (me&&me.isDeveloper)||(featureOnClient('live')&&featureOnClient('liveScreenShare'));
+}
 function screenShareSupported(){
+  if(!screenShareFeatureOn())return false;
   if(screenSharePlugin())return true;
   return !isNativeApp()&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
 }
@@ -1617,6 +1639,7 @@ async function toggleScreenShare(liveId){
 }
 async function startScreenShare(liveId){
   if(rtc.screenStarting||rtc.screenSharing)return;
+  if(!screenShareFeatureOn()){toast(L('مشاركة الشاشة متوقفة مؤقتًا من إدارة التطبيق','Screen sharing is paused by the app admin'));return;}
   rtc.screenStarting=true;
   const plugin=screenSharePlugin();
   try{

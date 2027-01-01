@@ -234,13 +234,10 @@ async function devSupportDownloadBanner(id){
   const name=t.imageName||(t.code+'-banner.'+(ext==='jpeg'?'jpg':ext||'png'));
   try{
     const r=await fetch(t.image);if(!r.ok)throw new Error(r.status);
-    const blob=await r.blob();const u=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=u;a.download=name;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),4000);
+    const blob=await r.blob();
+    await downloadViaBridge({blob,filename:name,title:name});
   }catch(e){
-    const a=document.createElement('a');a.href=t.image;a.download=name;a.target='_blank';a.rel='noopener';
-    document.body.appendChild(a);a.click();a.remove();
+    await downloadViaBridge({url:t.image,filename:name,title:name});
   }
 }
 function devBannerCommLookup(id){
@@ -730,7 +727,7 @@ function renderDeveloperSettings(){
    <div class="dev-card" data-dev-section="fakeads">
      <h2>${icon('announce',18)} ${L('تجربة الإعلانات الوهمية','Fake ads trial','Prueba de anuncios')}
        <span class="grow"></span><span class="dev-status ${appSettings.fakeAdsTest?'live':''}">${appSettings.fakeAdsTest?L('شغالة','On','Activa'):L('مطفية','Off','Apagada')}</span></h2>
-     <p>${L('يحط إعلانات وهمية موسومة «إعلان» بأماكن المعاينات المعتمدة عشان تشوف شكلها قبل أدسنس: استكشف بين الأقسام، ترند المجتمع بعد عدة منشورات، نهاية المنشور قبل التعليقات، أسفل نموذج التسجيل، وشريط علوي ينقفل بالشات العام. ما تظهر للعامة أبدًا — لك ولحساب QA بس، وتظهر لك حتى لو عندك عضوية بلس/R+ (استثناء للتست بس، وبقية أعضاء بلس بلا إعلانات). إعلان واحد بالشاشة، وممنوعة بالخاص واللايف والمشاهدة والصوتية والدخول والإعدادات والإشعارات والمحفظة والتبرع. بصفحة التسجيل تظهر على نفس الجهاز بعد تسجيل الخروج.','Puts fake ads labeled “Ad” in the approved preview spots so you can see them before AdSense: Explore between sections, community Trend after several posts, end of post before comments, below the signup form, and a dismissible top strip in public chat. Never visible to the public — only you and QA, and they show for you even with Plus/R+ (trial-only exception; other Plus members stay ad-free). One ad per screen; never in DMs, live, screening, voice, login, settings, notifications, wallet or donations. On the signup page it shows on this same device after logging out.','Pone anuncios de prueba en los lugares aprobados. Nunca visibles para el público, solo para ti y QA, y se te muestran incluso con Plus/R+ (solo en la prueba; el resto de Plus sin anuncios).')}</p>
+     <p>${L('يحط إعلانات وهمية موسومة «إعلان» بأماكن المعاينات المعتمدة عشان تشوف شكلها قبل أدسنس: استكشف بين الأقسام، ترند المجتمع بعد عدة منشورات، نهاية المنشور قبل التعليقات. ما تظهر بالتسجيل ولا الشات ولا داخل تطبيق المتجر أبدًا. ما تظهر للعامة أبدًا — لك ولحساب QA بس، وتظهر لك حتى لو عندك عضوية بلس/R+ (استثناء للتست بس، وبقية أعضاء بلس بلا إعلانات). إعلان واحد بالشاشة، وممنوعة بالخاص واللايف والمشاهدة والصوتية والدخول والإعدادات والإشعارات والمحفظة والتبرع.','Puts fake ads labeled “Ad” in the approved preview spots so you can see them before AdSense: Explore between sections, community Trend after several posts, end of post before comments. Never on signup, in chat, or inside the store app. Never visible to the public — only you and QA, and they show for you even with Plus/R+ (trial-only exception; other Plus members stay ad-free). One ad per screen; never in DMs, live, screening, voice, login, settings, notifications, wallet or donations.','Pone anuncios de prueba en los lugares aprobados. Nunca visibles para el público, solo para ti y QA, y se te muestran incluso con Plus/R+ (solo en la prueba; el resto de Plus sin anuncios).')}</p>
      <div class="dev-row" style="display:flex;align-items:center;gap:12px">
        <span class="dev-switch"><input type="checkbox" id="devFakeAdsOn" ${appSettings.fakeAdsTest?'checked':''} onchange="devToggleFakeAds(this.checked)"><i></i></span>
        <b>${L('الإعلانات الوهمية شغالة عندي','Fake ads on for me','Anuncios de prueba para mí')}</b>
@@ -884,6 +881,24 @@ function renderDeveloperSettings(){
      <button class="dev-btn gold" onclick="devAddRep()">${icon('star',18)} ${L('زيادة الشعبية','Add popularity','Añadir popularidad')}</button>
    </div>
 
+
+   <div class="dev-card" data-dev-section="serverconfig">
+     <h2>${icon('settings',18)} ${L('إعدادات السيرفر','Server config','Configuración del servidor')}</h2>
+     <p>${L('بنرات وفعاليات الاستكشاف، عرض خصم المتجر، مبالغ جوائز العجلة، ريالات وشعبية الحضور، حدود وأسماء مستويات الأعضاء، شاشة البداية، ثيمات إضافية، المجتمعات المميزة، النصوص والأسئلة الشائعة، وتشغيل/إطفاء الميزات — كلها من هنا دون إصدار تطبيق. عدّل JSON واحفظ؛ القيم الافتراضية هي الحالية.','Explore banners/events, store discount offer, wheel prize amounts, check-in coins/rep, member level thresholds/names, splash, extra themes, featured communities, texts/FAQ and feature flags — all here with no app release. Edit JSON and save; defaults match current behavior.','Todo desde aquí sin nueva versión. Edita el JSON y guarda.')}</p>
+     <div style="margin:12px 0">
+       <b>${L('مفاتيح اللايف العامة (قاطع طوارئ للتطبيق كله)','Global live switches (app-wide kill switches)','Interruptores globales de directo')}</b>
+       <p>${L('ذي فوق إعدادات RCM لكل مجتمع: إقفالها يمنع بدء جلسات جديدة في كل المجتمعات فورًا، والجلسات الجارية تكمل حتى تنتهي. إعداد RCM يبقى خاصًا بمجتمعه.','These sit above each community RCM setting: turning one off blocks new sessions everywhere instantly; running sessions continue. RCM stays per-community.','Están por encima de RCM: bloquean sesiones nuevas en todas partes; las activas continúan.')}</p>
+       ${[['live',L('اللايف كله','All live','Todo el directo')],['liveVoice',L('اللايف الصوتي','Voice live','Directo de voz')],['liveScreening',L('غرفة المشاهدة','Screening room','Sala de proyección')],['liveVideo',L('البث المباشر / الفيديو','Live stream / video','Transmisión / video')],['liveScreenShare',L('مشاركة الشاشة','Screen sharing','Compartir pantalla')]].map(([key,label])=>`
+       <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff1a">
+         <span>${label}</span>
+         <input type="checkbox" ${((d.serverConfig||{}).featureFlags||{})[key]!==false?'checked':''}
+           onchange="devToggleLiveFeature('${key}',this.checked)">
+       </label>`).join('')}
+     </div>
+     <textarea id="devServerConfig" rows="16" dir="ltr" style="width:100%;font-family:monospace;font-size:12px">${esc(JSON.stringify(d.serverConfig||{},null,1))}</textarea>
+     <button class="dev-btn gold" onclick="devSaveServerConfig()">${L('حفظ إعدادات السيرفر','Save server config','Guardar')}</button>
+   </div>
+
    <div class="dev-card" data-dev-section="store">
      <h2>${icon('store',18)} ${L('إعدادات المتجر','Store settings','Ajustes de la tienda')}</h2>
      <p>${L('كل عنصر في مربع وتحته إعداداته: تغيير السعر ينعكس بالمتجر فورًا، الإخفاء المؤقت يخفيه فما يقدر أحد يشتريه ويرجع بزر الإرجاع، والحذف نهائي ما يرجع. من يملك العنصر أو جهّزه يبقى عنده كما هو في كل الحالات ويقدر يجهّزه.','Every item sits in a card with its settings underneath: price changes reflect in the store instantly, temporary hide removes it from sale until restored, and delete is permanent. Owners keep and can equip the item in all cases.','Cada elemento está en una tarjeta con sus ajustes: el precio se refleja al instante, ocultar temporalmente lo retira de la venta hasta restaurarlo, y eliminar es permanente. Los dueños lo conservan y pueden equiparlo siempre.')}</p>
@@ -893,6 +908,37 @@ function renderDeveloperSettings(){
        ['set','gift',L('المجموعات','Sets','Conjuntos')],
        ['effect','sparkles',L('التأثيرات','Effects','Efectos')]
      ].map(([id,ic,label])=>`<button type="button" class="dev-store-tab${devStoreTab===id?' on':''}" onclick="devOpenStoreTab('${id}')">${icon(ic,26)}<span>${label}</span></button>`).join('')}</div>
+
+     <div class="dev-store-settings" style="margin:10px 0">
+       <b>${L('إضافة قطعة جديدة من السيرفر','Add a new server catalog piece','Añadir pieza del servidor')}</b>
+       <span>${L('إطار/فقاعة/اسم/تأثير/مجموعة/حزمة ملصقات/خلفية شات تظهر بالمتجر فورًا دون إصدار تطبيق. الصورة PNG/WebP/GIF حتى 1MB (GIF حتى 3MB)، والإطار 1000×1000 بوسط شفاف.','Frame/bubble/name/effect/set/sticker pack/chat background appears instantly with no app release. Image PNG/WebP/GIF up to 1MB (GIF 3MB); frames 1000×1000 with transparent center.','Aparece al instante sin nueva versión. Imagen hasta 1MB; marcos 1000×1000 con centro transparente.')}</span>
+       <select id="devCatKind">
+         <option value="frame">${L('إطار','Frame','Marco')}</option>
+         <option value="bubble">${L('فقاعة','Bubble','Burbuja')}</option>
+         <option value="style">${L('اسم','Name style','Nombre')}</option>
+         <option value="effect">${L('تأثير اسم','Name effect','Efecto')}</option>
+         <option value="set">${L('مجموعة','Set','Conjunto')}</option>
+         <option value="sticker-pack">${L('حزمة ملصقات','Sticker pack','Pack de stickers')}</option>
+         <option value="chatbg">${L('خلفية شات','Chat background','Fondo de chat')}</option>
+       </select>
+       <input id="devCatId" placeholder="frame-new / bubble-new / pack-new / chatbg-new">
+       <input id="devCatName" placeholder="${L('الاسم','Name','Nombre')}">
+       <input id="devCatPrice" type="number" min="0" max="1000000" step="1" placeholder="${L('السعر بالعملات','Price in coins','Precio')}">
+       <input id="devCatDesc" placeholder="${L('الوصف (اختياري)','Description (optional)','Descripción')}">
+       <input id="devCatImg" type="file" accept="image/png,image/webp,image/gif,image/jpeg" multiple>
+       <div class="dev-store-price-row">
+         <label>${L('لون','Color','Color')} <input id="devCatColor" type="color" value="#7c3aed"></label>
+         <label>${L('لون ثانٍ','Second','Segundo')} <input id="devCatColor2" type="color" value="#241a52"></label>
+         <label>${L('نص','Text','Texto')} <input id="devCatText" type="color" value="#ffffff"></label>
+         <label>${L('توهج','Glow','Brillo')} <input id="devCatGlow" type="color" value="#7c3aed"></label>
+       </div>
+       <input id="devCatSlice" placeholder="${L('حواف فقاعة الصورة: أعلى يمين أسفل يسار (مثال 95 110 150 150)','Bubble image slice: top right bottom left','Corte de burbuja')}">
+       <input id="devCatParts" placeholder="${L('أجزاء المجموعة: frame-x,bubble-x,style-x,effect-x','Set parts: frame-x,bubble-x,style-x,effect-x','Partes del conjunto')}">
+       <input id="devCatCreator" placeholder="${L('يوزر الصانع (اختياري، 90% له)','Creator username (optional, 90%)','Creador')}">
+       <label class="dev-exclusive-row"><b>${L('حصري','Exclusive','Exclusivo')}</b>
+         <label class="dev-switch"><input id="devCatFeatured" type="checkbox"><i></i></label></label>
+       <button class="dev-btn gold" onclick="devCatalogAdd()">${L('إضافة للكتالوج','Add to catalog','Añadir al catálogo')}</button>
+     </div>
      ${devStoreItemsHtml(d)}
    </div>
 
@@ -1444,6 +1490,78 @@ function devStoreItemsHtml(d){
       ${settings}
     </div>`;
   }).join('')}</div>`;
+}
+
+function devCatFileDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);
+  });
+}
+async function devCatalogAdd(){
+  const kind=$('#devCatKind').value,id=$('#devCatId').value.trim().toLowerCase(),
+    name=$('#devCatName').value.trim(),price=Number($('#devCatPrice').value||0),
+    desc=$('#devCatDesc').value.trim(),files=[...($('#devCatImg').files||[])];
+  if(!id||!name){toast(L('اكتب المعرّف والاسم','Enter id and name','Escribe id y nombre'));return;}
+  try{
+    let d;
+    if(kind==='chatbg'){
+      if(!files.length){toast(L('اختر صورة الخلفية','Choose the background image','Elige la imagen'));return;}
+      d=await post('/api/developer/store-catalog',{action:'add-chatbg',
+        chatbg:{id,name,img:await devCatFileDataUrl(files[0])}});
+      if(boot)boot.chatBgs=[...((boot.chatBgs)||[]),d.chatbg];
+    }else if(kind==='sticker-pack'){
+      if(!files.length){toast(L('اختر صور الملصقات','Choose sticker images','Elige stickers'));return;}
+      const stickers=[];
+      for(let i=0;i<files.length;i++)
+        stickers.push({id:id.replace(/^pack-/,'')+'-'+(i+1),label:name+' '+(i+1),keywords:name,
+          image:await devCatFileDataUrl(files[i])});
+      d=await post('/api/developer/store-catalog',{action:'add-sticker-pack',pack:{id,name,price,stickers}});
+    }else{
+      const slice=$('#devCatSlice').value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+      const parts={};
+      for(const pid of $('#devCatParts').value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)){
+        const k=pid.split('-')[0];if(['frame','bubble','style','effect'].includes(k))parts[k]=pid;
+      }
+      const item={id,kind,name,price,desc,featured:$('#devCatFeatured').checked,
+        creator:$('#devCatCreator').value.trim(),
+        render:{color:$('#devCatColor').value,color2:$('#devCatColor2').value,
+          textColor:$('#devCatText').value,glowColor:$('#devCatGlow').value,
+          ...(slice.length===4?{slice}:{})},
+        ...(kind==='set'?{parts}:{})};
+      if(files.length)item.img=await devCatFileDataUrl(files[0]);
+      d=await post('/api/developer/store-catalog',{action:'add-item',item});
+      if(d.store&&boot)boot.store=d.store;
+    }
+    devData=d.developer;renderDeveloperSettings();
+    toast(L('انضافت للكتالوج وتظهر بالمتجر الحين','Added to the catalog and live in the store','Añadida al catálogo'));
+  }catch(e){toast(e.message);}
+}
+
+async function devToggleLiveFeature(key,enabled){
+  const cur=(devData&&devData.serverConfig)||{};
+  const featureFlags={...(cur.featureFlags||{}),[key]:!!enabled};
+  try{
+    const d=await post('/api/developer/server-config',{config:{featureFlags}});
+    devData=d.developer;
+    if(boot&&boot.site)boot.site.config=d.config;
+    if(typeof applyServerConfig==='function')applyServerConfig();
+    renderDeveloperSettings();
+    toast(enabled?L('انفتح المفتاح','Switch turned on','Activado'):L('انقفل المفتاح — الجلسات الجارية تكمل والجديد ممنوع','Switch off — running sessions continue, new ones are blocked','Desactivado'));
+  }catch(e){toast(e.message);renderDeveloperSettings();}
+}
+async function devSaveServerConfig(){
+  let config;
+  try{config=JSON.parse($('#devServerConfig').value);}
+  catch(e){toast(L('JSON غير صالح','Invalid JSON','JSON no válido'));return;}
+  if(!confirm(L('تأكيد حفظ إعدادات السيرفر؟ تنعكس فورًا على الكل.','Save server config? It applies to everyone instantly.','¿Guardar? Aplica al instante.')))return;
+  try{
+    const d=await post('/api/developer/server-config',{config});
+    devData=d.developer;
+    if(boot&&boot.site)boot.site.config=d.config;
+    if(typeof applyServerConfig==='function')applyServerConfig();
+    renderDeveloperSettings();
+    toast(L('انحفظت إعدادات السيرفر','Server config saved','Configuración guardada'));
+  }catch(e){toast(e.message);}
 }
 function devOpenStoreTab(id){devStoreTab=id;renderDeveloperSettings();}
 async function devStoreItemPost(itemId,payload,okMsg){
