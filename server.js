@@ -6801,6 +6801,24 @@ function liveTalkMuted(uid,s){
   return false;
 }
 function livePart(s,uid){return (s&&Array.isArray(s.participants)?s.participants:[]).find(p=>p.userId===uid)||null;}
+/* Per-device RTC identity: the same account on two devices is one
+   participant but two WebRTC endpoints. Devices are registered on
+   join/presence/poll and signals can be addressed to one device, so
+   a host can send its screen track to its own second device instead
+   of skipping "itself" and leaving that device with a black panel. */
+function liveClientId(v){const id=String(v||'');return /^[A-Za-z0-9_-]{8,64}$/.test(id)?id:null;}
+function liveTouchDevice(part,clientId){
+  const id=liveClientId(clientId);if(!part||!id)return null;
+  part.devices=Array.isArray(part.devices)?part.devices:[];
+  const dev=part.devices.find(d=>d&&d.id===id);
+  if(dev)dev.lastSeen=now();else part.devices.push({id,lastSeen:now()});
+  part.devices=part.devices.filter(d=>d&&now()-(+d.lastSeen||0)<120000).slice(-6);
+  return id;
+}
+function liveFreshDevices(part){
+  return (part&&Array.isArray(part.devices)?part.devices:[])
+    .filter(d=>d&&liveClientId(d.id)&&now()-(+d.lastSeen||0)<120000).map(d=>d.id);
+}
 function liveFreshPart(s,uid){const p=livePart(s,uid);return p&&now()-(+p.lastSeen||0)<120000?p:null;}
 function liveCanTalk(uid,s,part){
   if(!uid||!s)return false;
@@ -6838,7 +6856,13 @@ function liveScreenShare(s){
   const sh=s&&s.screenShare;
   if(!sh||!sh.userId||s.ended)return null;
   if(!liveFreshPart(s,sh.userId))return null;
-  return {userId:sh.userId,startedAt:+sh.startedAt||0};
+  /* Lease: current clients renew the claim every ~20s while sharing.
+     If a stop request was lost and renewals cease, the claim expires
+     instead of sticking for as long as the host stays in the room.
+     Legacy claims without updatedAt keep the participant-freshness
+     rule so a share live across a deploy is not cut off. */
+  if(+sh.updatedAt&&now()-(+sh.updatedAt)>60000)return null;
+  return {userId:sh.userId,startedAt:+sh.startedAt||0,clientId:liveClientId(sh.clientId)};
 }
 /* Moderation propagation into live: a room/community mute demotes the
    member to a muted listener at once; a community ban/kick removes
@@ -17908,10 +17932,13 @@ async function redisCmd(cmd){
          panel, RTC poll, live screen) and never ends the session.
          Signals go only to a fresh participant; the client dedupes
          by signal id and acknowledges via POST signal-ack. */
+      const reqClientId=liveClientId(url.searchParams.get('clientId'));
       if(me&&!liveEndedView(s)){const mp=s.participants.find(p=>p.userId===me.id);
-        if(mp&&now()-mp.lastSeen<120000&&accrueLiveRep(s,mp)>0)save();}
+        if(mp&&now()-mp.lastSeen<120000){liveTouchDevice(mp,reqClientId);
+          if(accrueLiveRep(s,mp)>0)save();}}
       const mySignals=(me&&!liveEndedView(s)&&liveFreshPart(s,me.id))
-        ?(s.signals||[]).filter(x=>x.toId===me.id&&now()-(+x.createdAt||0)<120000).slice(-100):[];
+        ?(s.signals||[]).filter(x=>x.toId===me.id&&now()-(+x.createdAt||0)<120000
+          &&(!x.toClientId||x.toClientId===reqClientId)).slice(-100):[];
       return send(res,200,{live:liveView(s,me&&me.id),signals:mySignals});
     }
     if(method!=='POST')return send(res,405,{error:'طريقة غير مدعومة'});
@@ -17930,7 +17957,7 @@ async function redisCmd(cmd){
       const myInv=(Array.isArray(s.invites)?s.invites:[]).find(x=>x.userId===me.id&&x.status==='pending');
       if(myInv){myInv.status='accepted';myInv.respondedAt=now();if(!liveTalkMuted(me.id,s))part.role='speaker';}
       /* (Re)joining never opens the mic: unmuting is an explicit tap. */
-      part.muted=true;part.lastSeen=now();part.repLastAccrueAt=now();
+      part.muted=true;part.lastSeen=now();part.repLastAccrueAt=now();liveTouchDevice(part,body.clientId);
     }
     if(sub==='leave'){ s.participants.forEach(p=>accrueLiveRep(s,p)); if(s.screenShare&&s.screenShare.userId===me.id)s.screenShare=null; if(s.hostId===me.id&&!s.ended){s.ended=true;s.endedAt=now();s.signals=[];} s.participants=s.participants.filter(p=>p.userId!==me.id); if(!s.ended)s.signals=(s.signals||[]).filter(x=>x.fromId!==me.id&&x.toId!==me.id); }
     if(['presence','role','video','signal','signal-ack','end','kick','screen-share'].includes(sub)&&s.ended)return send(res,410,{error:'انتهت هذه الجلسة'});
@@ -17939,7 +17966,7 @@ async function redisCmd(cmd){
       const accessErr=liveAccessError(s);if(accessErr)return send(res,403,{error:accessErr});
       const canTalk=liveCanTalk(me.id,s,part);
       if(!canTalk&&part.role==='speaker'&&s.hostId!==me.id)part.role='listener';
-      accrueLiveRep(s,part);part.muted=canTalk?!!body.muted:true;part.hand=!!body.hand;part.lastSeen=now();
+      accrueLiveRep(s,part);part.muted=canTalk?!!body.muted:true;part.hand=!!body.hand;part.lastSeen=now();liveTouchDevice(part,body.clientId);
     }
     if(sub==='role'){ if(!liveAuthority(me.id,s))return send(res,403,{error:'المضيف ومساعدوه وإدارة المجتمع فقط'}); const t=s.participants.find(p=>p.userId===+body.userId); if(t&&t.userId!==s.hostId){t.role=body.role==='speaker'&&!liveTalkMuted(t.userId,s)?'speaker':'listener';if(t.role!=='speaker')t.muted=true;} }
     if(sub==='message'){
@@ -17994,9 +18021,23 @@ async function redisCmd(cmd){
          const moduleErr=liveModuleError(comm,s.type);
          if(moduleErr)return send(res,403,{error:moduleErr});}
         const cur=liveScreenShare(s);
-        if(cur&&cur.userId!==me.id)return send(res,409,{error:'فيه مشاركة شاشة شغالة أصلًا — انتظر توقفها أولًا'});
-        s.screenShare={userId:me.id,startedAt:now()};
-      }else if(s.screenShare&&s.screenShare.userId===me.id)s.screenShare=null;
+        const reqClientId=liveClientId(body.clientId);
+        /* One share per session, enforced here — not just in the UI:
+           another user, or the same host on a second device, cannot
+           take over a live share. Re-claiming from the sharing device
+           itself is the lease renewal. */
+        if(cur&&(cur.userId!==me.id||(cur.clientId&&reqClientId&&cur.clientId!==reqClientId)))
+          return send(res,409,{error:'فيه مشاركة شاشة شغالة أصلًا — انتظر توقفها أولًا'});
+        s.screenShare={userId:me.id,startedAt:cur?cur.startedAt:now(),updatedAt:now(),
+          clientId:reqClientId||(cur?cur.clientId:null)};
+        liveTouchDevice(part,body.clientId);
+      }else if(s.screenShare&&s.screenShare.userId===me.id){
+        const curClientId=liveClientId(s.screenShare.clientId);
+        const reqClientId=liveClientId(body.clientId);
+        /* Only the sharing device stops its own share; a second
+           device of the same account must not kill it by accident. */
+        if(!curClientId||!reqClientId||curClientId===reqClientId)s.screenShare=null;
+      }
       part.lastSeen=now();
     }
     if(sub==='signal'){
@@ -18004,7 +18045,16 @@ async function redisCmd(cmd){
       if(!part||now()-part.lastSeen>120000)return send(res,403,{error:'انضم للجلسة أولًا عشان ترسل إشارات'});
       const target=(s.participants||[]).find(p=>p.userId===+body.toId);
       if(!target||now()-target.lastSeen>120000)return send(res,404,{error:'المستلم مو بالجلسة'});
-      if(eitherBlocked(me.id,target.userId))return send(res,403,{error:'ما تقدر تتصل بهذا العضو'});
+      const fromClientId=liveClientId(body.fromClientId);
+      const toClientId=liveClientId(body.toClientId);
+      liveTouchDevice(part,fromClientId);
+      if(target.userId===me.id){
+        /* Same account, second device: only device-addressed
+           signals to a different registered device are allowed. */
+        if(!fromClientId||!toClientId||toClientId===fromClientId
+          ||!liveFreshDevices(target).includes(toClientId))
+          return send(res,404,{error:'المستلم مو بالجلسة'});
+      }else if(eitherBlocked(me.id,target.userId))return send(res,403,{error:'ما تقدر تتصل بهذا العضو'});
       let dataJson='';try{dataJson=JSON.stringify(body.data||null);}catch(e){}
       if(!dataJson||dataJson.length>20000)return send(res,400,{error:'بيانات إشارة غير صالحة'});
       const data=body.data;
@@ -18030,10 +18080,11 @@ async function redisCmd(cmd){
       if(recent>=180)return send(res,429,{error:'إشارات كثيرة — انتظر شوي'});
       part.lastSeen=now();
       s.signals=(s.signals||[]).filter(x=>now()-(+x.createdAt||0)<120000);
-      s.signals.push({id:crypto.randomBytes(8).toString('hex'),fromId:me.id,toId:+body.toId,data:body.data,createdAt:now()});
-      /* Retention is per recipient: one busy peer cannot evict
-         another participant's pending signals. */
-      const mine=s.signals.filter(x=>x.toId===target.userId);
+      s.signals.push({id:crypto.randomBytes(8).toString('hex'),fromId:me.id,toId:+body.toId,
+        fromClientId,toClientId,data:body.data,createdAt:now()});
+      /* Retention is per recipient device: one busy peer cannot
+         evict another participant's pending signals. */
+      const mine=s.signals.filter(x=>x.toId===target.userId&&(x.toClientId||null)===(toClientId||null));
       if(mine.length>100){const drop=new Set(mine.slice(0,mine.length-100).map(x=>x.id));
         s.signals=s.signals.filter(x=>!drop.has(x.id));}
       if(s.signals.length>1000)s.signals=s.signals.slice(-1000);
@@ -18041,7 +18092,9 @@ async function redisCmd(cmd){
     if(sub==='signal-ack'){
       if(!part)return send(res,403,{error:'انضم للجلسة أولًا'});
       const ids=new Set((Array.isArray(body.ids)?body.ids:[]).filter(x=>typeof x==='string').slice(0,200));
-      if(ids.size)s.signals=(s.signals||[]).filter(x=>!(x.toId===me.id&&ids.has(x.id)));
+      const ackClientId=liveClientId(body.clientId);
+      if(ids.size)s.signals=(s.signals||[]).filter(x=>!(x.toId===me.id&&ids.has(x.id)
+        &&(!x.toClientId||x.toClientId===ackClientId)));
     }
     if(sub==='end'){
       if(!liveAuthority(me.id,s))return send(res,403,{error:'إنهاء الجلسة للمضيف ومساعديه وإدارة المجتمع فقط'});
@@ -18213,7 +18266,7 @@ function liveView(s,meId,opts){
     const membership=s.communityId?memberOf(p.userId,s.communityId):null;
     const base={userId:p.userId,role:p.role,muted:!!p.muted,hand:!!p.hand,
       user:membership?memberView(membership,meId):publicUser(userById(p.userId),meId)};
-    if(full&&meId===p.userId)base.lastSeen=p.lastSeen;
+    if(full&&meId===p.userId){base.lastSeen=p.lastSeen;base.devices=liveFreshDevices(p);}
     return base;});
   const base={id:s.id,communityId:s.communityId,roomId:s.roomId||null,hostId:s.hostId,type:s.type,
     askToTalk:s.askToTalk===undefined?true:!!s.askToTalk,title:s.title,

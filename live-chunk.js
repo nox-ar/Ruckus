@@ -713,11 +713,11 @@ async function scrDockRefresh(force){
   try{
     if(scrLeftLiveIds.has(id)){scrDockClear();return;}
     if(scrRoomJoinedId!==id){
-      try{await post('/api/live/'+id+'/join');scrRoomJoinedId=id;scrDockPresenceAt=Date.now();}
+      try{await post('/api/live/'+id+'/join',{clientId:rtcClientId()});scrRoomJoinedId=id;scrDockPresenceAt=Date.now();}
       catch(e){if(scrJoinErrorShownId!==id){scrJoinErrorShownId=id;toast(e.message);}return;}
     }
-    else if(Date.now()-scrDockPresenceAt>15000){scrDockPresenceAt=Date.now();post('/api/live/'+id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});}
-    const d=await api('/api/live/'+id);const l=d.live;
+    else if(Date.now()-scrDockPresenceAt>15000){scrDockPresenceAt=Date.now();post('/api/live/'+id+'/presence',{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()}).catch(()=>{});}
+    const d=await api(rtcLiveUrl(id));const l=d.live;
     if(scrDockLiveId!==id)return;
     if(!l||l.ended){
       const wasParticipant=!!(scrLiveCache&&scrLiveCache.participants.some(x=>x.userId===me.id));
@@ -816,7 +816,7 @@ async function scrRoomPanel(r,cid,force){
       scrDockClear();scrSyncComposer(null);
       if(prev.type==='screen'&&scrSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
         scrSummaryShownId=prev.id;
-        api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
+        api(rtcLiveUrl(prev.id)).then(d=>{if(d.live&&d.live.ended)scrShowSummary(d.live.summary);}).catch(()=>{});
       }
     }
     syncLiveHeadBars(r);
@@ -1085,7 +1085,7 @@ async function voiceRoomPanel(r,cid,force){
       const prev=voiceLiveCache;voiceLiveCache=null;voiceRoomSig='';stopVoice();
       if(voiceSummaryShownId!==prev.id&&prev.participants.some(x=>x.userId===me.id)){
         voiceSummaryShownId=prev.id;
-        api('/api/live/'+prev.id).then(d=>{if(d.live&&d.live.ended&&d.live.summary)scrShowSummary(d.live.summary,'voice');}).catch(()=>{});
+        api(rtcLiveUrl(prev.id)).then(d=>{if(d.live&&d.live.ended&&d.live.summary)scrShowSummary(d.live.summary,'voice');}).catch(()=>{});
       }
     }
     syncLiveHeadBars(r);
@@ -1095,7 +1095,7 @@ async function voiceRoomPanel(r,cid,force){
   if(!force&&voiceLiveCache&&voiceLiveCache.id===voice.id&&nowMs-voiceFetchAt<2000)return;
   voiceFetchAt=nowMs;
   let l;
-  try{const d=await api('/api/live/'+voice.id);l=d.live;
+  try{const d=await api(rtcLiveUrl(voice.id));l=d.live;
     if(l.ended){const wasPart=voiceLiveCache&&voiceLiveCache.id===l.id&&voiceLiveCache.participants.some(x=>x.userId===me.id);
       voiceLiveCache=null;voiceRoomSig='';stopVoice();bar.innerHTML='';if(r.live)r.live.voice=null;syncLiveHeadBars(r);
       if(wasPart&&l.summary&&voiceSummaryShownId!==l.id){voiceSummaryShownId=l.id;scrShowSummary(l.summary,'voice');}
@@ -1109,7 +1109,7 @@ async function voiceRoomPanel(r,cid,force){
   if(mePart0&&!rtc.stream)rtc.muted=!!mePart0.muted;
   if(l.participants.some(p=>p.userId===me.id)&&nowMs-voicePresenceAt>20000){
     voicePresenceAt=nowMs;
-    post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
+    post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()}).catch(()=>{});
   }
   if(l.participants.some(p=>p.userId===me.id)){connectVoicePeers(l);rtc.liveId=l.id;if(typeof rtcStartPoll==='function')rtcStartPoll();}
   const sig=JSON.stringify([l.participants.map(p=>[p.userId,p.role,p.muted,p.hand]),
@@ -1188,8 +1188,8 @@ function voiceDockOpen(){
 }
 async function voiceJoin(id,cid){
   try{
-    await post('/api/live/'+id+'/join');
-    const d=await api('/api/live/'+id);voiceLiveCache=d.live;voiceRoomSig='';
+    await post('/api/live/'+id+'/join',{clientId:rtcClientId()});
+    const d=await api(rtcLiveUrl(id));voiceLiveCache=d.live;voiceRoomSig='';
     if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     const mePart=d.live.participants.find(p=>p.userId===me.id);
     if(mePart)rtc.muted=!!mePart.muted;
@@ -1210,6 +1210,7 @@ function voiceLeaveConfirm(cid){
 }
 async function voiceLeave(cid){
   const l=voiceLiveCache;if(!l)return;
+  rtc.autoWatchOptOut=l.id;
   stopVoice();
   const d=await post('/api/live/'+l.id+'/leave').catch(()=>null);
   voiceLiveCache=null;voiceRoomSig='';voiceSummaryShownId=l.id;
@@ -1234,7 +1235,7 @@ function voiceMembers(cid){
 }
 async function voiceLiveMenu(id,roomId,cid){
   let l=voiceLiveCache&&voiceLiveCache.id===id?voiceLiveCache:null;
-  if(!l){try{l=(await api('/api/live/'+id)).live;voiceLiveCache=l;}catch(e){toast(e.message);return;}}
+  if(!l){try{l=(await api(rtcLiveUrl(id))).live;voiceLiveCache=l;}catch(e){toast(e.message);return;}}
   const mePart=l.participants.find(p=>p.userId===me.id);
   if(!mePart){voiceJoin(id,cid);return;}
   const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||mePart.role==='speaker');
@@ -1338,7 +1339,7 @@ async function voiceInviteRespond(id,accept,cid){
 }
 async function openLive(id){
   try{
-    const pre=await api('/api/live/'+id);
+    const pre=await api(rtcLiveUrl(id));
     if(pre.signals&&pre.signals.length)await handleSignals(pre.signals,pre.live);
     if(pre.live&&pre.live.type==='voice'&&pre.live.roomId){await openRoom(pre.live.roomId,pre.live.communityId);return;}
     if(pre.live&&pre.live.type==='screen'){
@@ -1350,12 +1351,12 @@ async function openLive(id){
   }catch(e){toast(e.message);return;}
   recordScreen({type:'live',id});
   clearTimers();rtc.liveId=id;
-  await post(`/api/live/${id}/join`).catch(()=>{});
+  await post(`/api/live/${id}/join`,{clientId:rtcClientId()}).catch(()=>{});
   async function load(first){
     const draftEl=$('#lbody'),draft=draftEl?draftEl.value:'',scrollY=window.scrollY;
     const draftFocus=draftEl&&document.activeElement===draftEl;
     const draftCaret=draftFocus?draftEl.selectionStart:null;
-    const d=await api('/api/live/'+id);const l=d.live;
+    const d=await api(rtcLiveUrl(id));const l=d.live;
     if(l.communityId){
       const comm=await api('/api/communities/'+l.communityId);
       if(!validateCommunityAccess(comm.community)){clearTimers();stopVoice();if(!isCommunityLocked())openCommunityInfo(l.communityId);return;}
@@ -1414,11 +1415,11 @@ async function openLive(id){
     syncScreenShareEls();
     const sendMsg=async()=>{const v=$('#lbody').value.trim();if(!v)return;await post(`/api/live/${l.id}/message`,{body:v});load(false);};
     const sendBtn=$('#lsend');if(sendBtn)sendBtn.onclick=sendMsg;$('#lbody').onkeydown=e=>{if(e.key==='Enter')sendMsg();};
-    if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand});
+    if(first)post(`/api/live/${l.id}/presence`,{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()});
   }
   await load(true);
   every(3500,()=>load(false));
-  every(20000,async()=>{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});});
+  every(20000,async()=>{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()});});
 }
 async function liveRole(id,uid,role){await post(`/api/live/${id}/role`,{userId:uid,role});if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);scrMembers();}else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room'&&chatState.id===voiceLiveCache.roomId)voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);else voiceDockSync();}
 else openLive(id);}
@@ -1438,21 +1439,21 @@ async function toggleMute(id,canTalk=1){
     const ok=await startVoice(id,1);
     if(!ok||!rtc.stream||!rtc.stream.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled)){
       rtc.muted=true;
-      try{await post(`/api/live/${id}/presence`,{muted:true,hand:rtc.hand});}catch(e){}
+      try{await post(`/api/live/${id}/presence`,{muted:true,hand:rtc.hand,clientId:rtcClientId()});}catch(e){}
     }else{
-      try{await post(`/api/live/${id}/presence`,{muted:false,hand:rtc.hand});}catch(e){}
+      try{await post(`/api/live/${id}/presence`,{muted:false,hand:rtc.hand,clientId:rtcClientId()});}catch(e){}
     }
   }else{
     const prev=rtc.muted;rtc.muted=true;
     rtc.stream.getAudioTracks().forEach(t=>t.enabled=false);
-    try{await post(`/api/live/${id}/presence`,{muted:true,hand:rtc.hand});}
+    try{await post(`/api/live/${id}/presence`,{muted:true,hand:rtc.hand,clientId:rtcClientId()});}
     catch(e){rtc.muted=prev;rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);toast(e.message||L('تعذر تحديث حالة الميكروفون','Could not update microphone state'));return;}
   }
   if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}
   else if(voiceLiveCache&&voiceLiveCache.id===id&&voiceLiveCache.type==='voice'&&voiceLiveCache.roomId){voiceRoomSig='';if(chatState&&chatState.target==='room'&&chatState.id===voiceLiveCache.roomId)voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);else voiceDockSync();}
   else openLive(id);
 }
-async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else if(voiceLiveCache&&voiceLiveCache.id===id){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}else openLive(id);}
+async function toggleHand(id){const prev=rtc.hand;rtc.hand=!rtc.hand;try{await post(`/api/live/${id}/presence`,{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()});}catch(e){rtc.hand=prev;toast(e.message||L('تعذر تحديث رفع اليد','Could not update hand raise'));return;}if(scrLiveCache&&scrLiveCache.id===id&&scrLiveCache.type==='screen'){scrRoomSig='';if(chatState&&chatState.target==='room')scrRoomPanel(chatState.room,chatState.cid,true);}else if(voiceLiveCache&&voiceLiveCache.id===id){voiceRoomSig='';if(chatState&&chatState.target==='room')voiceRoomPanel(chatState.room,voiceLiveCache.communityId,true);}else openLive(id);}
 async function leaveLive(id){stopVoice();await post(`/api/live/${id}/leave`).catch(()=>{});return navBackInternal(()=>{if(isCommunityLocked())openCommunity(lockedCommunityId,'chats');else if(dmContext&&dmContext.cid)openCommunityDMs(dmContext.cid);else setTab('chats',true,{reset:true});});}
 async function rtcEnableSound(){
   const els=Object.values(rtc.audioEls);
@@ -1479,8 +1480,8 @@ function rtcSyncPeerPermissions(l){
     el.muted=!audible;
     if(audible)el.play().catch(()=>{});
   }
-  if(rtc.remoteVideoStream&&rtc.remoteVideoPeerId&&(rtc.remoteVideoPeerId!==l.hostId
-      ||(l.type!=='video'&&!(l.screenShare&&l.screenShare.userId===rtc.remoteVideoPeerId)))){
+  if(rtc.remoteVideoStream&&rtc.remoteVideoPeerId&&(!rtcIsSelfPeer(rtc.remoteVideoPeerId)&&rtc.remoteVideoPeerId!==l.hostId
+      ||(l.type!=='video'&&!(l.screenShare&&l.screenShare.userId===rtcPeerUserId(rtc.remoteVideoPeerId))))){
     rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;
     const rv=$('#remoteVideo');if(rv)rv.srcObject=null;
     syncScreenShareEls();
@@ -1491,7 +1492,7 @@ function rtcStartPoll(){
   rtc.pollInt=setInterval(async()=>{
     if(!rtc.liveId||document.hidden)return;
     try{
-      const d=await api('/api/live/'+rtc.liveId);const l=d.live;
+      const d=await api(rtcLiveUrl(rtc.liveId));const l=d.live;
       if(!l||l.ended){
         const wasVoice=voiceLiveCache&&l&&voiceLiveCache.id===l.id&&voiceLiveCache.participants.some(p=>p.userId===me.id);
         if(wasVoice){voiceLiveCache=null;voiceRoomSig='';}
@@ -1504,11 +1505,13 @@ function rtcStartPoll(){
       if(d.signals&&d.signals.length)await handleSignals(d.signals,l);
       await connectVoicePeers(l);
       if(Date.now()-rtc.presenceAt>15000){rtc.presenceAt=Date.now();
-        post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});}
+        post('/api/live/'+l.id+'/presence',{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()}).catch(()=>{});}
     }catch(e){if(/403|410|انتهت/.test(e.message||''))stopVoice();}
   },2500);
 }
-function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;rtc.screenSharing=false;
+function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;
+  if(rtc.screenSharing&&rtc.liveId)sendScreenShareStop(rtc.liveId);
+  rtc.screenSharing=false;stopScreenShareHeartbeat();
   {const plugin=screenSharePlugin();if(plugin)plugin.stop().catch(()=>{});}
   if(rtc.screenFrameHandle){try{rtc.screenFrameHandle.remove();}catch(e){}rtc.screenFrameHandle=null;}
   if(rtc.screenStopHandle){try{rtc.screenStopHandle.remove();}catch(e){}rtc.screenStopHandle=null;}if(rtc.pollInt){clearInterval(rtc.pollInt);rtc.pollInt=null;}const vd=$('#voiceDock');if(vd){vd.classList.remove('on');vd.innerHTML='';vd._sig='';}
@@ -1524,6 +1527,26 @@ function stopVoice(){rtc.gen=(rtc.gen||0)+1;rtc.micPromise=null;rtc.screenSharin
    mesh peer connections next to the mic audio. iPhone (Safari and the
    iOS app) can watch but not share — no button is offered there. */
 function screenSharePlugin(){return window.__RUCKUS_SCREEN_SHARE__||null;}
+/* Per-device RTC identity. Participants/signals were keyed by userId
+   only, so the same account on a second device (host phone + iPhone)
+   was deduped into one participant and the host skipped sending the
+   screen track to "itself" — the second device saw a black panel
+   even after joining. Each tab/device now carries a clientId and
+   self-device peers are keyed 'self:<clientId>'. */
+function rtcClientId(){
+  if(rtc.clientId)return rtc.clientId;
+  try{rtc.clientId=sessionStorage.getItem('ruckus-rtc-client')||'';}catch(e){}
+  if(!rtc.clientId){
+    rtc.clientId=(window.crypto&&crypto.randomUUID?crypto.randomUUID()
+      :Date.now().toString(36)+Math.random().toString(36).slice(2,12)).replace(/[^A-Za-z0-9_-]/g,'');
+    try{sessionStorage.setItem('ruckus-rtc-client',rtc.clientId);}catch(e){}
+  }
+  return rtc.clientId;
+}
+function rtcLiveUrl(id){return '/api/live/'+id+'?clientId='+encodeURIComponent(rtcClientId());}
+function rtcPeerUserId(peerKey){return String(peerKey).startsWith('self:')?me.id:+peerKey;}
+function rtcPeerClientId(peerKey){return String(peerKey).startsWith('self:')?String(peerKey).slice(5):null;}
+function rtcIsSelfPeer(peerKey){return String(peerKey).startsWith('self:');}
 function screenShareFeatureOn(){
   return (me&&me.isDeveloper)||(featureOnClient('live')&&featureOnClient('liveScreenShare'));
 }
@@ -1554,6 +1577,30 @@ function screenShareVideoEl(){
   }
   return rtc.screenVideoEl;
 }
+/* A viewer with no peer connection can never receive the host's
+   video track and the share panel stayed black (seen on iPhone
+   2027-01-01; the user had in fact joined, so joining alone was not
+   the whole story — see ensureScreenSharePeers for the late-joiner
+   renegotiation gap). When a share is live and its panel is on
+   screen, make sure this device is joined and polling signals,
+   muted/recvonly, so watching just works; leaving manually opts
+   out for that session. The same account on a second device is a
+   viewer too when another device is the sharer. */
+function maybeAutoWatchScreen(l){
+  /* Guests cannot join a live session (join requires an account), so
+     never fire a doomed silent voiceJoin for them; the panel itself
+     tells them to sign in (see syncScreenShareEls). */
+  if(!me||!l||!l.screenShare||rtc.screenSharing)return;
+  if(l.screenShare.userId===me.id&&(!l.screenShare.clientId||l.screenShare.clientId===rtcClientId()))return;
+  if(rtc.autoWatchOptOut===l.id)return;
+  const joined=(l.participants||[]).some(p=>p.userId===me.id);
+  if(joined&&rtc.liveId===l.id&&rtc.pollInt)return;
+  const now=Date.now();
+  if(rtc.autoWatchAt&&now-rtc.autoWatchAt<8000)return;
+  rtc.autoWatchAt=now;
+  if(joined){rtc.muted=true;startVoice(l.id,0).catch(()=>{});}
+  else voiceJoin(l.id,l.communityId).catch(()=>{});
+}
 function syncScreenShareEls(){
   document.querySelectorAll('[data-screen-share-btn]').forEach(b=>{
     b.classList.toggle('end',!!rtc.screenSharing);
@@ -1566,15 +1613,34 @@ function syncScreenShareEls(){
   const sharing=!!rtc.screenSharing||!!(l&&l.screenShare)||!!rtc.remoteVideoStream;
   const stream=rtc.screenSharing?rtc.videoStream:rtc.remoteVideoStream;
   slots.forEach(slot=>{slot.hidden=!sharing;});
-  if(!sharing||!stream)return;
+  if(!sharing)return;
   const visible=slots.filter(x=>x.offsetParent!==null);
   const slot=visible[visible.length-1]||slots[slots.length-1];
+  let tag=slot.querySelector('.screen-share-tag');
+  if(!tag){tag=document.createElement('span');tag.className='screen-share-tag';slot.appendChild(tag);}
+  if(!me){
+    /* Guest: watching needs an account; say so instead of a silent
+       black panel and a failing auto-join. */
+    tag.textContent=L('سجّل دخولك عشان تشاهد مشاركة الشاشة','Sign in to watch the screen share');
+    return;
+  }
+  if(l&&l.screenShare&&l.screenShare.userId===me.id&&!rtc.screenSharing&&!rtc.screenStarting
+    &&(!l.screenShare.clientId||l.screenShare.clientId===rtcClientId())){
+    /* Server still shows our share but this device stopped: a stop
+       request was lost. Re-send it (throttled) so the claim clears. */
+    sendScreenShareStop(l.id);
+  }
+  if(!stream){
+    tag.textContent=L('جارٍ الاتصال بمشاركة الشاشة…','Connecting to the screen share…');
+    if(visible.length)maybeAutoWatchScreen(l);
+    return;
+  }
   const v=screenShareVideoEl();
   if(v.srcObject!==stream)v.srcObject=stream;
   if(v.parentNode!==slot)slot.appendChild(v);
-  let tag=slot.querySelector('.screen-share-tag');
-  if(!tag){tag=document.createElement('span');tag.className='screen-share-tag';slot.appendChild(tag);}
+  if(tag.parentNode!==slot)slot.appendChild(tag);
   tag.textContent=rtc.screenSharing?L('أنت تشارك شاشتك','You are sharing your screen'):L('مشاركة شاشة المضيف','Host screen share');
+  v.muted=true;v.playsInline=true;
   v.play().catch(()=>{});
 }
 function refreshLivePanels(id){
@@ -1586,19 +1652,54 @@ function refreshLivePanels(id){
   syncScreenShareEls();
 }
 async function attachVideoToPeers(liveId,stream){
-  const d=await api('/api/live/'+liveId);
+  const d=await api(rtcLiveUrl(liveId));
   if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
-  for(const part of d.live.participants){if(part.userId===me.id)continue;
-    const pc=rtc.pcs[part.userId]||await newPC(liveId,part.userId);
-    for(const track of stream.getTracks()){
-      const sender=pc.getSenders().find(x=>x.track&&x.track.kind===track.kind)
-        ||pc.getTransceivers().map(t=>t.sender).find(x=>x.track&&x.track.kind===track.kind);
-      if(sender&&sender.track!==track)await sender.replaceTrack(track).catch(()=>{});
-      else if(!sender)pc.addTrack(track,stream);
-      const snd=pc.getSenders().find(x=>x.track===track);
-      if(snd&&snd.setParameters){try{const prm=snd.getParameters();prm.encodings=[{maxBitrate:1800000,maxFramerate:20}];prm.degradationPreference='maintain-resolution';await snd.setParameters(prm);}catch(e){}}
-    }
-    await makeOffer(liveId,part.userId);
+  await ensureScreenSharePeers(d.live,stream);
+}
+/* The host must (re)offer the screen track to every joined viewer,
+   not only to whoever was present when sharing started. A viewer who
+   joins AFTER the share began offers audio only; the host's answer
+   cannot add a video m-line that was not in that offer, so without
+   a fresh host offer the joined viewer kept a black panel forever
+   (iPhone, 2027-01-01 — joining did not fix it). This runs on every
+   poll while sharing: any peer whose connection lacks the video
+   track, or whose remote description has no video section, gets the
+   track attached and a new offer. Same-account second devices are
+   peers too ('self:<clientId>'). */
+async function ensureScreenSharePeers(l,stream){
+  stream=stream||rtc.videoStream;
+  if(!l||!stream||!rtc.screenSharing)return;
+  const track=stream.getVideoTracks()[0];if(!track)return;
+  const targets=[];
+  for(const part of l.participants||[]){
+    if(part.userId!==me.id)targets.push(part.userId);
+    else for(const dev of part.devices||[])
+      if(dev&&dev!==rtcClientId())targets.push('self:'+dev);
+  }
+  for(const peerKey of targets){
+    try{
+      const pc=rtc.pcs[peerKey]||await newPC(l.id,peerKey);
+      if(pc.connectionState==='closed')continue;
+      let sender=pc.getSenders().find(x=>x.track===track);
+      if(!sender){
+        const old=pc.getSenders().find(x=>x.track&&x.track.kind==='video')
+          ||pc.getTransceivers().map(t=>t.sender).find(x=>x.track&&x.track.kind==='video');
+        if(old&&old.track!==track)await old.replaceTrack(track).catch(()=>{});
+        else if(!old)pc.addTrack(track,stream);
+        sender=pc.getSenders().find(x=>x.track===track);
+        if(sender&&sender.setParameters){try{const prm=sender.getParameters();prm.encodings=[{maxBitrate:1800000,maxFramerate:20}];prm.degradationPreference='maintain-resolution';await sender.setParameters(prm);}catch(e){}}
+        await makeOffer(l.id,peerKey);
+        continue;
+      }
+      const remoteHasVideo=!!(pc.remoteDescription&&/(^|\n)m=video /.test(pc.remoteDescription.sdp||''));
+      if(!remoteHasVideo&&pc.signalingState==='stable'){
+        rtc.screenOfferAt=rtc.screenOfferAt||{};
+        if(Date.now()-(rtc.screenOfferAt[peerKey]||0)>4000){
+          rtc.screenOfferAt[peerKey]=Date.now();
+          await makeOffer(l.id,peerKey);
+        }
+      }
+    }catch(e){}
   }
 }
 /* Android: the native plugin captures via MediaProjection (system
@@ -1633,6 +1734,32 @@ async function androidScreenStream(plugin,liveId){
   }
   return canvas.captureStream(15);
 }
+/* Lease renewal + reliable stop. The server expires a share claim
+   ~60s after the last renewal, so renew every 20s while sharing;
+   and a stop is retried with backoff instead of one silent catch —
+   a lost stop used to leave the server claiming a share forever
+   while the host stayed in the room. */
+function startScreenShareHeartbeat(liveId){
+  stopScreenShareHeartbeat();
+  rtc.screenHeartbeat=setInterval(()=>{
+    if(!rtc.screenSharing){stopScreenShareHeartbeat();return;}
+    post('/api/live/'+liveId+'/screen-share',{sharing:true,clientId:rtcClientId()}).catch(()=>{});
+  },20000);
+}
+function stopScreenShareHeartbeat(){
+  if(rtc.screenHeartbeat){clearInterval(rtc.screenHeartbeat);rtc.screenHeartbeat=null;}
+}
+function sendScreenShareStop(liveId){
+  const nowMs=Date.now();
+  if(rtc.screenStopAt&&nowMs-rtc.screenStopAt<4000)return;
+  rtc.screenStopAt=nowMs;
+  let attempt=0;
+  const send=()=>{
+    post('/api/live/'+liveId+'/screen-share',{sharing:false,clientId:rtcClientId()})
+      .catch(()=>{ if(++attempt<5)setTimeout(send,Math.min(16000,1000*Math.pow(2,attempt))); });
+  };
+  send();
+}
 async function toggleScreenShare(liveId){
   if(rtc.screenSharing)return stopScreenShare(liveId,false);
   return startScreenShare(liveId);
@@ -1648,10 +1775,11 @@ async function startScreenShare(liveId){
     else if(screenShareSupported())
       stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false});
     else throw new Error(L('مشاركة الشاشة غير مدعومة في هذا المتصفح — تقدر تشاهد بس','Screen sharing is not supported in this browser — you can watch only'));
-    try{await post('/api/live/'+liveId+'/screen-share',{sharing:true});}
+    try{await post('/api/live/'+liveId+'/screen-share',{sharing:true,clientId:rtcClientId()});}
     catch(e){stream.getTracks().forEach(t=>t.stop());if(plugin)plugin.stop().catch(()=>{});throw e;}
     if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
     rtc.videoStream=stream;rtc.screenSharing=true;rtc.liveId=liveId;
+    startScreenShareHeartbeat(liveId);
     stream.getVideoTracks().forEach(t=>{t.onended=()=>{if(rtc.screenSharing)stopScreenShare(liveId,true);};});
     const lv=$('#localVideo');if(lv)lv.srcObject=stream;
     await attachVideoToPeers(liveId,stream);
@@ -1665,14 +1793,14 @@ async function startScreenShare(liveId){
 }
 async function stopScreenShare(liveId,fromSystem){
   if(!rtc.screenSharing&&!rtc.videoStream)return;
-  rtc.screenSharing=false;
+  rtc.screenSharing=false;stopScreenShareHeartbeat();
   if(rtc.videoStream){rtc.videoStream.getTracks().forEach(t=>t.stop());rtc.videoStream=null;}
   const plugin=screenSharePlugin();if(plugin)plugin.stop().catch(()=>{});
   if(rtc.screenFrameHandle){try{rtc.screenFrameHandle.remove();}catch(e){}rtc.screenFrameHandle=null;}
   if(rtc.screenStopHandle){try{rtc.screenStopHandle.remove();}catch(e){}rtc.screenStopHandle=null;}
   Object.values(rtc.pcs).forEach(pc=>pc.getSenders().filter(x=>x.track&&x.track.kind==='video')
     .forEach(x=>x.replaceTrack(null).catch(()=>{})));
-  if(liveId)post('/api/live/'+liveId+'/screen-share',{sharing:false}).catch(()=>{});
+  if(liveId)sendScreenShareStop(liveId);
   toast(L('توقفت مشاركة الشاشة','Screen sharing stopped'));
   refreshLivePanels(liveId);
   if(scrLiveCache&&scrLiveCache.id===liveId&&scrLiveCache.type==='video')openLive(liveId);
@@ -1689,7 +1817,7 @@ async function startHostVideo(liveId,mode){
     if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>t.stop());
     rtc.videoStream=stream;
     const lv=$('#localVideo');if(lv)lv.srcObject=stream;
-    const d=await api('/api/live/'+liveId);if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
+    const d=await api(rtcLiveUrl(liveId));if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     for(const part of d.live.participants){if(part.userId===me.id)continue;
       const pc=rtc.pcs[part.userId]||await newPC(liveId,part.userId);
       stream.getTracks().forEach(track=>{
@@ -1750,7 +1878,7 @@ async function ensureMic(){
   if(gen!==(rtc.gen||0)){micStream.getTracks().forEach(t=>t.stop());throw new Error(L('توقف الميكروفون','Microphone stopped'));}
   rtc.stream=micStream;
   rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-  Object.values(rtc.pcs).forEach(pc=>rtcAttachMic(pc));
+  Object.entries(rtc.pcs).forEach(([k,pc])=>{if(!rtcIsSelfPeer(k))rtcAttachMic(pc);});
   return rtc.stream;
 }
 async function startVoice(liveId,canTalk=1){
@@ -1758,12 +1886,12 @@ async function startVoice(liveId,canTalk=1){
   try{
     if(canTalk&&!rtc.muted)await ensureMic();
     else if(canTalk&&rtc.stream)rtc.stream.getAudioTracks().forEach(t=>t.enabled=!rtc.muted);
-    const d=await api('/api/live/'+liveId);
+    const d=await api(rtcLiveUrl(liveId));
     if(d.live&&d.live.ended){stopVoice();return false;}
     if(d.signals&&d.signals.length)await handleSignals(d.signals,d.live);
     await connectVoicePeers(d.live,true);
     rtc.presenceAt=Date.now();
-    post('/api/live/'+liveId+'/presence',{muted:rtc.muted,hand:rtc.hand}).catch(()=>{});
+    post('/api/live/'+liveId+'/presence',{muted:rtc.muted,hand:rtc.hand,clientId:rtcClientId()}).catch(()=>{});
     Object.values(rtc.audioEls).forEach(a=>a.play().catch(()=>{}));
     if(canTalk&&!rtc.muted)toast(L('المايك شغال','Microphone on'));
     return true;
@@ -1774,8 +1902,10 @@ async function connectVoicePeers(l,forceOffer){
   if(!l.participants.some(p=>p.userId===me.id))return;
   rtc.liveId=l.id;
   const ids=new Set(l.participants.map(p=>p.userId));
+  const myDevices=new Set(((l.participants.find(p=>p.userId===me.id)||{}).devices||[]));
   for(const peerId of Object.keys(rtc.pcs)){
-    if(!ids.has(+peerId)){try{rtc.pcs[peerId].close();}catch(e){}delete rtc.pcs[peerId];
+    const keep=rtcIsSelfPeer(peerId)?myDevices.has(rtcPeerClientId(peerId)):ids.has(+peerId);
+    if(!keep){try{rtc.pcs[peerId].close();}catch(e){}delete rtc.pcs[peerId];
       if(rtc.audioEls[peerId]){rtc.audioEls[peerId].remove();delete rtc.audioEls[peerId];}}
   }
   for(const p of l.participants){
@@ -1790,6 +1920,9 @@ async function connectVoicePeers(l,forceOffer){
       await makeOffer(l.id,p.userId);
     }
   }
+  /* Late joiners and second devices get the screen track here, on
+     every poll, not only at share start. */
+  if(rtc.screenSharing)await ensureScreenSharePeers(l);
 }
 async function newPC(liveId,peerId){
   if(rtc.pcs[peerId]&&rtc.pcs[peerId].connectionState!=='closed')return rtc.pcs[peerId];
@@ -1797,21 +1930,24 @@ async function newPC(liveId,peerId){
   rtc.pcPromises[peerId]=(async()=>{
   const pc=new RTCPeerConnection({iceServers:await rtcIceServers(liveId)});
   rtc.pcs[peerId]=pc;rtc.iceQueue[peerId]=rtc.iceQueue[peerId]||[];
-  const audioTrack=rtc.stream&&rtc.stream.getAudioTracks()[0];
-  pc.addTransceiver(audioTrack||'audio',{direction:audioTrack?'sendrecv':'recvonly',streams:rtc.stream?[rtc.stream]:[]});
+  const selfPeer=rtcIsSelfPeer(peerId);
+  const audioTrack=selfPeer?null:(rtc.stream&&rtc.stream.getAudioTracks()[0]);
+  pc.addTransceiver(audioTrack||'audio',{direction:audioTrack?'sendrecv':'recvonly',streams:audioTrack&&rtc.stream?[rtc.stream]:[]});
   if(rtc.videoStream)rtc.videoStream.getTracks().forEach(t=>pc.addTrack(t,rtc.videoStream));
+  pc.onnegotiationneeded=()=>{if(rtc.screenSharing||me.id<rtcPeerUserId(peerId))makeOffer(liveId,peerId).catch(()=>{});};
   pc.ontrack=e=>{
     if(e.track&&e.track.kind==='video'){
       rtc.remoteVideoPeerId=peerId;
       rtc.remoteVideoStream=e.streams[0]||new MediaStream([e.track]);
+      e.track.onunmute=()=>syncScreenShareEls();
       const rv=$('#remoteVideo');if(rv)rv.srcObject=rtc.remoteVideoStream;
       e.track.onended=()=>{if(rtc.remoteVideoPeerId===peerId){rtc.remoteVideoStream=null;rtc.remoteVideoPeerId=0;syncScreenShareEls();}};
       syncScreenShareEls();
-    }else rtcRemoteAudio(peerId,e.streams[0]||new MediaStream([e.track]));
+    }else if(!rtcIsSelfPeer(peerId))rtcRemoteAudio(peerId,e.streams[0]||new MediaStream([e.track]));
   };
-  pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:peerId,data:{ice:e.candidate}}).catch(()=>{});};
+  pc.onicecandidate=e=>{if(e.candidate)post(`/api/live/${liveId}/signal`,{toId:rtcPeerUserId(peerId),toClientId:rtcPeerClientId(peerId),fromClientId:rtcClientId(),data:{ice:e.candidate}}).catch(()=>{});};
   pc.oniceconnectionstatechange=()=>{
-    if(pc.iceConnectionState==='failed'&&me.id<peerId){
+    if(pc.iceConnectionState==='failed'&&(rtc.screenSharing||me.id<rtcPeerUserId(peerId))){
       try{pc.restartIce();}catch(e){}
       makeOffer(liveId,peerId).catch(()=>{});
     }
@@ -1822,13 +1958,29 @@ async function newPC(liveId,peerId){
 }
 async function makeOffer(liveId,peerId){
   const pc=rtc.pcs[peerId]||await newPC(liveId,peerId);
-  if(rtc.makingOffer[peerId])return;
+  /* Renegotiation (e.g. adding the screen-share video track) must
+     not be dropped just because an audio offer is in flight or the
+     signaling state is not stable yet: queue one more offer and
+     retry once stable instead of returning silently — a dropped
+     video offer left joined viewers with a black panel. */
+  if(rtc.makingOffer[peerId]||pc.signalingState!=='stable'){
+    rtc.offerAgain=rtc.offerAgain||{};rtc.offerAgain[peerId]=true;
+    setTimeout(()=>{if(rtc.pcs[peerId]===pc&&rtc.offerAgain[peerId]&&pc.signalingState==='stable'&&!rtc.makingOffer[peerId]){rtc.offerAgain[peerId]=false;makeOffer(liveId,peerId);}},1200);
+    return;
+  }
   try{
     rtc.makingOffer[peerId]=true;
     const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-    await post(`/api/live/${liveId}/signal`,{toId:peerId,data:{sdp:pc.localDescription}});
-  }catch(e){}
-  finally{rtc.makingOffer[peerId]=false;}
+    await post(`/api/live/${liveId}/signal`,{toId:rtcPeerUserId(peerId),toClientId:rtcPeerClientId(peerId),fromClientId:rtcClientId(),data:{sdp:pc.localDescription}});
+  }catch(e){rtc.offerAgain=rtc.offerAgain||{};rtc.offerAgain[peerId]=true;}
+  finally{
+    rtc.makingOffer[peerId]=false;
+    if(rtc.offerAgain&&rtc.offerAgain[peerId]){
+      rtc.offerAgain[peerId]=false;
+      if(pc.signalingState==='stable')makeOffer(liveId,peerId);
+      else setTimeout(()=>{if(rtc.pcs[peerId]===pc&&pc.signalingState==='stable')makeOffer(liveId,peerId);},1200);
+    }
+  }
 }
 async function handleSignals(signals,l){
   if(!l||!Array.isArray(signals))return;
@@ -1837,29 +1989,41 @@ async function handleSignals(signals,l){
   fresh.forEach(s=>{if(s.id)rtc.seenSignals.add(s.id);});
   if(rtc.seenSignals.size>500)rtc.seenSignals=new Set([...rtc.seenSignals].slice(-250));
   const ackIds=fresh.map(s=>s.id).filter(Boolean);
-  if(ackIds.length)post(`/api/live/${l.id}/signal-ack`,{ids:ackIds}).catch(()=>{});
+  if(ackIds.length)post(`/api/live/${l.id}/signal-ack`,{ids:ackIds,clientId:rtcClientId()}).catch(()=>{});
   for(const s of fresh){
     try{
-      const pc=rtc.pcs[s.fromId]||await newPC(l.id,s.fromId);
+      if(s.fromId===me.id&&(!s.fromClientId||s.fromClientId===rtcClientId()))continue;
+      const peerKey=s.fromId===me.id?'self:'+s.fromClientId:s.fromId;
+      const pc=rtc.pcs[peerKey]||await newPC(l.id,peerKey);
       if(s.data&&s.data.sdp){
-        const polite=me.id<s.fromId;
-        const collision=s.data.sdp.type==='offer'&&(rtc.makingOffer[s.fromId]||pc.signalingState!=='stable');
-        if(collision&&!polite)continue;
+        const polite=rtcIsSelfPeer(peerKey)?rtcClientId()<s.fromClientId:me.id<s.fromId;
+        const collision=s.data.sdp.type==='offer'&&(rtc.makingOffer[peerKey]||pc.signalingState!=='stable');
+        if(collision&&!polite){
+          /* Ignoring a colliding offer is only safe if our own
+             pending offer carries everything (e.g. the screen
+             track); queue a fresh offer once stable so a dropped
+             video renegotiation heals instead of staying black. */
+          if(rtc.screenSharing){rtc.offerAgain=rtc.offerAgain||{};rtc.offerAgain[peerKey]=true;}
+          continue;
+        }
         if(collision)await pc.setLocalDescription({type:'rollback'});
         await pc.setRemoteDescription(new RTCSessionDescription(s.data.sdp));
-        const queued=rtc.iceQueue[s.fromId]||[];rtc.iceQueue[s.fromId]=[];
+        const queued=rtc.iceQueue[peerKey]||[];rtc.iceQueue[peerKey]=[];
         for(const ice of queued)await pc.addIceCandidate(new RTCIceCandidate(ice)).catch(()=>{});
         if(s.data.sdp.type==='offer'){
           const mePart=l.participants.find(p=>p.userId===me.id);
           const canTalk=l.myCanTalk!==undefined?l.myCanTalk:(l.hostId===me.id||!l.askToTalk||(mePart&&mePart.role==='speaker'));
-          if(canTalk&&!rtc.muted&&!rtc.stream){try{await ensureMic();}catch(e){}}
-          rtcAttachMic(pc);
+          if(canTalk&&!rtc.muted&&!rtc.stream&&!rtcIsSelfPeer(peerKey)){try{await ensureMic();}catch(e){}}
+          if(!rtcIsSelfPeer(peerKey))rtcAttachMic(pc);
           const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-          await post(`/api/live/${l.id}/signal`,{toId:s.fromId,data:{sdp:pc.localDescription}});
+          await post(`/api/live/${l.id}/signal`,{toId:s.fromId,toClientId:s.fromClientId||null,fromClientId:rtcClientId(),data:{sdp:pc.localDescription}});
         }
+        /* Answering an audio-only offer cannot add our screen
+           video; offer it now that signaling is stable again. */
+        if(rtc.screenSharing)ensureScreenSharePeers(l).catch(()=>{});
       }else if(s.data&&s.data.ice){
         if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(s.data.ice)).catch(()=>{});
-        else (rtc.iceQueue[s.fromId]=rtc.iceQueue[s.fromId]||[]).push(s.data.ice);
+        else (rtc.iceQueue[peerKey]=rtc.iceQueue[peerKey]||[]).push(s.data.ice);
       }
     }catch(e){}
   }
